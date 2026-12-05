@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUG-138: Adaptive Demo Timeout Freezes Living Demo Without Requesting High Score &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+  <header>
+    <h1>BUG-138: Adaptive Demo Timeout Freezes Living Demo Without Requesting High Score</h1>
+    <p class="subtitle">Set <code>STAGE_PENDING</code> when the 3,600-tick adaptive Demo timeout ends a living run, while allowing an active death to continue through <code>atb_live</code>.</p>
+  </header>
+
+  <section id="metadata">
+    <h2>Ticket Metadata</h2>
+    <table>
+      <tbody>
+        <tr><th>Ticket ID</th><td><code>BUG-138</code></td></tr>
+        <tr><th>Status</th><td><strong>Ready</strong> (user approved 2026-12-05)</td></tr>
+        <tr><th>Type</th><td>Bug &mdash; Adaptive Demo timeout and High Score handoff</td></tr>
+        <tr><th>Owner</th><td>Parent coordinator (implementation, QA, wiki, and integration)</td></tr>
+        <tr><th>Cost / Risk Class</th><td>Compact &mdash; one existing routine in <code>src/adaptive_active.s</code>, reusing the current <code>STAGE_PENDING</code> consumer path. Approved capacity estimate: +6 B, from 707 B to 713/777 B; the complete build must confirm the measured size and remain within 777 B.</td></tr>
+        <tr><th>Dependencies</th><td>None. Start from the current clean <code>main</code> after recording its revision.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="observed-behavior">
+    <h2>Observed Behavior and Root Cause</h2>
+    <ul>
+      <li><strong>Timeout source:</strong> <code>adaptive_tick_binding</code> increments <code>PRES_TIMER</code> and calls <code>atb_demo_end</code> at 3,600 logical ticks (<code>$0E10</code>) in <code>src/adaptive_active.s</code>.</li>
+      <li><strong>Current defect:</strong> <code>atb_demo_end</code> returns the batch-ending value without setting <code>STAGE_PENDING</code>. The living-Demo exit in <code>src/presentation_runtime.s:954</code> waits for <code>STAGE_PENDING</code>, so the Demo remains frozen until the 16-bit timer wraps.</li>
+      <li><strong>Delay:</strong> the remaining 61,936 ticks are calculated as 65,536 minus 3,600. At 60 logical ticks per second, that is approximately 17 minutes 12 seconds. This is a source-based calculation, not a captured runtime duration.</li>
+      <li><strong>Death edge case:</strong> the timeout must not interrupt a death already in progress. The existing live path processes that death and owns its normal batch barrier.</li>
+    </ul>
+  </section>
+
+  <section id="approved-scope">
+    <h2>Approved Scope &amp; Acceptance Criteria (2026-12-05)</h2>
+    <ol>
+      <li>In <code>atb_demo_end</code> in <code>src/adaptive_active.s</code>, branch to <code>atb_live</code> when <code>DEATH_STATE</code> is nonzero so the active death continues through the existing live tick.</li>
+      <li>When no death is in progress, store <code>1</code> in <code>STAGE_PENDING</code> and return the existing batch-ending flag. The presentation runtime must then leave the living Demo through its existing High Score path.</li>
+      <li>Verify both cases at the timeout boundary: a living player requests the Demo exit; an active death continues without a timeout-created <code>STAGE_PENDING</code> on that callback. A death-related batch barrier may still end that tick.</li>
+      <li>Pass the complete-profile build and capacity guards, its post-build DOC-002 source-documentation audit, and the existing presentation-flow, shared-text, and audio-runtime verifiers.</li>
+      <li>Confirm the assembled <code>adaptive_active</code> module remains within its 777 B budget. The approved +6 B / 713 B target is an estimate until measured by the build.</li>
+    </ol>
+  </section>
+
+  <section id="design-and-boundaries">
+    <h2>Design, Reuse, and Boundaries</h2>
+    <p>The fix reuses the existing <code>atb_live</code> death path and the established <code>STAGE_PENDING</code> handoff consumed by <code>presentation_runtime</code>. It adds no new runtime owner, symbol, or protocol. Only <code>src/adaptive_active.s</code> is approved as a production source target.</p>
+    <p>The complete-profile build selects the adaptive source-reference configuration, generates the current source browser, and runs the DOC-002 audit after assembly. No exported routine interface or generated symbol is intended to change. If implementation evidence requires a source-reference contract or artifact change beyond the existing build audit, stop and return the ticket for scope review.</p>
+    <p><strong>Out of scope:</strong> changing presentation-runtime ownership or the High Score screen, altering the 3,600-tick timeout, changing death behavior outside the timeout branch, adding test scripts or protocols, modifying other production modules, or changing Tiled assets.</p>
+  </section>
+
+  <section id="verification-plan">
+    <h2>Verification Plan &mdash; DOC-014 cards approved with this ticket</h2>
+    <ol>
+      <li><strong>G138-01 &mdash; Timeout and death branch:</strong> Purpose/risk: catch the missing living-Demo handoff and prevent timeout termination from interrupting a death. Type: one-time runtime repair evidence; no new test harness. Setup: use the complete-profile candidate ROM and matching map/listing in the existing XRoar/GDB-MCP workflow. For the living case, stop at an adaptive callback already in Demo mode with <code>DEATH_STATE=0</code>. For the death case, use the existing source-legal forced Demo-death predecessor in <code>scripts/verify_gmc_boot.py</code> and stop while <code>DEATH_STATE=1</code>; preserve its matching death timer/frame state. In both cases, at the callback boundary set only the 16-bit <code>PRES_TIMER</code> at <code>$00B0</code> to <code>$0E0F</code> and <code>STAGE_PENDING</code> at <code>$0026</code> to zero, then exercise one callback so the timer reaches <code>$0E10</code>. Do not rely on random movement to create the death fixture. Oracle: the living case sets <code>STAGE_PENDING=1</code>, returns the batch-ending value, and reaches the existing High Score handoff; the death case enters <code>atb_live</code>, performs the ordinary death tick, and leaves timeout-created <code>STAGE_PENDING</code> clear on that callback. A death barrier may independently return the batch-ending value. The current pre-fix source/build is the broken control: it must fail the living-exit assertion and skip the death tick. Command/prerequisite: first run the complete build below; use the existing forced-Demo-death fixture and GDB-MCP round trip in <a href="../tooling/xroar.html#gdb-mcp-round-trip">the XRoar runbook</a> with the candidate ROM and matching generated symbols. Bound each focused debugger observation to 10 seconds; do not renew a timed-out phase. Retain ROM identity, starting state, final timer and state bytes, branch/tick result, and debugger output. Result classes: product assertion failure, setup/observer failure, missing case, and pass are reported separately. Automated owner check; no user visual session is required.</li>
+      <li><strong>G138-02 &mdash; Build, source trace, and adjacent presentation/audio regressions:</strong> Purpose/risk: prove the edited adaptive module fits, generated source documentation matches the complete build, and shared presentation/text/audio paths remain intact. Type: build, source/oracle, and regression checks. Setup: clean current <code>main</code> revision recorded before the edit; complete profile with adaptive rendering enabled. The 707 to 713 B module size is an estimate; report the measured use against the 777 B limit. The build runs the adaptive DOC-002 audit after assembly. Reuse the 2026-11-27 BUG-134 through BUG-137 verification record in the ticket index as the baseline qualification for the existing presentation-flow, shared-text, audio, and DOC-002 gates; rerun every gate against this candidate. Commands: <code>LADYBUG_PROFILE=complete bash scripts/build.sh build</code>; <code>python3 scripts/verify_presentation_flow.py</code>; <code>python3 scripts/verify_shared_text.py --build-dir build</code>; <code>python3 scripts/verify_audio_runtime.py</code>. The automated build/verifier sequence has one shared 600-second deadline; the complete-profile build estimate is 337&ndash;386 seconds based on the historical FEAT-012 observation, not a current measurement. Do not renew the deadline. Retain ROM hash, measured adaptive-module use, build and DOC-002 receipts, verifier outputs, and command results. Stop on the first failure; classify product, setup, or missing-coverage results separately.</li>
+    </ol>
+    <p>The approved automated/manual split is owner-run focused debugger verification plus existing automated build and verifier commands; no user-owned visual acceptance is required. The GDB-MCP deadline applies to each automated observation phase, not to a user session. Do not add gates or change the two approved timeout/death cases without renewed approval.</p>
+  </section>
+
+  <section id="ready-assignment">
+    <h2>Ready Assignment</h2>
+    <ul>
+      <li><strong>Approved objective and non-goals:</strong> implement only the two approved <code>atb_demo_end</code> branches and satisfy the acceptance criteria above. Preserve the existing timeout value, death routine, presentation consumer, and return convention.</li>
+      <li><strong>Branch and ownership:</strong> parent coordinator owns implementation, QA, wiki updates, and integration on <code>fix/bug138-adaptive-demo-timeout-freeze</code>, based on current <code>main</code>. Record the immutable base revision before edits. No delegation, push, merge, or ticket-closing authority is assigned.</li>
+      <li><strong>Owned artifacts:</strong> production edit <code>src/adaptive_active.s</code>; generated ROM, maps, listings, and adaptive source-reference output from the canonical complete build; this ticket, <code>wiki/internal/tickets/index.html</code>, and <code>wiki/internal/log.html</code>. Do not edit scripts, Tiled assets, or other production modules.</li>
+      <li><strong>Implementation constraints:</strong> check <code>DEATH_STATE</code> before requesting Demo exit; route active death to <code>atb_live</code>; otherwise set <code>STAGE_PENDING</code> to one and return the existing batch-ending flag. Do not change the timeout threshold or add a symbol/interface.</li>
+      <li><strong>Required commands:</strong> run the complete-profile build first; it also runs the adaptive DOC-002 audit after assembly. Then run G138-01, followed by the presentation-flow, shared-text, and audio-runtime commands in G138-02. Do not add a test script or broaden the suite.</li>
+      <li><strong>Evidence and commit:</strong> retain the exact base and ROM identities, focused-case state/results, measured module capacity, build and DOC-002 output, and all verifier results. Make one bounded BUG-138 commit; leave generated build artifacts uncommitted unless the canonical build workflow requires tracking them.</li>
+      <li><strong>Completion report:</strong> report results against each criterion, exact commands and evidence, measured capacity, commit hash, rejected experiments, and residual risk. Keep the ticket Ready or return it to Ready if any required case or gate is missing or fails; do not mark Done until QA and integration acceptance pass.</li>
+    </ul>
+  </section>
+
+  <section id="progress-log">
+    <h2>Progress Log</h2>
+    <ul>
+      <li><strong>2026-12-05 (Ready):</strong> User approved BUG-138 outcome, one-file scope, Compact class and +6 B capacity estimate, living/death boundary cases, complete build, DOC-002, presentation-flow, shared-text, and audio verification. Created and registered this assignment. No source, script, Tiled, build, or runtime test artifact was changed or executed by this ticket-authoring step.</li>
+    </ul>
+  </section>
+</body>
+</html>
