@@ -3151,8 +3151,9 @@
         {
           "name": "boot_loading_video",
           "profile": "boot",
-          "purpose": "Set up framebuffer A, draw the compiled loading asset, and unblank at VBORD before relocating the loader.",
-          "reasons": ["called", "hardware-touching"]
+          "purpose": "Clear framebuffer A while blanked, copy the Bank 0 logo and LOADING spans, install the temporary IRQ, and unblank at VBORD before relocating the loader.",
+          "reasons": ["called", "hardware-touching"],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-gmc-bootstrap-boot-loading-video"
         },
         {
           "name": "boot_loading_irq",
@@ -3233,25 +3234,24 @@
         }
       ],
       "label_classifications": [
-        {"name": "boot_image_end", "kind": "boundary", "reason": "Bank-0 boot image capacity guard, including code and loading asset after the relocated loader."},
+        {"name": "boot_image_end", "kind": "boundary", "reason": "Bank-0 boot image capacity guard, including the loading code, dot bytes, and palette."},
         {"name": "boot_runtime_handoff", "kind": "boundary", "reason": "Final relocated-loader jump into the resident startup that preserves Loading."},
         {"name": "boot_loading_scanout", "kind": "boundary", "reason": "Initial scanout selects physical framebuffer A."},
         {"name": "boot_loading_unblank", "kind": "boundary", "reason": "Initial native unblank follows the observed vertical-blank status."},
-        {"name": "boot_loading_text_store", "kind": "boundary", "reason": "Packed Loading text word store observed by the boot verifier."},
         {"name": "boot_loading_dot_store", "kind": "boundary", "reason": "Upper raster-row dot store in the relocated IRQ."},
         {"name": "boot_loading_dot_store_bottom", "kind": "boundary", "reason": "Lower raster-row dot store in the relocated IRQ."},
         {"name": "boot_loading_dot_clear_bottom", "kind": "boundary", "reason": "Lower raster-row clear store in the relocated IRQ."},
         {"name": "boot_loading_irq_save_pars", "kind": "boundary", "reason": "Read the interrupted PAR2/PAR3 mapping before dot writes."},
         {"name": "boot_loading_irq_restore_pars", "kind": "boundary", "reason": "Restore the interrupted PAR2/PAR3 mapping after dot writes."},
-        {"name": "boot_loading_asset", "kind": "data", "reason": "Start of the TMX-derived 186-byte loading asset."},
         {"name": "boot_loading_dot", "kind": "data", "reason": "Two packed dot bytes for the two painted raster rows."},
         {"name": "boot_loading_palette", "kind": "data", "reason": "Runtime palette shared by Loading and Attract."},
-        {"name": "boot_loading_asset_end", "kind": "boundary", "reason": "Extent of the generated loading asset."},
+        {"name": "boot_loading_data_end", "kind": "boundary", "reason": "End of the bootstrap dot and palette data."},
         {"name": "boot_loading_irq_end", "kind": "boundary", "reason": "End of the code copied to forced RAM."},
         {"name": "GMC_RUNTIME_ENTRY", "kind": "generated", "reason": "Imported resident startup_gmc_entry address from the final runtime map."},
         {"name": "GMC_RUNTIME_IRQ", "kind": "generated", "reason": "Imported resident irq_handler address from the final runtime map."},
         {"name": "GMC_ATTRACT_RESTART", "kind": "generated", "reason": "Imported start_screen_no_instruction_install address from the final presentation map."},
         {"name": "GMC_ATTRACT_PUBLISH", "kind": "generated", "reason": "Imported load_done_publish address from the final presentation map."},
+        {"name": "GMC_LOADING_SPANS", "kind": "generated", "reason": "Raw loading span address from the Bank 0 ROM asset manifest via ladybug-loading-symbols.inc."},
         {
           "name": "loader_end",
           "kind": "boundary",

@@ -20,6 +20,7 @@ from build_screen import (
     VEGETABLE_CODES,
 )
 from build_event_asset_bundle import compile_dinosaur_asset, compile_event_asset
+from build_loading import loading_spans
 from gmc_lzss import decompress as lzss_decompress
 
 
@@ -98,6 +99,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--event-tilesheet", type=Path, default=ROOT / "tiled/arcade-event-tiles.png")
     parser.add_argument("--event-art-input", type=Path, required=True)
     parser.add_argument("--dinosaur-input", type=Path, required=True)
+    parser.add_argument("--loading-spans", type=Path)
     parser.add_argument("--asset-manifest-input", type=Path, required=True)
     parser.add_argument("--enemy-runtime", type=Path, default=BUILD / "ladybug-enemy-runtime.rom")
     parser.add_argument("--enemy-payload", type=Path, default=BUILD / "ladybug-enemy-sparse.bin")
@@ -1019,34 +1021,43 @@ def main() -> None:
             coverage["audio_runtime"][:] = b"\x01" * len(audio_runtime)
 
     expected_rom_assets = {
-        "dinosaur": (dinosaur_input, dinosaur_details),
+        "dinosaur": (dinosaur_input, "gmc-lzss-12-4-lsb", dinosaur_details),
     }
+    if args.loading_spans is not None:
+        spans = args.loading_spans.read_bytes()
+        expected_rom_assets["loading_spans"] = (
+            spans, "raw", {"span_count": sum(1 for _ in loading_spans(spans))},
+        )
     rom_assets = manifest["gmc"].get("rom_assets", [])
-    if {item.get("name") for item in rom_assets} != set(expected_rom_assets) or len(rom_assets) != 1:
+    if [item.get("name") for item in rom_assets] != list(expected_rom_assets):
         raise SystemExit("sparse proof: ROM asset inventory differs")
+    asset_end = None
     for asset in rom_assets:
         name = asset["name"]
-        expected_raw, expected_details = expected_rom_assets[name]
+        expected_raw, codec, expected_details = expected_rom_assets[name]
         bank = asset["bank"]
         source_offset = asset["source_offset"]
-        compressed_bytes = asset["compressed_bytes"]
+        stored_bytes = asset["stored_bytes"]
+        source_end = source_offset + stored_bytes
         if (bank != 0 or source_offset < BOOT_OVERFLOW_START or
-                source_offset + compressed_bytes > CART_READABLE_BYTES or
-                asset["source_address"] != 0xC000 + source_offset):
+                not source_offset < source_end <= CART_READABLE_BYTES or
+                asset["source_address"] != 0xC000 + source_offset or
+                asset["source_end"] != 0xC000 + source_end):
             raise SystemExit(f"sparse proof: {name} location is outside bank-0 readable overflow")
-        if any(source_coverage[bank][source_offset:source_offset + compressed_bytes]):
+        if asset_end is not None and source_offset != asset_end:
+            raise SystemExit(f"sparse proof: {name} must immediately follow the preceding ROM asset")
+        asset_end = source_end
+        if any(source_coverage[bank][source_offset:source_end]):
             raise SystemExit(f"sparse proof: {name} overlaps another GMC source interval")
-        source_coverage[bank][source_offset:source_offset + compressed_bytes] = (
-            b"\x01" * compressed_bytes
-        )
-        compressed = banks[bank][source_offset:source_offset + compressed_bytes]
-        if sha256(compressed) != asset["compressed_sha256"]:
-            raise SystemExit(f"sparse proof: {name} compressed source hash differs")
-        if (asset["raw_bytes"] != len(expected_raw) or
+        source_coverage[bank][source_offset:source_end] = b"\x01" * stored_bytes
+        stored = banks[bank][source_offset:source_end]
+        if sha256(stored) != asset["stored_sha256"]:
+            raise SystemExit(f"sparse proof: {name} stored source hash differs")
+        if (asset["codec"] != codec or asset["raw_bytes"] != len(expected_raw) or
                 asset["raw_sha256"] != sha256(expected_raw) or
                 asset["details"] != expected_details):
             raise SystemExit(f"sparse proof: {name} compiler metadata differs")
-        expanded = lzss_decompress(compressed, asset["raw_bytes"])
+        expanded = stored if codec == "raw" else lzss_decompress(stored, asset["raw_bytes"])
         if (expanded != expected_raw or sha256(expanded) != asset["expanded_sha256"] or
                 not asset.get("round_trip_exact")):
             raise SystemExit(f"sparse proof: {name} embedded bytes do not match compiler output")
@@ -1104,7 +1115,7 @@ def main() -> None:
     if manifest["gmc"]["spare_bytes"] != expected_spare:
         raise SystemExit("sparse proof: total CPU-readable GMC spare capacity differs")
     expected_asset_source_bytes = sum(
-        item["compressed_bytes"] for item in rom_assets
+        item["stored_bytes"] for item in rom_assets
     )
     if manifest["gmc"].get("rom_asset_source_bytes") != expected_asset_source_bytes:
         raise SystemExit("sparse proof: ROM asset source byte count differs")

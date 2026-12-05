@@ -16,7 +16,7 @@
 ; DOC-002 source-contract mirror profile boot Side effects: Changes MMU mappings and copies or synthesizes executable/data payloads
 ; DOC-002 source-contract mirror profile boot Invariants: Authored, staged, and destination byte identities remain distinct and every transfer obeys its generated size bound
 ; DOC-002 source-contract mirror contract boot_entry profile=boot: Establish bootstrap mappings, start the complete-profile loading display, and transfer control into the low-RAM loader.
-; DOC-002 source-contract mirror contract boot_loading_video profile=boot: Set up framebuffer A, draw the compiled loading asset, and unblank at VBORD before relocating the loader.
+; DOC-002 source-contract mirror contract boot_loading_video profile=boot: Clear framebuffer A while blanked, copy the Bank 0 logo and LOADING spans, install the temporary IRQ, and unblank at VBORD before relocating the loader.
 ; DOC-002 source-contract mirror contract boot_loading_irq profile=boot: Acknowledge VBORD before framebuffer initialization, then delegate publication and animate dots until B becomes FRONT.
 ; DOC-002 source-contract mirror contract boot_loading_hydrate profile=boot: Request the first Attract commit on B, then restore the normal vector after rendering Attract on A.
 ; DOC-002 source-contract mirror contract decompress_attract_surfaces profile=boot: Decompress attract surfaces.
@@ -905,25 +905,22 @@ boot_loading_clear
         std     ,x++
         cmpx    #$9800
         blo     boot_loading_clear
-        ldx     #boot_loading_asset
-        ldy     #$57E0
-boot_loading_text_row
-        lda     #14
+        ldx     #GMC_LOADING_SPANS
+boot_loading_span
+        lda     ,x+             ; word count, then destination and pixel words
+        beq     boot_loading_install_irq
+        ldy     ,x++
         pshs    a
-boot_loading_text_word
+boot_loading_span_word
         ldd     ,x++
-boot_loading_text_store
         std     ,y++
         dec     ,s
-        bne     boot_loading_text_word
+        bne     boot_loading_span_word
         leas    1,s
-        cmpx    #boot_loading_dot
-        beq     boot_loading_install_irq
-        leay    132,y
-        bra     boot_loading_text_row
+        bra     boot_loading_span
 
 boot_loading_install_irq
-        ldd     ,x              ; two stored dot bytes, one for each row
+        ldd     boot_loading_dot ; one byte for each dot raster row
         std     BOOT_LOADING_DOT
         ldx     #boot_loading_irq
         ldy     #BOOT_LOADING_IRQ
@@ -1037,13 +1034,12 @@ boot_loading_irq_end
         error "loading IRQ or hydration code overlaps loading state"
         endc
 
-boot_loading_asset
-        includebin "ladybug-loading.bin"
-boot_loading_dot     equ boot_loading_asset+168
+boot_loading_dot
+        includebin "ladybug-loading-bootstrap.bin"
 boot_loading_palette equ boot_loading_dot+2
-boot_loading_asset_end
-        ifne boot_loading_asset_end-boot_loading_asset-186
-        error "loading asset must be 186 bytes"
+boot_loading_data_end
+        ifne boot_loading_data_end-boot_loading_dot-18
+        error "loading bootstrap data must contain two dot bytes and 16 palette bytes"
         endc
         endc
 boot_image_end

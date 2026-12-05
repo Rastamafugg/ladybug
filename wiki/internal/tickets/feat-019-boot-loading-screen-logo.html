@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-019: Boot Loading Screen Lady Bug Logo &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+  <header>
+    <h1>FEAT-019: Boot Loading Screen Lady Bug Logo</h1>
+    <p class="subtitle">Compile and draw the Lady Bug logo with the Loading label before first unblank, while retaining the 15-frame dots and direct Attract handoff.</p>
+  </header>
+
+  <section id="metadata">
+    <h2>Ticket Metadata</h2>
+    <table>
+      <tbody>
+        <tr><th>Ticket ID</th><td><code>FEAT-019</code></td></tr>
+        <tr><th>Status</th><td><strong>Ready</strong> (user approved 2026-12-05)</td></tr>
+        <tr><th>Type</th><td>Feature &mdash; GMC cartridge startup presentation</td></tr>
+        <tr><th>Owner</th><td>Parent coordinator (implementation, QA, wiki, and integration)</td></tr>
+        <tr><th>Cost / Risk Class</th><td>Standard &mdash; bounded boot-only asset and first-frame draw change; no resident or presentation payload growth. The existing direct A-to-B Attract handoff is retained and explicitly reverified.</td></tr>
+        <tr><th>Dependencies</th><td><a href="feat-018-boot-loading-screen.html">FEAT-018</a> must be Done and merged first so this ticket extends its Loading asset, bootstrap draw path, dot animation, and A-to-B handoff without competing edits. Reuse the completed Bank 0 source-overflow path from <a href="tool-001-bank0-overflow.html">TOOL-001</a>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="approved-scope">
+    <h2>Approved Scope &amp; Acceptance Criteria (2026-12-05)</h2>
+    <ol>
+      <li><strong>Logo and Loading asset (<code>tiled/coco-loading-screen.tmx</code>):</strong> compile the 67-cell Lady Bug logo and <code>LOADING</code> text into a zero-terminated scanline-span stream in Bank 0 overflow. The expected encoded size is approximately 2,162 bytes; this is an estimate, not an exact-size gate. Report the measured size and prove the stream fits the existing Bank 0 overflow pool without overlap. Use Light Blue palette index <code>11</code> / register value <code>$3B</code> for the logo, Red index <code>1</code> / <code>$26</code> for the registered mark, White index <code>6</code> / <code>$3F</code> for <code>LOADING</code> and the dots, and Black index <code>0</code> / <code>$00</code> for the background.</li>
+      <li><strong>First visible output (<code>src/gmc_bootstrap.s</code>):</strong> draw the logo and <code>LOADING</code> on framebuffer A before the first unblank write <code>$FF99=$1E</code>. At first unblank, the complete 30,720-byte framebuffer A pixel image must match an independent image reconstructed from the authored TMX and the approved palette mapping. Resident and presentation payload deltas are both <code>0 B</code>; report the measured complete-profile result.</li>
+      <li><strong>Existing Loading animation and handoff:</strong> preserve FEAT-018's seven-dot animation with one dot added every 15 Vbord frames and all seven dots cleared at frame 120. Once Loading finishes and the complete Attract image is ready on framebuffer B, publish B directly from Loading A with no partial Attract frame or blank/intermediate screen.</li>
+      <li><strong>Acceptance:</strong> the compiled stream reproduces the authored logo and Loading pixels, has a zero terminator, uses the specified colors, and fits Bank 0 overflow; the first unblanked framebuffer A matches all 30,720 expected bytes; the verifier rejects a logo-blanked negative control; dot cadence and frame-120 clearing remain exact; the next published screen is complete Attract from B. The complete build and capacity guards, DOC-002 audit, presentation-flow, shared-text, audio-runtime, and user-owned XRoar visual checks pass.</li>
+    </ol>
+  </section>
+
+  <section id="design-and-reuse">
+    <h2>Design, Reuse, and Boundaries</h2>
+    <p><a href="feat-018-boot-loading-screen.html">FEAT-018</a> already owns the first Loading frame, its seven-dot Vbord animation, and the direct framebuffer A-to-B handoff to complete Attract. FEAT-019 extends the authored boot image and its draw before the same first unblank; it does not create a second presentation owner or change the handoff sequence. The existing presentation-flow gate remains responsible for natural Attract progression.</p>
+    <p><a href="tool-001-bank0-overflow.html">TOOL-001</a> established the Bank 0 source-overflow pool at offsets <code>$0800-$3DFF</code>. This is cartridge source capacity, separate from expanded RAM and resident/presentation payload budgets. Keep the new stream in that source pool; use the complete-profile layout and capacity guards to prove its measured extent does not overlap another source interval. The approved resident and presentation payload deltas remain zero.</p>
+    <p>Use <code>tiled/coco-loading-screen.tmx</code> as the image source and preserve its authored cell placement. Keep the scanline-span stream zero-terminated and boot-only. Draw on framebuffer A before writing <code>$FF99=$1E</code>; retain the current FEAT-018 animation and direct complete-Attract B publication. Any new or changed assembly routine, generated/exported symbol, or call boundary must follow <a href="doc-002-assembly-source-traceability.html">DOC-002</a>, including source-reference records and the primary-source contract mirror where applicable, with the automated audit after generated registries and the complete build are produced.</p>
+    <p><strong>Out of scope:</strong> Attract or High Score artwork changes, palette changes outside the boot logo and Loading display, new runtime storage or presentation payload, changes to Loading timing or ownership, a different handoff, gameplay behavior, NitrOS-9 support, the deferred web app, and the patched XRoar monitor stack.</p>
+  </section>
+
+  <section id="test-cards">
+    <h2>Verification Plan &mdash; DOC-014 cards approved with this ticket</h2>
+    <ol>
+      <li><strong>F19-01 &mdash; Asset, colors, and source capacity:</strong> Purpose/risk: catch TMX cell/palette drift, malformed stream termination, and Bank 0 source overlap or overflow. Setup: complete-profile GMC candidate built after FEAT-018 is Done; bind the TMX, generated asset/layout, and ROM identities to the run. Independent oracle: decode the zero-terminated scanline spans and compare the reconstructed logo and <code>LOADING</code> image with the authored TMX; verify the specified palette indexes/register values and all 67 logo cells. The approximately 2,162-byte size is an estimate; report the measured size rather than enforcing an invented exact length. The complete-profile build and existing capacity guards must pass. Command: <code>LADYBUG_PROFILE=complete bash scripts/build.sh build</code>. Retain the asset and ROM hashes, measured stream extent, Bank 0 interval/layout report, resident/presentation deltas, DOC-002 audit receipt, and command result.</li>
+      <li><strong>F19-02 &mdash; First unblank, animation, and handoff:</strong> Purpose/risk: prove that no logo/Loading pixel is missing at first visibility and that adding it does not disrupt the existing Loading-to-Attract sequence. Setup: complete-profile candidate ROM with recorded SHA-256; standard cold start with 512K RAM initialized randomly and no input. Compare the full 30,720-byte framebuffer A image at the first <code>$FF99=$1E</code> unblank against an independent raster reconstructed from the TMX and approved palette map. Observe each 15-frame dot boundary, all seven dots, the frame-120 clear, and direct publication of complete Attract from B. The logo-blanked image is the negative control and must fail the full-frame comparison; this qualifies the pixel oracle, not product acceptance. Command: <code>python3 scripts/verify_gmc_boot.py --loading-only</code>. Reuse FEAT-018's 10-second startup-phase bound; stop on timeout and do not rerun until pass. Retain ROM hash, expected and observed full-frame comparison summaries, unblank/frame/owner markers, cadence results, negative-control result, and verifier output.</li>
+      <li><strong>F19-03 &mdash; Existing regressions and user visual acceptance:</strong> Purpose/risk: preserve natural presentation routing, shared text, audio startup, and visible colors/layout. Reuse the presentation-flow, shared-text, and audio-runtime gates qualified in the 2026-11-27 ticket-index record and FEAT-018 assignment; run them against the FEAT-019 candidate. Commands: <code>python3 scripts/verify_presentation_flow.py</code>, <code>python3 scripts/verify_shared_text.py --build-dir build</code>, and <code>python3 scripts/verify_audio_runtime.py</code>. User-owned manual check: run the complete-profile candidate in XRoar and observe the blue Lady Bug logo, red registered mark, white Loading label/dots on black, 15-frame dot cadence, then a direct complete Attract image. No manual-session deadline or agent monitoring is imposed; this criterion remains pending until the user reports the result. Retain the candidate ROM identity and the user-reported observation separately from automated results.</li>
+    </ol>
+    <p>The automated sequence has a shared 600-second host stop limit, including nested commands and waits, reused from FEAT-018's assignment. That is an operational bound, not a product timing target; FEAT-018 based it on the prior 337&ndash;386-second complete-profile build observations recorded in FEAT-012. Record actual command duration and do not extend the bound. Report product assertion failures, setup/observer failures, missing coverage, and manual-pending status separately. Manual-session timing follows DOC-014 and has no imposed deadline.</p>
+  </section>
+
+  <section id="ready-assignment">
+    <h2>Ready Assignment</h2>
+    <ul>
+      <li><strong>Approved objective and non-goals:</strong> implement only the 67-cell logo plus <code>LOADING</code> scanline-span stream, its first-unblank framebuffer A draw, and verification that FEAT-018's dot animation and direct complete-Attract B handoff remain intact. Do not change palette values, animation timing, runtime owners, resident/presentation budgets, or the verification split without renewed approval.</li>
+      <li><strong>Branch and ownership:</strong> parent coordinator owns implementation, QA, wiki updates, and integration on <code>feat/feat019-boot-loading-screen-logo</code>, based on <code>main</code> after FEAT-018 is Done and merged. Record the immutable base revision before building. No delegation or push/merge authority is assigned.</li>
+      <li><strong>Owned artifacts:</strong> <code>tiled/coco-loading-screen.tmx</code>; <code>src/gmc_bootstrap.s</code>; existing build asset integration only if required to place the stream in Bank 0 overflow; <code>scripts/verify_gmc_boot.py</code> only as needed for the approved full-frame, logo-blanked, cadence, and handoff checks; generated ROM/map/listing/layout outputs from the canonical build; DOC-002 source-reference/contract/catalog artifacts for any changed or new symbols; and this ticket, ticket index, and project log.</li>
+      <li><strong>Implementation constraints:</strong> preserve the approved colors and authored cell positions; keep the stream zero-terminated and within the existing Bank 0 overflow pool; do not add a resident or presentation payload copy; draw both the logo and <code>LOADING</code> before <code>$FF99=$1E</code>; retain FEAT-018's 15-frame dot cadence, seven-dot clear at frame 120, and direct A-to-B Attract handoff. Trace changed/generated symbols before source edits under DOC-002 and rerun its audit after generated registries and the complete-profile build.</li>
+      <li><strong>Required commands:</strong> run the F19-01 through F19-03 commands above from the repository's approved WSL workflow. The complete build must report measured Bank 0 use and zero resident/presentation delta. Run the XRoar visual check only as the user-owned manual criterion. Do not add a test gate or change the approved automated/manual split.</li>
+      <li><strong>Evidence and commit:</strong> retain the source/asset/ROM identities, measured scanline-stream size and Bank 0 interval, capacity report, zero resident/presentation delta, DOC-002 receipt, full-frame and negative-control summaries, animation/handoff markers, existing-verifier results, and manual observation when supplied. One bounded FEAT-019 implementation/verification commit; no generated build artifacts unless the canonical workflow explicitly tracks them.</li>
+      <li><strong>Completion report:</strong> state result versus each acceptance criterion, exact commands and retained evidence, measured capacities and payload deltas, commit hash, rejected experiments, residual risks, and pending or completed manual acceptance. Stop after the first failed or timed-out automated phase and report product failure, setup/observer failure, missing coverage, and manual-pending status separately.</li>
+    </ul>
+  </section>
+
+  <section id="progress-log">
+    <h2>Progress Log</h2>
+    <ul>
+      <li><strong>2026-12-05 (Ready):</strong> User approved FEAT-019 scope, acceptance criteria, and verification on 2026-12-05. Recorded the 67-cell logo/Loading asset, approximate 2,162-byte zero-terminated Bank 0 stream, approved static colors, first framebuffer A draw before unblank, and the FEAT-018 animation/A-to-B handoff regressions. FEAT-018 completion is the implementation dependency. No source, script, Tiled, or build file was changed by this ticket edit; implementation evidence and user XRoar visual acceptance remain pending.</li>
+      <li><strong>2026-12-05 (Ready contract QA):</strong> Reviewed the approved scope, dependency order, assignment, verification cards, relative links, and index/log registration. Ticket remains Ready for implementation after FEAT-018 completes; no build, automated test, XRoar launch, or hardware observation was run as part of this documentation task.</li>
+    </ul>
+  </section>
+</body>
+</html>

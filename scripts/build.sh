@@ -1258,7 +1258,14 @@ PY
             --intermission-runtime "$INTERMISSION_RUNTIME"
         )
     fi
-    python3 "$ROOT/scripts/build_sparse_sprites.py" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" \
+    local loading_args=()
+    if [[ "$COMPLETE_PROFILE" == 1 ]]; then
+        python3 "$ROOT/scripts/build_loading.py" \
+            "$ROOT/tiled/coco-loading-screen.tmx" "$ROOT/assets/arcade/chars.json" \
+            "$BUILD_DIR/ladybug-loading-spans.bin" "$BUILD_DIR/ladybug-loading-bootstrap.bin"
+        loading_args=(--loading-spans "$BUILD_DIR/ladybug-loading-spans.bin")
+    fi
+    python3 "$ROOT/scripts/build_sparse_sprites.py" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \
@@ -1293,7 +1300,7 @@ PY
         --loader-output "$SPARSE_LOADER" \
         --manifest-output "$SPARSE_MANIFEST"
 
-    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${adaptive_args[@]}" "${intermission_args[@]}" \
+    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${adaptive_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \
@@ -1350,15 +1357,13 @@ with open(output, "w", encoding="ascii") as handle:
 PY
 
     if [[ "$COMPLETE_PROFILE" == 1 ]]; then
-        python3 "$ROOT/scripts/build_loading.py" \
-            "$ROOT/tiled/coco-loading-screen.tmx" "$ROOT/assets/arcade/chars.json" \
-            "$BUILD_DIR/ladybug-loading.bin"
-        python3 - "$MAP" "$PRESENTATION_MODULE_MAP" "$BUILD_DIR/ladybug-loading-symbols.inc" <<'PY'
+        python3 - "$MAP" "$PRESENTATION_MODULE_MAP" "$SPARSE_MANIFEST" "$BUILD_DIR/ladybug-loading-symbols.inc" <<'PY'
+import json
 import re
 import sys
 from pathlib import Path
 
-resident, presentation, output = map(Path, sys.argv[1:])
+resident, presentation, manifest_path, output = map(Path, sys.argv[1:])
 symbols = {
     resident: {"startup_gmc_entry": "GMC_RUNTIME_ENTRY", "irq_handler": "GMC_RUNTIME_IRQ"},
     presentation: {
@@ -1366,7 +1371,11 @@ symbols = {
         "load_done_publish": "GMC_ATTRACT_PUBLISH",
     },
 }
-lines = []
+assets = json.loads(manifest_path.read_text(encoding="ascii"))["gmc"]["rom_assets"]
+loading = [asset for asset in assets if asset["name"] == "loading_spans"]
+if len(loading) != 1 or loading[0]["bank"] != 0 or loading[0]["codec"] != "raw":
+    raise SystemExit("build: expected one raw Bank 0 loading span asset")
+lines = [f"GMC_LOADING_SPANS equ ${loading[0]['source_address']:04X}\n"]
 for path, aliases in symbols.items():
     listing = path.read_text(encoding="ascii")
     for name, alias in aliases.items():
@@ -1458,7 +1467,7 @@ for asset in manifest['gmc']['rom_assets']:
     if asset['bank'] != 0:
         continue
     start = asset['source_offset']
-    end = start + asset['compressed_bytes']
+    end = start + asset['stored_bytes']
     if start < 0x0800 or end > 0x3E00:
         raise SystemExit('build: ROM asset is outside $0800-$3DFF bank-0 overflow')
     if any(value != 0xFF for value in boot[start:end]):

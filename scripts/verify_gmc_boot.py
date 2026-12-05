@@ -15,14 +15,19 @@ import socket
 import subprocess
 import tempfile
 import time
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from build_loading import compile_loading
+from PIL import Image
+
+from build_loading import loading_spans
 from build_presentation import (
     compile_attract_surfaces, compile_map, load_chars, load_text_colours,
     parse_attract_actors, title_framebuffer,
 )
+from build_screen import PALETTE
 from gmc_lzss import decompress as lzss_decompress
+from read_snapshot import find_ram
 
 
 BOOT_PHASE_SECONDS = 10
@@ -33,7 +38,7 @@ FORCED_DEMO_SECONDS = 10
 
 
 class LoadingFirstFrameError(SystemExit):
-    """The first native unblank did not occur at the loading draw boundary."""
+    """The loading screen differed at the first native unblank."""
 
 
 def map_symbol(map_text: str, name: str) -> str:
@@ -137,9 +142,8 @@ def auxiliary_runtime_mutable_fields(
     return fields
 
 
-def verify_loading_trace(
-    xroar: str, rom: Path, boot_map: str, enemy_map: str, asset: bytes, timeout: int,
-) -> None:
+def verify_loading_trace(xroar: str, rom: Path, boot_map: str, enemy_map: str,
+                         timeout: int) -> None:
     """Observe the cold cartridge and both hardware publication writes."""
     def boot_pc(name: str) -> int:
         return int(map_symbol(boot_map, name), 16)
@@ -147,7 +151,6 @@ def verify_loading_trace(
     def forced_ram_pc(name: str) -> int:
         return 0xFE00 + boot_pc(name) - boot_pc("boot_loading_irq")
 
-    text_store = boot_pc("boot_loading_text_store")
     unblank = boot_pc("boot_loading_unblank")
     relocate = boot_pc("boot_copy")
     scanout_a = boot_pc("boot_loading_scanout")
@@ -162,7 +165,7 @@ def verify_loading_trace(
     publish = int(map_symbol(enemy_map, "fbiq_publish"), 16)
     watched = {
         f"{pc:04x}|".encode("ascii"): pc
-        for pc in (text_store, unblank, relocate, scanout_a, dot_store, dot_store_bottom,
+        for pc in (unblank, relocate, scanout_a, dot_store, dot_store_bottom,
                    dot_clear, dot_clear_bottom, save_pars, restore_pars, irq, normal_vector, publish)
     }
     process = subprocess.Popen(
@@ -172,9 +175,8 @@ def verify_loading_trace(
          "-no-ratelimit", "-trace"],
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
     )
-    registers = re.compile(rb" a=([0-9a-f]{2}) b=([0-9a-f]{2}).* x=([0-9a-f]{4}) y=([0-9a-f]{4})")
+    registers = re.compile(rb" a=([0-9a-f]{2}) b=([0-9a-f]{2}).* x=([0-9a-f]{4})")
     blank = 0
-    text = []
     dots = []
     flips = []
     transitions = []
@@ -204,7 +206,7 @@ def verify_loading_trace(
                     match = registers.search(line)
                     if not match:
                         raise SystemExit(f"gmc loading proof: malformed trace row {line!r}")
-                    a, b, x, y = (int(value, 16) for value in match.groups())
+                    a, b, x = (int(value, 16) for value in match.groups())
                     if video_write and pc != unblank:
                         if a == 0x1E and "unblank" not in transitions:
                             raise LoadingFirstFrameError(
@@ -212,9 +214,7 @@ def verify_loading_trace(
                             )
                         if "unblank" in transitions:
                             raise SystemExit("gmc loading proof: display mode changed during handoff")
-                    if pc == text_store:
-                        text.append((y - 2, a, b))
-                    elif pc == irq:
+                    if pc == irq:
                         blank += 1
                     elif pc == dot_store or pc == dot_clear:
                         dots.append((blank, x, a))
@@ -247,12 +247,6 @@ def verify_loading_trace(
         stop_process(process)
         process.wait()
 
-    expected_text = [
-        (0x57E0 + row * 160 + col, *asset[row * 28 + col:row * 28 + col + 2])
-        for row in range(6) for col in range(0, 28, 2)
-    ]
-    if text != expected_text:
-        raise LoadingFirstFrameError("gmc loading proof: initial Loading text writes differ")
     if (transitions != ["scanout A", "unblank", "relocate", "publish", "retire IRQ", "publish"]
             or [offset for _, offset in flips] != [0xB0, 0xC0]):
         raise SystemExit(f"gmc loading proof: unexpected scanout handoff {transitions}, {flips}")
@@ -263,12 +257,120 @@ def verify_loading_trace(
         columns = range(7) if index == 7 else (index,)
         for col in columns:
             root = 0x5F61 + col * 4
-            pens = (0, 0) if index == 7 else asset[168:170]
+            pens = (0, 0) if index == 7 else (0x66, 0x66)
             expected_dots.extend(((vb, root, pens[0]), (vb, root + 160, pens[1])))
-    if not expected_dots or dots != expected_dots:
+    if first_commit <= 120 or dots != expected_dots:
         raise SystemExit(f"gmc loading proof: dot writes differ from 15-VBORD cadence: {dots}")
     print(f"gmc loading proof: direct A→B at VBORD {first_commit}; "
           f"dot updates at {sorted({vb for vb, _, _ in dots})}; normal IRQ restored for A")
+
+
+def raster_loading_frame(tmx: Path) -> bytes:
+    """Render TMX cells directly from the tileset PNG into a 4bpp framebuffer."""
+    root = ET.parse(tmx).getroot()
+    tileset_ref = root.find("tileset")
+    tileset_path = tmx.parent / tileset_ref.attrib["source"]
+    tileset = ET.parse(tileset_path).getroot()
+    columns = int(tileset.attrib["columns"])
+    first_gid = int(tileset_ref.attrib["firstgid"])
+    png_path = tileset_path.parent / tileset.find("image").attrib["source"]
+    text = root.find("layer[@name='Loading Text']/data")
+    frame = bytearray(160 * 192)
+    with Image.open(png_path) as sheet:
+        pixels = sheet.load()
+        for index, field in enumerate(text.text.split(",")):
+            gid = int(field)
+            if not gid:
+                continue
+            y, x = divmod(index, 40)
+            tile_y, tile_x = divmod(gid - first_gid, columns)
+            colour = 6 if y == 11 else 11
+            if gid in (232, 388, 197, 484):
+                colour = 1
+            for row in range(8):
+                for col in range(8):
+                    if pixels[tile_x * 8 + col, tile_y * 8 + row]:
+                        offset = (y * 8 + row) * 160 + x * 4 + col // 2
+                        frame[offset] |= colour << (0 if col % 2 else 4)
+    return bytes(frame)
+
+
+def dump_first_loading_frame(xroar: str, rom: Path, unblank: int,
+                             deadline: float) -> bytes:
+    # Install the native trap before the cartridge starts to capture the one-shot PC.
+    with tempfile.TemporaryDirectory(prefix="ladybug-loading-first-") as temp:
+        snapshot = Path(temp) / "first-unblank.sna"
+        try:
+            result = subprocess.run(
+                [xroar, "-ui", "null", "-ao", "null", "-machine", "coco3",
+                 "-machine-cpu", "6809", "-ram", "512", "-ram-init", "random",
+                 "-cart-type", "gmc", "-cart-rom", str(rom), "-cart-autorun",
+                 "-no-ratelimit", "-trap", f"pc=0x{unblank:04x}", "-trap-range", "1",
+                 "-trap-snap", str(snapshot), "-trap-timeout", "0"],
+                stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                text=True, timeout=max(0, deadline - time.monotonic()),
+            )
+        except subprocess.TimeoutExpired as exc:
+            activity = (exc.stdout or b"").decode(errors="replace")
+            raise SystemExit(f"gmc loading proof: timed out at first unblank\n{activity}") from exc
+        if result.returncode or not snapshot.is_file():
+            raise SystemExit(
+                f"gmc loading proof: missing first unblank snapshot at ${unblank:04X}\n"
+                f"{result.stdout}"
+            )
+        ram = find_ram(snapshot.read_bytes())
+        framebuffer_a = 0x30 * 0x2000
+        return ram[framebuffer_a:framebuffer_a + 160 * 192]
+
+
+def verify_first_loading_frame(xroar: str, rom: Path, image: bytes,
+                               boot_map: str, assets: list[dict], timeout: int) -> None:
+    root = Path(__file__).resolve().parents[1]
+    expected = raster_loading_frame(root / "tiled/coco-loading-screen.tmx")
+    unblank = int(map_symbol(boot_map, "boot_loading_unblank"), 16)
+    dot = int(map_symbol(boot_map, "boot_loading_dot"), 16) - 0xC000
+    data_end = int(map_symbol(boot_map, "boot_loading_data_end"), 16) - 0xC000
+    if image[dot:data_end] != bytes((0x66, 0x66, *PALETTE)):
+        raise SystemExit("gmc loading proof: bootstrap dot or palette bytes differ")
+
+    asset = next((asset for asset in assets if asset["name"] == "loading_spans"), None)
+    if asset is None:
+        raise SystemExit("gmc loading proof: missing loading span asset in the Bank 0 manifest")
+    start = asset["source_offset"]
+    end = start + asset["stored_bytes"]
+    stream = image[start:end]
+    spans = list(loading_spans(stream))
+    address = int(map_symbol(boot_map, "GMC_LOADING_SPANS"), 16)
+    if (asset["bank"] != 0 or asset["codec"] != "raw" or
+            asset["source_address"] != address or address != start + 0xC000 or
+            len(stream) != asset["stored_bytes"] or
+            len(spans) != asset["details"]["span_count"] or
+            hashlib.sha256(stream).hexdigest() != asset["stored_sha256"]):
+        raise SystemExit("gmc loading proof: packed span stream differs from the Bank 0 manifest")
+
+    deadline = time.monotonic() + timeout
+    actual = dump_first_loading_frame(xroar, rom, unblank, deadline)
+    if not exact_payload_match(expected, actual):
+        raise LoadingFirstFrameError(
+            f"gmc loading proof: first unblank framebuffer differs "
+            f"({len(actual)} bytes, SHA-256 {hashlib.sha256(actual).hexdigest()}), "
+            f"expected {len(expected)} bytes, SHA-256 {hashlib.sha256(expected).hexdigest()}"
+        )
+
+    # Keep span framing and the white word intact. Only zero the logo's pixel words.
+    logo_end = 11 * 8 * 160
+    blanked_rom = bytearray(image)
+    for destination, pixels, stop in spans:
+        if destination - 0x2000 < logo_end:
+            blanked_rom[start + pixels:start + stop] = bytes(stop - pixels)
+    with tempfile.TemporaryDirectory(prefix="ladybug-loading-control-") as temp:
+        control_rom = Path(temp) / "logo-blanked.rom"
+        control_rom.write_bytes(blanked_rom)
+        control = dump_first_loading_frame(xroar, control_rom, unblank, deadline)
+    if exact_payload_match(expected, control) or control != bytes(logo_end) + expected[logo_end:]:
+        raise SystemExit("gmc loading proof: logo-blanked negative control did not isolate the logo")
+    print(f"gmc loading proof: {len(actual)} first-unblank bytes match the TMX/PNG raster "
+          f"({hashlib.sha256(actual).hexdigest()}); logo-blanked ROM rejected")
 
 
 def verify_loading_buffers(xroar: str, gdb: str, rom: Path, timeout: int) -> None:
@@ -357,7 +459,7 @@ def main() -> None:
     parser.add_argument("--identity-output", type=Path)
     parser.add_argument(
         "--loading-only", action="store_true",
-        help="check the complete-profile loading asset, dot cadence and Attract handoff",
+        help="check the first Loading framebuffer, dot cadence and cold Attract handoff",
     )
     parser.add_argument(
         "--loading-baseline", type=Path,
@@ -518,25 +620,10 @@ def main() -> None:
     if args.loading_only or args.loading_baseline or complete:
         if not complete:
             parser.error("--loading-only requires the complete profile")
-        root = Path(__file__).resolve().parents[1]
-        expected = compile_loading(root / "tiled/coco-loading-screen.tmx",
-                                   root / "assets/arcade/chars.json")
-        start = int(map_symbol(boot_map, "boot_loading_asset"), 16) - 0xC000
-        end = int(map_symbol(boot_map, "boot_loading_asset_end"), 16) - 0xC000
-        def asset_matches(data: bytes) -> bool:
-            return len(data) == 186 and data == expected
-
-        saved = boot[start:end]
-        altered_palette = saved[:-1] + bytes((saved[-1] ^ 1,)) if saved else saved
-        if asset_matches(altered_palette) or asset_matches(saved[:-1]):
-            raise SystemExit("gmc loading proof: accepted a malformed asset fixture")
-        if not asset_matches(saved):
-            raise SystemExit("gmc loading proof: bank-0 asset does not match the TMX and palette")
-        print("gmc loading proof: exact 186-byte Bank 0 asset", flush=True)
         if args.loading_baseline:
             try:
                 verify_loading_trace(args.xroar, args.loading_baseline, boot_map, enemy_map,
-                                     expected, args.loader_timeout)
+                                     args.loader_timeout)
             except LoadingFirstFrameError as exc:
                 if "first native unblank" not in str(exc):
                     raise
@@ -544,7 +631,9 @@ def main() -> None:
                 print(f"gmc loading proof: pre-feature ROM {baseline_hash} rejected at first unblank")
             else:
                 raise SystemExit("gmc loading proof: pre-feature ROM passed the new first-frame check")
-        verify_loading_trace(args.xroar, args.rom, boot_map, enemy_map, expected, args.loader_timeout)
+        verify_loading_trace(args.xroar, args.rom, boot_map, enemy_map, args.loader_timeout)
+        verify_first_loading_frame(args.xroar, args.rom, rom, boot_map,
+                                   manifest["gmc"]["rom_assets"], args.resident_timeout)
         verify_loading_buffers(args.xroar, args.gdb, args.rom, args.resident_timeout)
         if args.loading_only:
             return

@@ -9,6 +9,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from build_loading import loading_spans
 from build_screen import (
     compile_attract_extra_enemy_sprites,
     compile_death_sparse_payload,
@@ -213,7 +214,8 @@ class PackedStream:
 class RomAsset:
     name: str
     raw: bytes
-    compressed: bytes
+    stored: bytes
+    codec: str
     bank: int
     source_offset: int
     details: dict[str, object]
@@ -225,6 +227,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--hud-word-helper", type=Path)
     parser.add_argument("--event-art-input", type=Path, required=True)
     parser.add_argument("--dinosaur-input", type=Path, required=True)
+    parser.add_argument("--loading-spans", type=Path)
     parser.add_argument("--asset-manifest-input", type=Path, required=True)
     parser.add_argument("--sprites", type=Path, required=True)
     parser.add_argument("--enemy-runtime", type=Path, required=True)
@@ -508,7 +511,7 @@ def pack_candidate_banks(
         intermission_runtime: bytes = b"",
         event_page25: bytes = b"",
         event_page26: bytes = b"",
-        rom_asset_inputs: list[tuple[str, bytes, dict[str, object]]] | None = None,
+        rom_asset_inputs: list[tuple[str, bytes, str, dict[str, object]]] | None = None,
 ) -> tuple:
     """Place target bytes in CPU-readable GMC intervals and build copy records."""
     if len(enemy_runtime) > ENEMY_RUNTIME_RESERVED:
@@ -737,20 +740,22 @@ def pack_candidate_banks(
              for stream in packed_streams if stream.bank == 0]
         )
         asset_cursor = max(bank0_occupied_end, helper_source_end)
-        for name, raw, details in rom_asset_inputs:
-            compressed = lzss_compress(raw)
-            if lzss_decompress(compressed, len(raw)) != raw:
-                raise ValueError(f"{name} ROM asset host round trip differs")
-            if asset_cursor + len(compressed) > CART_READABLE_BYTES:
+        for name, raw, codec, details in rom_asset_inputs:
+            stored = raw
+            if codec == "gmc-lzss-12-4-lsb":
+                stored = lzss_compress(raw)
+                if lzss_decompress(stored, len(raw)) != raw:
+                    raise ValueError(f"{name} ROM asset host round trip differs")
+            if asset_cursor + len(stored) > CART_READABLE_BYTES:
                 raise ValueError(
                     f"{name} ROM asset exceeds bank-0 readable overflow interval"
                 )
-            banks[0][asset_cursor:asset_cursor + len(compressed)] = compressed
+            banks[0][asset_cursor:asset_cursor + len(stored)] = stored
             rom_assets.append(RomAsset(
-                name=name, raw=raw, compressed=compressed, bank=0,
+                name=name, raw=raw, stored=stored, codec=codec, bank=0,
                 source_offset=asset_cursor, details=details,
             ))
-            asset_cursor += len(compressed)
+            asset_cursor += len(stored)
 
     for segment in segments:
         if segment.source_offset + segment.count > CART_READABLE_BYTES:
@@ -934,7 +939,13 @@ def main() -> None:
             digest(event_page25) != event_details["page25_sha256"] or
             digest(event_page26) != event_details["page26_sha256"]):
         raise SystemExit("sparse: EVD1 page-$25/$26 partition differs from compiler manifest")
-    asset_inputs = [("dinosaur", dinosaur_asset, validated_assets["dinosaur"][1])]
+    asset_inputs = [
+        ("dinosaur", dinosaur_asset, "gmc-lzss-12-4-lsb", validated_assets["dinosaur"][1])
+    ]
+    if args.loading_spans is not None:
+        spans = args.loading_spans.read_bytes()
+        span_count = sum(1 for _ in loading_spans(spans))
+        asset_inputs.append(("loading_spans", spans, "raw", {"span_count": span_count}))
     enemy_frames = compile_enemy_sprites(args.sprites)
     enemy_frames.extend(compile_attract_extra_enemy_sprites(args.sprites))
     player_frames = compile_player_sprites(args.sprites)
@@ -1090,14 +1101,14 @@ def main() -> None:
         segment.count for segment in segments
         if segment.target != "boot_overflow_proof"
     ) + sum(len(stream.compressed) for stream in packed_streams) + sum(
-        len(asset.compressed) for asset in rom_assets
+        len(asset.stored) for asset in rom_assets
     )
     bank0_used_bytes = sum(
         segment.count for segment in segments if segment.bank == 0
     ) + sum(
         len(stream.compressed) for stream in packed_streams if stream.bank == 0
     ) + sum(
-        len(asset.compressed) for asset in rom_assets if asset.bank == 0
+        len(asset.stored) for asset in rom_assets if asset.bank == 0
     )
     usable_expansion_bytes = (
         (CART_READABLE_BYTES - BANK2_PAYLOAD_START) +
@@ -1302,21 +1313,21 @@ def main() -> None:
                 len(stream.compressed) for stream in packed_streams
             ),
             "rom_asset_source_bytes": sum(
-                len(asset.compressed) for asset in rom_assets
+                len(asset.stored) for asset in rom_assets
             ),
             "rom_assets": [
                 {
                     "name": asset.name,
+                    "codec": asset.codec,
                     "bank": asset.bank,
                     "source_offset": asset.source_offset,
                     "source_address": CART_CPU_BASE + asset.source_offset,
-                    "compressed_bytes": len(asset.compressed),
+                    "source_end": CART_CPU_BASE + asset.source_offset + len(asset.stored),
+                    "stored_bytes": len(asset.stored),
                     "raw_bytes": len(asset.raw),
-                    "compressed_sha256": digest(asset.compressed),
+                    "stored_sha256": digest(asset.stored),
                     "raw_sha256": digest(asset.raw),
-                    "expanded_sha256": digest(
-                        lzss_decompress(asset.compressed, len(asset.raw))
-                    ),
+                    "expanded_sha256": digest(asset.raw),
                     "round_trip_exact": True,
                     "details": asset.details,
                 }
