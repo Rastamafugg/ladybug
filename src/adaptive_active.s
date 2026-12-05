@@ -221,7 +221,10 @@ atb_done
         jsr adaptive_audio_binding
         puls a,pc
 atb_demo_end
+        tst DEATH_STATE
+        bne atb_live
         lda #1
+        sta STAGE_PENDING
         rts
 adaptive_global_binding
         pshs a
