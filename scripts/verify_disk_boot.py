@@ -10,7 +10,6 @@ import time
 from pathlib import Path
 
 from build_adaptive_runtime import symbols
-from build_audio import BACKENDS
 from build_disk import DECB, GRANULE_LIMIT, GRANULE_SIZE, SECTOR_SIZE, digest, granules
 from gmc_lzss import decompress
 
@@ -85,11 +84,10 @@ def verify_integrity(build, manifest):
         payload = (Path(tmp) / "LBPAYLD.BIN").read_bytes()
         require(payload[0x800:65536] == cartridge[0x800:],
                 "disk sparse/presentation/event, resident or enemy source bytes differ")
-        for name in BACKENDS:
-            item = manifest["audio"][name]
+        for name, item in {**manifest["audio"], "sound_panel": manifest["sound_panel"]}.items():
             packed = payload[item["offset"]:item["offset"] + item["compressed_bytes"]]
             raw = decompress(packed, item["bytes"])
-            require(digest(raw) == item["sha256"], f"{name}: extracted audio differs")
+            require(digest(raw) == item["sha256"], f"{name}: extracted bank differs")
 
     try:
         granules([bytes(GRANULE_LIMIT * GRANULE_SIZE + 1)])
@@ -125,8 +123,7 @@ def verify_boot(build, manifest, xroar, gdb):
             "dump binary memory pars.bin 0xffa0 0xffa8",
             "dump binary memory bank1.bin 0xc000 0xfe00",
         ]
-        for name in BACKENDS:
-            item = manifest["audio"][name]
+        for name, item in {**manifest["audio"], "sound_panel": manifest["sound_panel"]}.items():
             commands.extend((
                 f"set {{unsigned char}}0xffa5 = {item['page']}",
                 f"dump binary memory {name}.bin 0xa000 {0xa000 + item['bytes']:#x}",
@@ -174,13 +171,13 @@ def verify_boot(build, manifest, xroar, gdb):
         payload = (build / "disk/LBPAYLD.BIN").read_bytes()
         require((tmp / "bank1.bin").read_bytes() == payload[0x4000:0x7E00],
                 "live resident/asset bytes differ from the disk payload")
-        for name in BACKENDS:
-            require(digest((tmp / f"{name}.bin").read_bytes()) == manifest["audio"][name]["sha256"],
-                    f"physical audio page for {name} differs")
+        for name, item in {**manifest["audio"], "sound_panel": manifest["sound_panel"]}.items():
+            require(digest((tmp / f"{name}.bin").read_bytes()) == item["sha256"],
+                    f"physical page for {name} differs")
     elapsed = time.monotonic() - start
     require(elapsed <= DEADLINE, f"boot phase exceeded its deadline ({elapsed:.2f}s)")
     print(f"F21-02 PASS {elapsed:.2f}/{DEADLINE}s, C002 to Attract, "
-          f"BOOT_FLAG=A5 DISK_BUILD_FLAG=5A mask={INTERNAL_MASK:02X}, pages 18-1E byte-exact")
+          f"BOOT_FLAG=A5 DISK_BUILD_FLAG=5A mask={INTERNAL_MASK:02X}, pages 18-1F byte-exact")
 
 
 def main():

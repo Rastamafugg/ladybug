@@ -3,7 +3,6 @@
 import argparse
 import hashlib
 import json
-import os
 import subprocess
 from pathlib import Path
 
@@ -67,14 +66,8 @@ def build_disk(build):
     entry_points = {name: reference[name] for name in ENTRY_POINTS}
     if tuple(entry_points[name] for name in ENTRY_POINTS[:3]) != (0xA000, 0xA003, 0xA006):
         raise ValueError("audio service, init and enqueue vectors moved")
-    wave = os.environ.get("LADYBUG_SAMPLED_WAVE", "triangle").lower()
-    if wave not in ("triangle", "square"):
-        raise ValueError(f"invalid LADYBUG_SAMPLED_WAVE: {wave!r} (expected triangle or square)")
-    tri_flag = 1 if wave == "triangle" else 0
     for driver, name in enumerate(BACKENDS):
-        (work / "audio_backend.inc").write_text(
-            f"AUDIO_DRIVER equ {driver}\nAUDIO_SAMPLED_TRIANGLE equ {tri_flag}\n"
-        )
+        (work / "audio_backend.inc").write_text(f"AUDIO_DRIVER equ {driver}\n")
         (work / "audio_cues.inc").write_bytes(compile_include(cue_manifest, cue_policy, name))
         out = work / f"audio-{name}.bin"
         raw = assemble("audio_runtime.s", out, build, "-DADAPTIVE_RENDERING=1")
@@ -95,6 +88,22 @@ def build_disk(build):
         }
         rows.extend((f"        fcb {sectors}", f"        fdb {len(packed)},{len(raw)}"))
         payload.extend(packed.ljust(sectors * SECTOR_SIZE, b"\0"))
+    panel_path = build / "ladybug-sound-panel.bin"
+    panel = panel_path.read_bytes()
+    panel_symbols = symbols(panel_path.with_suffix(".map"))
+    if (panel_symbols["sound_panel_paint"] != 0x8000
+            or panel_symbols["sound_panel_end"] != 0x8000 + len(panel)
+            or not 0 < len(panel) <= PAGE_SIZE):
+        raise ValueError("Sound panel exceeds disk page $1F or its entry moved")
+    packed = compress(panel)
+    sectors = (len(packed) + SECTOR_SIZE - 1) // SECTOR_SIZE
+    if sectors * SECTOR_SIZE > PAGE_SIZE or decompress(packed, len(panel)) != panel:
+        raise ValueError("Sound panel cannot use the disk stream loader")
+    panel_item = {"page": 0x1F, "offset": len(payload), "compressed_bytes": len(packed),
+                  "bytes": len(panel), "sha256": digest(panel)}
+    rows.append(f"        fcb {sectors}")
+    rows.append(f"        fdb {len(packed)},{len(panel)}")
+    payload.extend(packed.ljust(sectors * SECTOR_SIZE, b"\0"))
     rows.append("disk_audio_sizes_end")
     (work / "ladybug-disk-audio.inc").write_text("\n".join(rows) + "\n")
     loader_path = work / "LADYBUG.BIN"
@@ -123,6 +132,7 @@ def build_disk(build):
         "cartridge_sha256": digest(original),
         "audio_entry_points": entry_points,
         "audio": backend_data,
+        "sound_panel": panel_item,
     }, indent=2) + "\n")
     print(f"build: disk {used}/{GRANULE_LIMIT} granules, SHA-256 {digest(image.read_bytes())}")
     print("build: 7 audio backends agree on", ", ".join(

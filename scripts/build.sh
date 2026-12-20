@@ -1142,7 +1142,8 @@ PY
 import re
 import sys
 names = {"stage_panel_text", "menu_paint_rows", "menu_option_rows", "menu_options_fields",
-         "menu_difficulty_values", "menu_bonus_off_value", "menu_idle", "menu_redraw"}
+         "menu_difficulty_values", "menu_bonus_off_value", "menu_idle", "menu_redraw",
+         "menu_change", "stage_panel_char"}
 symbols = dict((name, int(value, 16)) for name, value in re.findall(
     r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$", open(sys.argv[1]).read(), re.M))
 if not names <= symbols.keys():
@@ -1171,6 +1172,11 @@ if Path(sys.argv[3]).stat().st_size > 3264:
     raise SystemExit("build: High Score helper exceeds 3264 bytes")
 print(f"build: Options tail {size}/688 bytes; High Score helper {Path(sys.argv[3]).stat().st_size}/3264 bytes")
 PY
+        lwasm -9 --format=raw --symbols \
+            --output="$BUILD_DIR/ladybug-sound-panel.bin" \
+            --map="$BUILD_DIR/ladybug-sound-panel.map" \
+            --list="$BUILD_DIR/ladybug-sound-panel.lst" \
+            -I "$BUILD_DIR" -I "$ROOT/src" "$ROOT/src/sound_panel.s"
         options_args=(--options-runtime "$OPTIONS_RUNTIME")
     fi
     PRESENTATION_TILE_PATCH_STAGE_ADDRESS=\$BF80

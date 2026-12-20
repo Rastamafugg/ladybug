@@ -472,6 +472,9 @@ boot_streams_retired
 
         ifeq DISK_BOOT
         clr     DISK_BUILD_FLAG
+        clr     MENU_SOUND_WAVE
+        clr     MENU_SOUND_OCTAVE
+        clr     MENU_SOUND_MIX
         lda     #AUDIO_RUNTIME_PAGE
         sta     AUDIO_ACTIVE_PAGE
         endc

@@ -762,6 +762,14 @@ audio_mix_key_next
         lsla
         lsla
         adda    audio_mix_priority
+        cmpx    #audio_slot0
+        bne     audio_mix_key_store
+        ldb     MENU_SOUND_MIX
+        beq     audio_mix_key_store
+        lda     #$FF            ; music first, retaining slot 0's low bits
+        decb
+        beq     audio_mix_key_store
+        lda     #3              ; after every active SFX, before inactive slots
 audio_mix_key_store
         sta     ,u+
         leax    AUDIO_SLOT_BYTES,x

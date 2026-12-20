@@ -1,5 +1,5 @@
-; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND row at row 18 with an eleven-cell right-justified value and tight selection parentheses.
-; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Select the next or previous boot-detected backend in ID order with wrap-around and dispatch the validated switch.
+; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND label at row 18 with the current Options selection colour.
+; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Forward Sound sub-menu input from the High Score helper to the Options tail.
 ; DOC-002 source-contract mirror contract menu_sound_switch profile=presentation: Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.
 ; DOC-002 source-contract mirror contract menu_sound_gate profile=presentation: Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.
 ; DOC-002 source-contract mirror contract logo_tick profile=presentation: Advance the shared logo phase on Attract and High Score; High Score also advances its timer. When the phase changes, redraw changing logo tiles on BACK if publication is idle. Cache the active screen's generated Tiled root when the screen changes; add each shared root-relative offset to form a tile destination.

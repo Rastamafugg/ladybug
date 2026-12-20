@@ -188,7 +188,7 @@ disk_read_sector
         lbne    loader_fail
         rts
 
-; Expand each backend using the same decoder as the cartridge loader.
+; Expand the seven backends and Sound panel using the cartridge decoder.
 ; Use always-RAM PAR2 ($4000) and PAR3 ($6000) because TY=0 is still active
 ; until after disk_detect_sound probes ROM-mapped cartridge slots.
 disk_expand_audio
@@ -278,6 +278,9 @@ disk_single_slot
         sta     disk_slot
         lbsr    disk_probe_slot
 disk_choose_audio
+        clr     MENU_SOUND_WAVE
+        clr     MENU_SOUND_OCTAVE
+        clr     MENU_SOUND_MIX
         ldx     #disk_audio_priority
 disk_next_priority
         ldd     ,x++
@@ -434,7 +437,7 @@ disk_select_template
         std     PAR6
         puls    d,pc
 disk_select_end
-        ifgt disk_select_end-disk_select_template-(DISK_BUILD_FLAG-DISK_SELECT_BANK)
+        ifgt disk_select_end-disk_select_template-(MENU_SOUND_MIX-DISK_SELECT_BANK)
         error "Disk bank selector overlaps the sound inventory"
         endc
 

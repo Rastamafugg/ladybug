@@ -1,5 +1,6 @@
-; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND row at row 18 with an eleven-cell right-justified value and tight selection parentheses.
-; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Select the next or previous boot-detected backend in ID order with wrap-around and dispatch the validated switch.
+; DOC-002 source-contract mirror contract menu_sound_visible profile=presentation: Test the supplied Sound row bit against the current provider mask while preserving B and X.
+; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND label at row 18 with the current Options selection colour.
+; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Forward Sound sub-menu input from the High Score helper to the Options tail.
 ; DOC-002 source-contract mirror contract menu_sound_switch profile=presentation: Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.
 ; DOC-002 source-contract mirror contract menu_sound_gate profile=presentation: Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.
 ; DOC-002 source-contract mirror contract menu_paint_rows profile=presentation: Draw authored menu labels using green for the selected row and grey for remaining rows.
@@ -130,6 +131,7 @@ MENU_DIFFICULTY equ $029B
 MENU_BONUS_LIFE equ $02D5
 MENU_SELECT equ $E0
 MENU_EVENT equ $D0
+MENU_PREV equ $DF
         include "ladybug_options_imports.inc"
         org OPTIONS_RUNTIME_ADDRESS
 options_phase_start
@@ -139,6 +141,13 @@ options_cycle
         lbra options_cycle_impl
 
 options_paint_impl
+        lda     DISK_BUILD_FLAG
+        cmpa    #$5A
+        bne     options_paint_rows
+        lda     MENU_SELECT
+        cmpa    #SOUND_FIRST
+        lbhs    menu_paint_sound_submenu
+options_paint_rows
         leay    menu_option_rows,pcr
         ldb     #6
         lbsr    menu_paint_rows
@@ -252,41 +261,109 @@ menu_sound_colour
         leay    menu_sound_label,pcr
         ldx     #$7A24           ; row 18, column 9
         ldb     #5
-        lbsr    stage_panel_text
-        lda     MENU_SOUND_MODE
-        ldb     #12
-        mul
-        leax    menu_sound_values,pcr
-        leax    d,x
-        ldb     ,x+             ; label length, followed by 11 padded cells
-        pshs    b
-        leas    -11,s
-        leay    ,s
-        ldb     #11
-menu_sound_value_copy
-        lda     ,x+
-        sta     ,y+
-        decb
-        bne     menu_sound_value_copy
-        lda     MENU_SELECT
-        cmpa    #5
-        bne     menu_sound_value_paint
-        lda     #44
-        sta     10,s
-        ldb     #9
-        subb    11,s
-        lda     #43
-        sta     b,s
-menu_sound_value_paint
-        leay    ,s
-        ldx     #$7A54           ; row 18, columns 21..31
-        ldb     #11
-        lbsr    stage_panel_text
-        leas    12,s
-        rts
+        jmp     stage_panel_text
 
-; Existing held-key repeat produces the same Left/Right edges for SOUND.
+; Selection 8..12 identifies a Sound row independently of its visible index.
+; MENU_EVENT and MENU_PREV are the existing edge/repeat and held-input bytes.
 options_cycle_impl
+        lda     MENU_EVENT
+        bita    #32
+        bne     menu_sound_back
+        ldb     MENU_SELECT
+        bita    #16
+        bne     menu_sound_enter
+        ldb     MENU_PREV
+        andb    #3
+        cmpb    #3
+        beq     menu_sound_horizontal
+        bita    #3
+        bne     menu_sound_move
+menu_sound_horizontal
+        ldb     MENU_PREV
+        andb    #12
+        cmpb    #12
+        lbeq    menu_idle
+        bita    #12
+        lbeq    menu_idle
+        ldb     MENU_SELECT
+        subb    #SOUND_FIRST
+        lbeq    menu_sound_cycle_source
+        decb
+        beq     menu_sound_wave
+        decb
+        beq     menu_sound_octave
+        decb
+        lbne    menu_idle
+        ldb     MENU_SOUND_MIX
+        bita    #4
+        bne     menu_sound_mix_left
+        incb
+        cmpb    #3
+        blo     menu_sound_mix_save
+        clrb
+        bra     menu_sound_mix_save
+menu_sound_mix_left
+        decb
+        bpl     menu_sound_mix_save
+        ldb     #2
+menu_sound_mix_save
+        stb     MENU_SOUND_MIX
+        lbra    menu_redraw
+menu_sound_octave
+        lda     MENU_SOUND_OCTAVE
+        eora    #1
+        sta     MENU_SOUND_OCTAVE
+        lbra    menu_redraw
+menu_sound_wave
+        lda     MENU_SOUND_WAVE
+        eora    #1
+        sta     MENU_SOUND_WAVE
+        ldb     MENU_SOUND_MODE
+        bra     menu_sound_apply
+menu_sound_enter
+        cmpb    #SOUND_LAST
+        lbne    menu_idle
+menu_sound_back
+        lda     #PRESENTATION_MAP_OPTIONS
+        jmp     menu_change
+
+menu_sound_move
+        bita    #1
+        bne     menu_sound_up
+        lda     #1
+        bra     menu_sound_step_ready
+menu_sound_up
+        lda     #-1
+menu_sound_step_ready
+        ldb     MENU_SELECT
+        ldx     #menu_sound_row_bits-SOUND_FIRST
+menu_sound_step
+        pshs    a
+        addb    ,s
+        cmpb    #SOUND_FIRST
+        bhs     menu_sound_step_max
+        ldb     #SOUND_LAST
+menu_sound_step_max
+        cmpb    #SOUND_LAST
+        bls     menu_sound_check_row
+        ldb     #SOUND_FIRST
+menu_sound_check_row
+        lda     b,x
+        lbsr    menu_sound_visible
+        puls    a
+        beq     menu_sound_step
+        stb     MENU_SELECT
+        lbra    menu_redraw
+
+; Z clear if A's row bit is set in the current provider mask. Preserve B/X.
+menu_sound_visible
+        pshs    b,x
+        ldb     MENU_SOUND_MODE
+        leax    menu_sound_row_masks,pcr
+        bita    b,x
+        puls    b,x,pc
+
+menu_sound_cycle_source
         lda     DISK_BUILD_FLAG
         cmpa    #$5A
         lbne    menu_idle
@@ -314,6 +391,7 @@ menu_sound_candidate
         lda     b,x
         bita    SOUND_DETECTED_MASK
         beq     menu_sound_next
+menu_sound_apply
         lbsr    menu_sound_switch
         lbra    menu_redraw
 
@@ -387,14 +465,33 @@ menu_sound_bits
         fcb     1,2,4,8,16,32,64
 menu_sound_label
         fcb     28,24,30,23,13
-menu_sound_values
-        fcb     3,36,36,36,36,36,36,36,16,22,12,36
-        fcb     9,36,28,29,24,12,20,36,25,11,1,36
-        fcb     9,36,28,29,24,12,20,36,13,10,12,36
-        fcb     7,36,36,36,24,27,12,17,45,9,0,36
-        fcb     3,36,36,36,36,36,36,36,24,15,15,36
-        fcb     6,36,36,36,36,10,34,36,25,28,16,36
-        fcb     9,36,29,10,23,13,34,36,28,28,12,36
+menu_sound_row_bits
+        fcb     1,2,4,8,16
+menu_sound_row_masks
+        fcb     $19,$1D,$1F,$1F,$11,$19,$19
+
+; The original BACK label is the only Options text above $8000.
+; Clear it before borrowing PAR4, then restore the prepared BACK mapping.
+menu_paint_sound_submenu
+        leay    menu_sound_blank,pcr
+        ldx     #$8448
+        ldb     #4
+        lbsr    stage_panel_text
+        pshs    cc
+        orcc    #$10
+        lda     PAR4
+        pshs    a
+        lda     #SOUND_PANEL_PAGE
+        sta     PAR4
+        ldb     MENU_SOUND_MODE
+        leax    menu_sound_row_masks,pcr
+        lda     b,x
+        jsr     SOUND_PANEL_PAINT
+        puls    a
+        sta     PAR4
+        puls    cc,pc
+menu_sound_blank
+        fcb     36,36,36,36
 
 options_phase_end
         else
@@ -1084,7 +1181,7 @@ stage_panel_text
         bne     stage_panel_text
         rts
 
-; A=0..44 authored glyph, X=destination, $29=colour; advance X.
+; A=0..45 authored glyph, X=destination, $29=colour; advance X.
 stage_panel_char
         pshs a,b,x,y,u
         leay stage_source_glyphs,pcr
@@ -1476,6 +1573,9 @@ menu_clock_addback
 menu_non_attract_event
         lda     MENU_EVENT
         lbeq    menu_idle
+        ldb     MENU_SELECT
+        cmpb    #SOUND_FIRST
+        lbhs    menu_sound_cycle
         bita    #32
         lbne    menu_back
 menu_event_ready
@@ -1509,8 +1609,6 @@ menu_horizontal
         lbeq    menu_idle
         ldb     MENU_SELECT
         beq     menu_toggle_difficulty
-        cmpb    #5
-        lbeq    menu_sound_cycle
         cmpb    #4
         lbhs    menu_idle
         cmpb    #2
@@ -1606,7 +1704,11 @@ menu_enter_back
         bne     menu_enter_cart_back
         cmpa    #6
         beq     menu_back
-        bra     menu_idle
+        cmpa    #5
+        bne     menu_idle
+        lda     #SOUND_FIRST
+        sta     MENU_SELECT
+        bra     menu_redraw
 menu_enter_cart_back
         cmpa    #5
         bne     menu_idle

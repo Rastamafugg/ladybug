@@ -4111,7 +4111,7 @@
         "PRES_MODULE_DRAW_SCORE"
       ],
       "routines": [
-        {"name": "menu_sound_cycle", "profile": "presentation", "purpose": "Select the next or previous boot-detected backend in ID order with wrap-around and dispatch the validated switch.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"},
+        {"name": "menu_sound_cycle", "profile": "presentation", "purpose": "Forward Sound sub-menu input from the High Score helper to the Options tail.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"},
         {
           "name": "highscore_commit_name",
           "profile": "presentation",
@@ -4670,6 +4670,8 @@
         "menu_paint_rows",
         "menu_idle",
         "menu_redraw",
+        "menu_change",
+        "SOUND_PANEL_PAINT",
         "AUDIO_INIT_BANKED",
         "AUDIO_MUTE_BANKED"
       ],
@@ -4677,12 +4679,13 @@
         {
           "name": "menu_paint_sound",
           "profile": "presentation",
-          "purpose": "Paint the disk-only SOUND row at row 18 with an eleven-cell right-justified value and tight selection parentheses.",
+          "purpose": "Paint the disk-only SOUND label at row 18 with the current Options selection colour.",
           "reasons": [
             "called"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-paint-sound"
         },
+        {"name": "menu_sound_visible", "profile": "presentation", "purpose": "Test the supplied Sound row bit against the current provider mask while preserving B and X.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-sound-visible"},
         {
           "name": "menu_sound_switch",
           "profile": "presentation",
@@ -4704,7 +4707,7 @@
         {
           "name": "options_paint",
           "profile": "presentation",
-          "purpose": "Paint authored Options rows and four value fields, adding SOUND only on disk builds.",
+          "purpose": "Paint Options rows and values or paint the disk-only Sound sub-menu on the prepared BACK surface.",
           "reasons": [
             "exported"
           ],
@@ -4713,7 +4716,7 @@
         {
           "name": "options_cycle",
           "profile": "presentation",
-          "purpose": "Cycle the disk SOUND selection through the boot-detected backend IDs.",
+          "purpose": "Dispatch repeated Sound sub-menu input, update provider settings and return to Options on BACK.",
           "reasons": [
             "exported"
           ],
@@ -4724,14 +4727,6 @@
         {
           "name": "menu_sound_colour",
           "purpose": "Apply selected or unselected SOUND label colour."
-        },
-        {
-          "name": "menu_sound_value_copy",
-          "purpose": "Copy eleven padded value cells to the temporary stack buffer."
-        },
-        {
-          "name": "menu_sound_value_paint",
-          "purpose": "Paint the complete SOUND value field, clearing preceding longer labels."
         },
         {
           "name": "menu_sound_next",
@@ -4835,10 +4830,12 @@
           "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
         },
         {
-          "name": "menu_sound_values",
+          "name": "menu_sound_row_bits",
           "kind": "data",
-          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+          "reason": "Selection ID to visibility-bit lookup."
         },
+        {"name": "menu_sound_row_masks", "kind": "data", "reason": "Provider visibility masks."},
+        {"name": "menu_sound_blank", "kind": "data", "reason": "Four blank BACK glyphs."},
         {
           "name": "options_phase_end",
           "kind": "boundary",
@@ -4849,6 +4846,35 @@
           "kind": "boundary",
           "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
         }
+      ]
+    },
+    {
+      "id": "sound-panel",
+      "title": "Disk Sound panel on physical page 1F",
+      "source": "src/sound_panel.s",
+      "listing": "ladybug-sound-panel.lst",
+      "map": "ladybug-sound-panel.map",
+      "binary": "ladybug-sound-panel.bin",
+      "external_symbols": ["stage_panel_char"],
+      "routines": [
+        {"name": "sound_panel_paint", "profile": "presentation", "purpose": "Paint compact provider-specific Sound rows into prepared BACK below the PAR4 window, using the caller-supplied visibility mask.", "reasons": ["exported"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-sound-panel-paint"},
+        {"name": "menu_sound_text", "profile": "presentation", "purpose": "Render one packed Sound label or value through the page-24 glyph interface.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-menu-sound-text"}
+      ],
+      "label_classifications": [
+        {"name": "menu_sound_panel_bits", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_sound_clear_rows", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_sound_rows", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_wave_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_octave_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_mix_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_source_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_source_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_wave_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_octave_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_mix_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "menu_back_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
+        {"name": "sound_panel_end", "kind": "boundary", "reason": "Guarded physical page allocation end."},
+        {"name": "menu_sound_clear_end", "kind": "boundary", "reason": "Exclusive end of the clear-row destination table."}
       ]
     },
     {
@@ -6799,6 +6825,9 @@
   },
   "ownership_audit": {
     "required": [
+      "menu-sound-wave",
+      "menu-sound-octave",
+      "menu-sound-mix",
       "menu-bonus-life",
       "next-bonus-bcd",
       "multiplier-x",

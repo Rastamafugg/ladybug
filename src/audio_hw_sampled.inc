@@ -11,9 +11,6 @@ GIME_INIT1       equ $FF91
 GIME_TIMER       equ $FF94
 AUDIO_TIMER_RELOAD equ 893
 AUDIO_PIA_B      equ $FF22
-        ifndef AUDIO_SAMPLED_TRIANGLE
-AUDIO_SAMPLED_TRIANGLE equ 1
-        endc
 
 audio_driver_init
         jsr     audio_hw_mute
@@ -30,12 +27,20 @@ audio_driver_init
         clr     AUDIO_FIRQ_PHASE
         clr     AUDIO_FIRQ_PHASE+1
         ldx     #audio_firq_bytes
+        ldb     #audio_firq_end-audio_firq_bytes
+        ifne AUDIO_DRIVER-1
+        tst     MENU_SOUND_WAVE
+        beq     audio_firq_selected
+        ldx     #audio_firq_square
+        ldb     #audio_firq_square_end-audio_firq_square
+audio_firq_selected
+        endc
         ldy     #AUDIO_FIRQ_RAM
 audio_firq_copy
         lda     ,x+
         sta     ,y+
-        cmpx    #audio_firq_end
-        blo     audio_firq_copy
+        decb
+        bne     audio_firq_copy
         ldd     #$7EFE
         std     AUDIO_FIRQ_JUMP
         lda     #AUDIO_FIRQ_RAM&$FF
@@ -108,11 +113,12 @@ audio_hw_publish
 audio_sample_level
         sta     AUDIO_FIRQ_LEVEL
         else
-        ifne AUDIO_SAMPLED_TRIANGLE
         lda     #15
         suba    audio_mix_atten
         lsla
         lsla
+        tst     MENU_SOUND_WAVE
+        bne     audio_sample_square
         lsla
         sta     AUDIO_FIRQ_LEVEL
         lsra
@@ -120,27 +126,31 @@ audio_sample_level
         nega
         adda    #$80
         sta     AUDIO_FIRQ_BIAS
-        else
-        lda     #15
-        suba    audio_mix_atten
-        lsla
-        lsla
+        bra     audio_sample_step
+audio_sample_square
         sta     AUDIO_FIRQ_LEVEL
-        endc
+audio_sample_step
         endc
         ; The shared stream stores phase increments little-endian.
         ldb     audio_mix_periods
         lda     audio_mix_periods+1
+        tst     MENU_SOUND_OCTAVE
+        beq     audio_sample_publish_step
+        cmpd    #2
+        blo     audio_sample_publish_step  ; preserve zero and clamp one
+        lsra
+        rorb
+audio_sample_publish_step
         std     AUDIO_FIRQ_STEP
         puls    cc,pc
 
-audio_firq_bytes
+AUDIO_FIRQ_TEMPLATE macro
         pshs    d
         lda     GIME_FIRQEN
         ifeq AUDIO_DRIVER-2
         lda     PIA2_CRB
         bita    #8
-        beq     audio_firq_done
+        beq     @done
         endc
         ldd     AUDIO_FIRQ_PHASE
         addd    AUDIO_FIRQ_STEP
@@ -149,16 +159,16 @@ audio_firq_bytes
         ldb     AUDIO_PIA_B
         andb    #$FD
         tsta
-        bpl     audio_firq_pb1_write
+        bpl     @pb1_write
         orb     AUDIO_FIRQ_LEVEL
-audio_firq_pb1_write
+@pb1_write
         stb     AUDIO_PIA_B
         else
-        ifne AUDIO_SAMPLED_TRIANGLE
+        ifne \1
         tsta
-        bpl     audio_firq_tri
+        bpl     @triangle
         coma
-audio_firq_tri
+@triangle
         ldb     AUDIO_FIRQ_LEVEL
         mul
         adda    AUDIO_FIRQ_BIAS
@@ -176,10 +186,22 @@ audio_firq_tri
         std     $FF7A
         endc
         endc
-audio_firq_done
+@done
         puls    d
         rti
+        endm
+
+audio_firq_bytes
+        AUDIO_FIRQ_TEMPLATE 1
 audio_firq_end
         ifgt AUDIO_FIRQ_RAM+audio_firq_end-audio_firq_bytes-AUDIO_FIRQ_PHASE
         error "Audio FIRQ code overlaps its state"
+        endc
+        ifne AUDIO_DRIVER-1
+audio_firq_square
+        AUDIO_FIRQ_TEMPLATE 0
+audio_firq_square_end
+        ifgt AUDIO_FIRQ_RAM+audio_firq_square_end-audio_firq_square-AUDIO_FIRQ_PHASE
+        error "Square audio FIRQ code overlaps its state"
+        endc
         endc
