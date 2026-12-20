@@ -283,6 +283,7 @@ disk_next_priority
         ldd     ,x++
         bita    SOUND_DETECTED_MASK
         beq     disk_next_priority
+        stb     MENU_SOUND_MODE
         ldx     #SOUND_BACKEND_PAGES
         lda     b,x
         sta     AUDIO_ACTIVE_PAGE

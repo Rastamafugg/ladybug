@@ -107,6 +107,8 @@ INTERMISSION_STAGE_ADDRESS = 0xB900
 INTERMISSION_STAGE_MAX_BYTES = 0x20
 INTERMISSION_RUNTIME_ADDRESS = 0xB920
 INTERMISSION_RUNTIME_MAX_BYTES = 0x3AA
+OPTIONS_RUNTIME_ADDRESS = 0xBCD0
+OPTIONS_RUNTIME_LIMIT = 0xBF80
 EVENT_ATLAS_PAGE = 0x25
 EVENT_DATA_PAGE = 0x26
 PHASE_TILE_PATCH_ADDRESS = 0xBF80
@@ -120,6 +122,7 @@ def build_aux_runtime_stage(
         highscore_helper: bytes,
         intermission_stage: bytes = b"",
         intermission_runtime: bytes = b"",
+        options_runtime: bytes = b"",
 ) -> bytes:
     """Assemble the page-$24 auxiliary staging image with non-overlapping offsets."""
     if aux_runtime_role == "development":
@@ -148,6 +151,13 @@ def build_aux_runtime_stage(
         if len(stage) > runtime_offset:
             raise ValueError("intermission stage stub overlaps intermission runtime")
         stage = stage.ljust(runtime_offset, b"\x00") + intermission_runtime
+    if options_runtime:
+        options_offset = OPTIONS_RUNTIME_ADDRESS - INSTRUCTION_RUNTIME_ADDRESS
+        if len(stage) > options_offset:
+            raise ValueError("complete intermission runtime overlaps Options tail")
+        if len(options_runtime) > OPTIONS_RUNTIME_LIMIT - OPTIONS_RUNTIME_ADDRESS:
+            raise ValueError("complete Options tail exceeds $BCD0-$BF7F")
+        stage = stage.ljust(options_offset, b"\x00") + options_runtime
     return stage
 
 
@@ -250,6 +260,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--highscore-helper", type=Path, required=True)
     parser.add_argument("--intermission-stage", type=Path)
     parser.add_argument("--intermission-runtime", type=Path)
+    parser.add_argument("--options-runtime", type=Path)
     parser.add_argument("--adaptive-helper", type=Path)
     parser.add_argument("--rate-helper", type=Path)
     parser.add_argument("--enemy-helper", type=Path)
@@ -509,6 +520,7 @@ def pack_candidate_banks(
         hud_word_helper: bytes = b"",
         intermission_stage: bytes = b"",
         intermission_runtime: bytes = b"",
+        options_runtime: bytes = b"",
         event_page25: bytes = b"",
         event_page26: bytes = b"",
         rom_asset_inputs: list[tuple[str, bytes, str, dict[str, object]]] | None = None,
@@ -550,6 +562,7 @@ def pack_candidate_banks(
         highscore_helper,
         intermission_stage,
         intermission_runtime,
+        options_runtime,
     )
 
     sources = [
@@ -1037,6 +1050,7 @@ def main() -> None:
         args.intermission_runtime.read_bytes() if args.intermission_runtime else b""
     )
     audio_runtime = args.audio_runtime.read_bytes()
+    options_runtime = args.options_runtime.read_bytes() if args.options_runtime else b""
     keybinding_runtime = (
         args.keybinding_runtime.read_bytes() if args.keybinding_runtime else b""
     )
@@ -1058,6 +1072,7 @@ def main() -> None:
         highscore_helper,
         intermission_stage,
         intermission_runtime,
+        options_runtime,
     )
     bank0, bank2, bank3, segments, packed_streams, rom_assets = pack_candidate_banks(
         enemy_payload, player_payload, gate_payload, presentation_payload,
@@ -1076,6 +1091,7 @@ def main() -> None:
         hud_word_helper=hud_word_helper,
         intermission_stage=intermission_stage,
         intermission_runtime=intermission_runtime,
+        options_runtime=options_runtime,
         event_page25=event_page25,
         event_page26=event_page26,
         rom_asset_inputs=asset_inputs,
@@ -1262,6 +1278,11 @@ def main() -> None:
             "stage_page": AUXILIARY_RUNTIME_PAGE,
             "stage_address": HIGHSCORE_PHASE_HELPER_ADDRESS,
             "sha256": digest(highscore_helper),
+        },
+        "options_runtime": {
+            "bytes": len(options_runtime), "stage_page": AUXILIARY_RUNTIME_PAGE,
+            "stage_address": OPTIONS_RUNTIME_ADDRESS,
+            "sha256": digest(options_runtime),
         },
         "highscore_runtime": {
             "bytes": len(highscore_runtime),

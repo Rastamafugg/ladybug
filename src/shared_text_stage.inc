@@ -1,3 +1,7 @@
+; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND row at row 18 with an eleven-cell right-justified value and tight selection parentheses.
+; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Select the next or previous boot-detected backend in ID order with wrap-around and dispatch the validated switch.
+; DOC-002 source-contract mirror contract menu_sound_switch profile=presentation: Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.
+; DOC-002 source-contract mirror contract menu_sound_gate profile=presentation: Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.
 ; DOC-002 source-contract mirror contract menu_paint_rows profile=presentation: Draw authored menu labels using green for the selected row and grey for remaining rows.
 ; DOC-002 source-contract mirror contract menu_paint_options profile=presentation: Paint Options labels and replace all eight cells of each right-justified value field on the prepared framebuffer.
 ; DOC-002 source-contract mirror contract stage_panel_read_letters profile=copy: Preserve IRQ and PAR4 around the resident copy of the three active letter variants; return U=$C2 and B=3.
@@ -18,6 +22,7 @@
         setdp   $00
         include "ladybug_presentation.inc"
         include "ladybug_presentation_symbols.inc"
+        include "audio_layout.inc"
         ifndef INPUT_JOYSTICK
 INPUT_JOYSTICK equ 0
         endc
@@ -114,6 +119,285 @@ PRES_MAIN_PLAYER_DRAW equ $0812
 PLAYER_ANIM equ $004F
 PLAYER_ANIM_TIMER equ $0050
 
+        include "options_layout.inc"
+        ifndef OPTIONS_PHASE_HELPER
+OPTIONS_PHASE_HELPER equ 0
+        endc
+        ifne OPTIONS_PHASE_HELPER
+MENU_LIVES equ $EA
+MENU_LEVEL equ $EB
+MENU_DIFFICULTY equ $029B
+MENU_BONUS_LIFE equ $02D5
+MENU_SELECT equ $E0
+MENU_EVENT equ $D0
+        include "ladybug_options_imports.inc"
+        org OPTIONS_RUNTIME_ADDRESS
+options_phase_start
+options_paint
+        lbra options_paint_impl
+options_cycle
+        lbra options_cycle_impl
+
+options_paint_impl
+        leay    menu_option_rows,pcr
+        ldb     #6
+        lbsr    menu_paint_rows
+        ldx     #menu_options_fields
+        clr     $D1
+menu_value_row
+        ; Start with eight spaces and build the value from column 30 leftward.
+        pshs    x
+        ldd     #$2424
+        tfr     d,y
+        pshs    d,y
+        pshs    d,y
+        leau    7,s
+        lda     #7
+        ldb     $D1
+        cmpb    MENU_SELECT
+        bne     menu_value_colour
+        lda     #44
+        sta     ,u
+        lda     #10
+menu_value_colour
+        sta     $29
+        tstb
+        beq     menu_difficulty_text
+        cmpb    #2
+        beq     menu_bonus_text
+        lsrb
+        ldx     #MENU_LIVES
+        lda     b,x
+        clrb
+menu_hundreds
+        cmpa    #100
+        blo     menu_value_tens
+        suba    #100
+        incb
+        bra     menu_hundreds
+menu_value_tens
+        pshs    b
+        clrb
+menu_tens
+        cmpa    #10
+        blo     menu_digits
+        suba    #10
+        incb
+        bra     menu_tens
+menu_digits
+        sta     ,-u
+        stb     ,-u
+        puls    a
+        tsta
+        beq     menu_value_marker
+        sta     ,-u
+        bra     menu_value_marker
+menu_difficulty_text
+        leax    menu_difficulty_values,pcr
+        ldb     #6
+        tst     MENU_DIFFICULTY
+        beq     menu_value_text
+        abx
+        ldb     #4
+        bra     menu_value_text
+menu_bonus_text
+        lda     MENU_BONUS_LIFE
+        beq     menu_bonus_off
+        clr     ,-u
+        clr     ,-u
+        clr     ,-u
+        clr     ,-u
+        sta     ,-u
+        bra     menu_value_marker
+menu_bonus_off
+        leax    menu_bonus_off_value,pcr
+        incb
+menu_value_text
+        lda     ,x+
+        sta     ,-u
+        decb
+        bne     menu_value_text
+menu_value_marker
+        lda     7,s
+        cmpa    #44
+        bne     menu_value_paint
+        deca
+        sta     ,-u
+menu_value_paint
+        ldx     8,s
+        leay    ,s
+        ldb     #8
+        lbsr    stage_panel_text
+        leas    10,s
+        ; The four value rows are separated by two 40-cell rows (2560 bytes).
+        leax    2528,x
+        inc     $D1
+        lda     $D1
+        cmpa    #4
+        lblo    menu_value_row
+        lda     DISK_BUILD_FLAG
+        cmpa    #$5A
+        beq     menu_paint_sound
+        rts
+
+; Disk SOUND occupies unused row 18; the cartridge TMX remains untouched.
+menu_paint_sound
+        lda     #7
+        ldb     MENU_SELECT
+        cmpb    #5
+        bne     menu_sound_colour
+        lda     #10
+menu_sound_colour
+        sta     $29
+        leay    menu_sound_label,pcr
+        ldx     #$7A24           ; row 18, column 9
+        ldb     #5
+        lbsr    stage_panel_text
+        lda     MENU_SOUND_MODE
+        ldb     #12
+        mul
+        leax    menu_sound_values,pcr
+        leax    d,x
+        ldb     ,x+             ; label length, followed by 11 padded cells
+        pshs    b
+        leas    -11,s
+        leay    ,s
+        ldb     #11
+menu_sound_value_copy
+        lda     ,x+
+        sta     ,y+
+        decb
+        bne     menu_sound_value_copy
+        lda     MENU_SELECT
+        cmpa    #5
+        bne     menu_sound_value_paint
+        lda     #44
+        sta     10,s
+        ldb     #9
+        subb    11,s
+        lda     #43
+        sta     b,s
+menu_sound_value_paint
+        leay    ,s
+        ldx     #$7A54           ; row 18, columns 21..31
+        ldb     #11
+        lbsr    stage_panel_text
+        leas    12,s
+        rts
+
+; Existing held-key repeat produces the same Left/Right edges for SOUND.
+options_cycle_impl
+        lda     DISK_BUILD_FLAG
+        cmpa    #$5A
+        lbne    menu_idle
+        lda     SOUND_DETECTED_MASK
+        anda    #$7F
+        lbeq    menu_idle
+        ldb     MENU_SOUND_MODE
+        cmpb    #7
+        lbhs    menu_idle
+menu_sound_next
+        lda     MENU_EVENT
+        bita    #4
+        bne     menu_sound_previous
+        incb
+        cmpb    #7
+        blo     menu_sound_candidate
+        clrb
+        bra     menu_sound_candidate
+menu_sound_previous
+        decb
+        bpl     menu_sound_candidate
+        ldb     #6
+menu_sound_candidate
+        leax    menu_sound_bits,pcr
+        lda     b,x
+        bita    SOUND_DETECTED_MASK
+        beq     menu_sound_next
+        lbsr    menu_sound_switch
+        lbra    menu_redraw
+
+; B = backend ID. Validate before any hardware write or stack allocation.
+menu_sound_switch
+        lda     DISK_BUILD_FLAG
+        cmpa    #$5A
+        bne     menu_sound_reject
+        cmpb    #7
+        bhs     menu_sound_reject
+        leax    menu_sound_bits,pcr
+        lda     b,x
+        bita    SOUND_DETECTED_MASK
+        beq     menu_sound_reject
+        pshs    b
+        leas    -(menu_sound_gate_end-menu_sound_gate),s
+        leax    menu_sound_gate,pcr
+        leay    ,s
+        ldb     #menu_sound_gate_end-menu_sound_gate
+menu_sound_gate_copy
+        lda     ,x+
+        sta     ,y+
+        decb
+        bne     menu_sound_gate_copy
+        ldb     menu_sound_gate_end-menu_sound_gate,s
+        leax    ,s
+        jsr     ,x
+        leas    menu_sound_gate_end-menu_sound_gate+1,s
+menu_sound_reject
+        rts
+
+; Position-independent template: runs only from the unbanked system stack.
+; The stack owns this temporary code until PAR5=$24 and its call has returned.
+menu_sound_gate
+        pshs    cc,b
+        orcc    #$50
+        lda     AUDIO_ACTIVE_PAGE
+        sta     PAR5
+        jsr     AUDIO_MUTE_BANKED ; outgoing mute, including sampled FIRQ
+        ldb     1,s
+        stb     MENU_SOUND_MODE
+        ldx     #SOUND_BACKEND_PAGES
+        lda     b,x
+        sta     AUDIO_ACTIVE_PAGE
+        sta     PAR5
+        ldx     #SOUND_BACKEND_SLOTS
+        ldb     b,x
+        cmpb    #4
+        bhs     menu_sound_gate_init
+        lda     $FF7F
+        anda    #$FC            ; replace only SCS; retain CTS and other bits
+        pshs    b
+        ora     ,s+
+        sta     $FF7F
+menu_sound_gate_init
+        jsr     AUDIO_INIT_BANKED ; exits through the unbanked gateway
+        ; Preserve caller IRQ state, but retain the new driver's FIRQ mask.
+        tfr     cc,a
+        anda    #$40
+        ldb     ,s
+        andb    #$BF
+        pshs    a
+        orb     ,s+
+        stb     ,s
+        lda     #$24
+        sta     PAR5
+        puls    cc,b,pc
+menu_sound_gate_end
+
+menu_sound_bits
+        fcb     1,2,4,8,16,32,64
+menu_sound_label
+        fcb     28,24,30,23,13
+menu_sound_values
+        fcb     3,36,36,36,36,36,36,36,16,22,12,36
+        fcb     9,36,28,29,24,12,20,36,25,11,1,36
+        fcb     9,36,28,29,24,12,20,36,13,10,12,36
+        fcb     7,36,36,36,24,27,12,17,45,9,0,36
+        fcb     3,36,36,36,36,36,36,36,24,15,15,36
+        fcb     6,36,36,36,36,10,34,36,25,28,16,36
+        fcb     9,36,29,10,23,13,34,36,28,28,12,36
+
+options_phase_end
+        else
         ifne    HIGHSCORE_PHASE_HELPER
 
 ; Page-$23 high-score helper.  It remains mapped only while the low-RAM
@@ -1225,6 +1509,8 @@ menu_horizontal
         lbeq    menu_idle
         ldb     MENU_SELECT
         beq     menu_toggle_difficulty
+        cmpb    #5
+        lbeq    menu_sound_cycle
         cmpb    #4
         lbhs    menu_idle
         cmpb    #2
@@ -1242,16 +1528,16 @@ menu_maximum
         bita    #4
         bne     menu_decrease
         cmpb    ,x
-        bls     menu_idle
+        lbls    menu_idle
         inc     ,x
         bra     menu_redraw
 menu_decrease
         lda     ,x
-        beq     menu_idle
+        lbeq    menu_idle
         deca
         bne     menu_store
         cmpb    #5
-        bne     menu_idle
+        lbne    menu_idle
 menu_store
         sta     ,x
         bra     menu_redraw
@@ -1271,6 +1557,13 @@ menu_step
         tst     PRES_SCREEN     ; Attract map ID is zero.
         beq     menu_last
         lda     #5
+        pshs    b
+        ldb     DISK_BUILD_FLAG
+        cmpb    #$5A
+        bne     menu_last_disk_ready
+        inca
+menu_last_disk_ready
+        puls    b
 menu_last
         stb     MENU_SELECT
         bmi     menu_select_wrap
@@ -1308,6 +1601,13 @@ menu_enter_option
         lda     #8
         bra     menu_change
 menu_enter_back
+        ldb     DISK_BUILD_FLAG
+        cmpb    #$5A
+        bne     menu_enter_cart_back
+        cmpa    #6
+        beq     menu_back
+        bra     menu_idle
+menu_enter_cart_back
         cmpa    #5
         bne     menu_idle
 menu_back
@@ -1395,8 +1695,15 @@ menu_paint_rows
         pshs    b
         clr     $D1
 menu_label_row
-        lda     #7
         ldb     $D1
+        cmpb    #5
+        bne     menu_label_select
+        lda     DISK_BUILD_FLAG
+        cmpa    #$5A
+        bne     menu_label_select
+        incb                    ; disk-only SOUND precedes BACK
+menu_label_select
+        lda     #7
         cmpb    MENU_SELECT
         bne     menu_label_colour
         lda     #10
@@ -1411,103 +1718,9 @@ menu_label_colour
         blo     menu_label_row
         puls    b,pc
 menu_paint_options
-        leay    menu_option_rows,pcr
-        ldb     #6
-        bsr     menu_paint_rows
-        ldx     #menu_options_fields
-        clr     $D1
-menu_value_row
-        ; Start with eight spaces and build the value from column 30 leftward.
-        pshs    x
-        ldd     #$2424
-        tfr     d,y
-        pshs    d,y
-        pshs    d,y
-        leau    7,s
-        lda     #7
-        ldb     $D1
-        cmpb    MENU_SELECT
-        bne     menu_value_colour
-        lda     #44
-        sta     ,u
-        lda     #10
-menu_value_colour
-        sta     $29
-        tstb
-        beq     menu_difficulty_text
-        cmpb    #2
-        beq     menu_bonus_text
-        lsrb
-        ldx     #MENU_LIVES
-        lda     b,x
-        clrb
-menu_hundreds
-        cmpa    #100
-        blo     menu_value_tens
-        suba    #100
-        incb
-        bra     menu_hundreds
-menu_value_tens
-        pshs    b
-        clrb
-menu_tens
-        cmpa    #10
-        blo     menu_digits
-        suba    #10
-        incb
-        bra     menu_tens
-menu_digits
-        sta     ,-u
-        stb     ,-u
-        puls    a
-        tsta
-        beq     menu_value_marker
-        sta     ,-u
-        bra     menu_value_marker
-menu_difficulty_text
-        leax    menu_difficulty_values,pcr
-        ldb     #6
-        tst     MENU_DIFFICULTY
-        beq     menu_value_text
-        abx
-        ldb     #4
-        bra     menu_value_text
-menu_bonus_text
-        lda     MENU_BONUS_LIFE
-        beq     menu_bonus_off
-        clr     ,-u
-        clr     ,-u
-        clr     ,-u
-        clr     ,-u
-        sta     ,-u
-        bra     menu_value_marker
-menu_bonus_off
-        leax    menu_bonus_off_value,pcr
-        incb
-menu_value_text
-        lda     ,x+
-        sta     ,-u
-        decb
-        bne     menu_value_text
-menu_value_marker
-        lda     7,s
-        cmpa    #44
-        bne     menu_value_paint
-        deca
-        sta     ,-u
-menu_value_paint
-        ldx     8,s
-        leay    ,s
-        ldb     #8
-        lbsr    stage_panel_text
-        leas    10,s
-        ; The four value rows are separated by two 40-cell rows (2560 bytes).
-        leax    2528,x
-        inc     $D1
-        lda     $D1
-        cmpa    #4
-        lblo    menu_value_row
-        rts
+        jmp     OPTIONS_PAINT_EXEC
+menu_sound_cycle
+        jmp     OPTIONS_CYCLE_EXEC
         include "ladybug_menu_records.inc"
 highscore_phase_helper_end
 
@@ -2339,3 +2552,5 @@ map_back_set
 demo_runtime_end
         endc
 
+
+        endc

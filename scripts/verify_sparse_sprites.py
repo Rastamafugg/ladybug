@@ -52,6 +52,8 @@ INTERMISSION_STAGE_ADDRESS = 0xB900
 INTERMISSION_STAGE_MAX_BYTES = 0x20
 INTERMISSION_RUNTIME_ADDRESS = 0xB920
 INTERMISSION_RUNTIME_MAX_BYTES = 0x3AA
+OPTIONS_RUNTIME_ADDRESS = 0xBCD0
+OPTIONS_RUNTIME_LIMIT = 0xBF80
 EVENT_ATLAS_PAGE = 0x25
 EVENT_DATA_PAGE = 0x26
 EXPECTED_PART_VEGETABLE_DST = 0x2A84
@@ -118,6 +120,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--highscore-helper", type=Path, default=BUILD / "ladybug-highscore-helper.bin")
     parser.add_argument("--intermission-stage", type=Path)
     parser.add_argument("--intermission-runtime", type=Path)
+    parser.add_argument("--options-runtime", type=Path)
     parser.add_argument("--adaptive-helper", type=Path)
     parser.add_argument("--rate-helper", type=Path)
     parser.add_argument("--enemy-helper", type=Path)
@@ -494,6 +497,7 @@ def main() -> None:
     )
     enemy_helper = args.enemy_helper.read_bytes() if args.enemy_helper else b""
     audio_runtime = args.audio_runtime.read_bytes()
+    options_runtime = args.options_runtime.read_bytes() if args.options_runtime else b""
     hud_word_helper = args.hud_word_helper.read_bytes()
     tile_patches = args.tile_patches.read_bytes()
     if enemy_helper and (len(enemy_helper) != 87 or 0xA8A0 + len(enemy_helper) > 0xA8FD):
@@ -525,6 +529,13 @@ def main() -> None:
             if len(aux_runtime_stage) > runtime_offset:
                 raise SystemExit("sparse proof: intermission stage overlaps intermission runtime")
             aux_runtime_stage = aux_runtime_stage.ljust(runtime_offset, b"\x00") + intermission_runtime
+        if options_runtime:
+            options_offset = OPTIONS_RUNTIME_ADDRESS - INSTRUCTION_RUNTIME_ADDRESS
+            if len(aux_runtime_stage) > options_offset:
+                raise SystemExit("sparse proof: intermission runtime overlaps Options tail")
+            if len(options_runtime) > OPTIONS_RUNTIME_LIMIT - OPTIONS_RUNTIME_ADDRESS:
+                raise SystemExit("sparse proof: Options tail exceeds $BCD0-$BF7F")
+            aux_runtime_stage = aux_runtime_stage.ljust(options_offset, b"\x00") + options_runtime
     else:
         aux_runtime_stage = demo_runtime
     enemy_ranges = decode_payload(enemy_payload, enemy_frames, enemy_pen_maps, 0x35)
@@ -636,6 +647,13 @@ def main() -> None:
         raise SystemExit("sparse proof: high-score helper manifest hash mismatch")
     if manifest["highscore_runtime"]["sha256"] != sha256(highscore_runtime):
         raise SystemExit("sparse proof: high-score runtime manifest hash mismatch")
+    if options_runtime:
+        options = manifest.get("options_runtime", {})
+        if (options.get("stage_page") != AUXILIARY_RUNTIME_PAGE or
+                options.get("stage_address") != OPTIONS_RUNTIME_ADDRESS or
+                options.get("bytes") != len(options_runtime) or
+                options.get("sha256") != sha256(options_runtime)):
+            raise SystemExit("sparse proof: Options tail manifest mismatch")
     if intermission_stage or intermission_runtime:
         istage = manifest.get("intermission_stage", {})
         irun = manifest.get("intermission_runtime", {})

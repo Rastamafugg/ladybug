@@ -114,6 +114,9 @@ class SharedText:
         # compact PART helper derives its blank index from the font length.
         heart_mask=mask(s.rotate_ccw(chars[41]))
         if heart_mask not in self.font:self.font.append(heart_mask)
+        # Runtime-only ORCH-90 dash; keep the compact PART blank glyph last.
+        self.menu_dash = bytes((0, 0, 0, 0x7E, 0, 0, 0, 0))
+        if self.menu_dash not in self.font:self.font.append(self.menu_dash)
         if bytes(8) not in self.font:self.font.append(bytes(8))
         self.blank_glyph=self.font.index(bytes(8))
         for record_index in self.hidden_p2_record_indices:
@@ -310,6 +313,7 @@ class SharedText:
         for code in range(45):
             mask=bytes(8) if 36<=code<=42 else bytes(sum(bool(v)<<(7-x) for x,v in enumerate(row)) for row in s.rotate_ccw(chars[code]))
             translation.append(self.font.index(mask))
+        translation.append(self.font.index(self.menu_dash))  # runtime code 45
         (self.args.output.parent/'ladybug_stage_glyphs.inc').write_text(emit('stage_source_glyphs',translation))
         stage=self.args.output.parent/'ladybug_stage_panel.inc'
         stage.write_text(stage.read_text().split('\nstage_panel_font\n')[0]+'\n')

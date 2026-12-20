@@ -3398,6 +3398,7 @@
           "reasons": ["exported"],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-install-page"
         },
+        {"name": "audio_init_entry", "profile": "audio", "purpose": "Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.", "reasons": ["exported"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-init-entry"},
         {
           "name": "audio_publish_status",
           "profile": "audio",
@@ -4093,6 +4094,10 @@
       "map": "ladybug-highscore-helper.map",
       "binary": "ladybug-highscore-helper.bin",
       "external_symbols": [
+        "OPTIONS_PAINT_EXEC",
+        "OPTIONS_CYCLE_EXEC",
+        "AUDIO_INIT_BANKED",
+        "AUDIO_MUTE_BANKED",
         "PRES_MAIN_SHARED_MASK",
         "blit_packed_sprite",
         "draw_vegetable_fb",
@@ -4106,6 +4111,7 @@
         "PRES_MODULE_DRAW_SCORE"
       ],
       "routines": [
+        {"name": "menu_sound_cycle", "profile": "presentation", "purpose": "Select the next or previous boot-detected backend in ID order with wrap-around and dispatch the validated switch.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"},
         {
           "name": "highscore_commit_name",
           "profile": "presentation",
@@ -4239,6 +4245,10 @@
         }
       ],
       "label_classifications": [
+        {"name": "menu_sound_gate_end", "kind": "boundary", "reason": "Bounds the temporary unbanked stack copy."},
+        {"name": "menu_sound_bits", "kind": "data", "reason": "Backend detection bits in ID order."},
+        {"name": "menu_sound_label", "kind": "data", "reason": "SOUND label raw glyph codes."},
+        {"name": "menu_sound_values", "kind": "data", "reason": "Seven length-prefixed eleven-cell padded backend values; code 45 is the runtime dash."},
         {"name": "PRES_MAGIC", "kind": "constant", "reason": "Presentation initialization marker used to suppress startup wake."},
         {"name": "PRES_CONTEXT", "kind": "constant", "reason": "Presentation context used to distinguish automatic and live routes."},
         {"name": "PRES_CONTEXT_DEMO_HIGH_SCORE", "kind": "constant", "reason": "Demo-origin High Score context value."},
@@ -4376,6 +4386,18 @@
         }
       ],
       "basic_blocks": [
+        {"name": "menu_last_disk_ready", "purpose": "Restore the candidate menu index after choosing the disk or cartridge item count."},
+        {"name": "menu_enter_cart_back", "purpose": "Retain the cartridge BACK item at index five."},
+        {"name": "menu_label_select", "purpose": "Select label colour after translating disk BACK to index six."},
+        {"name": "menu_sound_colour", "purpose": "Apply selected or unselected SOUND label colour."},
+        {"name": "menu_sound_value_copy", "purpose": "Copy eleven padded value cells to the temporary stack buffer."},
+        {"name": "menu_sound_value_paint", "purpose": "Paint the complete SOUND value field, clearing preceding longer labels."},
+        {"name": "menu_sound_next", "purpose": "Advance the requested direction through the seven candidate IDs."},
+        {"name": "menu_sound_previous", "purpose": "Wrap a left move from GMC to Tandy SSC."},
+        {"name": "menu_sound_candidate", "purpose": "Filter the candidate by the retained boot detection mask."},
+        {"name": "menu_sound_gate_copy", "purpose": "Copy the position-independent helper before any bank change."},
+        {"name": "menu_sound_reject", "purpose": "Return without side effects for a rejected backend."},
+        {"name": "menu_sound_gate_init", "purpose": "Initialize the new mapped page after any MPI SCS update."},
         {"name": "menu_wake_joy_code", "routine": "menu_scan", "purpose": "Encode the current joystick direction for edge comparison."},
         {"name": "menu_wake_joy_same", "routine": "menu_scan", "purpose": "Restore the autonomous direction and retire wake-only sampling."},
         {"name": "menu_wake_demo_high_score", "routine": "menu_scan", "purpose": "Restrict High Score wake to the demo-origin presentation."},
@@ -4635,6 +4657,199 @@
         "COMPLETE_PHASE_AUX": 1
       },
       "entrypoints": []
+    },
+    {
+      "id": "options-runtime",
+      "title": "Options page-24 tail",
+      "source": "src/options_runtime.s",
+      "listing": "ladybug-options-runtime.lst",
+      "map": "ladybug-options-runtime.map",
+      "binary": "ladybug-options-runtime.bin",
+      "external_symbols": [
+        "stage_panel_text",
+        "menu_paint_rows",
+        "menu_idle",
+        "menu_redraw",
+        "AUDIO_INIT_BANKED",
+        "AUDIO_MUTE_BANKED"
+      ],
+      "routines": [
+        {
+          "name": "menu_paint_sound",
+          "profile": "presentation",
+          "purpose": "Paint the disk-only SOUND row at row 18 with an eleven-cell right-justified value and tight selection parentheses.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-paint-sound"
+        },
+        {
+          "name": "menu_sound_switch",
+          "profile": "presentation",
+          "purpose": "Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-sound-switch"
+        },
+        {
+          "name": "menu_sound_gate",
+          "profile": "presentation",
+          "purpose": "Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-sound-gate"
+        },
+        {
+          "name": "options_paint",
+          "profile": "presentation",
+          "purpose": "Paint authored Options rows and four value fields, adding SOUND only on disk builds.",
+          "reasons": [
+            "exported"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-options-paint"
+        },
+        {
+          "name": "options_cycle",
+          "profile": "presentation",
+          "purpose": "Cycle the disk SOUND selection through the boot-detected backend IDs.",
+          "reasons": [
+            "exported"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-options-cycle"
+        }
+      ],
+      "basic_blocks": [
+        {
+          "name": "menu_sound_colour",
+          "purpose": "Apply selected or unselected SOUND label colour."
+        },
+        {
+          "name": "menu_sound_value_copy",
+          "purpose": "Copy eleven padded value cells to the temporary stack buffer."
+        },
+        {
+          "name": "menu_sound_value_paint",
+          "purpose": "Paint the complete SOUND value field, clearing preceding longer labels."
+        },
+        {
+          "name": "menu_sound_next",
+          "purpose": "Advance the requested direction through the seven candidate IDs."
+        },
+        {
+          "name": "menu_sound_previous",
+          "purpose": "Wrap a left move from GMC to Tandy SSC."
+        },
+        {
+          "name": "menu_sound_candidate",
+          "purpose": "Filter the candidate by the retained boot detection mask."
+        },
+        {
+          "name": "menu_sound_gate_copy",
+          "purpose": "Copy the position-independent helper before any bank change."
+        },
+        {
+          "name": "menu_sound_reject",
+          "purpose": "Return without side effects for a rejected backend."
+        },
+        {
+          "name": "menu_sound_gate_init",
+          "purpose": "Initialize the new mapped page after any MPI SCS update."
+        },
+        {
+          "name": "menu_digits",
+          "purpose": "FEAT-005 local branch boundary: menu digits."
+        },
+        {
+          "name": "menu_hundreds",
+          "routine": "options_paint",
+          "purpose": "Separate hundreds from the Options byte value before dividing the remainder into tens and units."
+        },
+        {
+          "name": "menu_tens",
+          "purpose": "FEAT-005 local branch boundary: menu tens."
+        },
+        {
+          "name": "menu_value_colour",
+          "purpose": "FEAT-005 local branch boundary: menu value colour."
+        },
+        {
+          "name": "menu_value_marker",
+          "routine": "options_paint",
+          "purpose": "Insert the opening selector immediately before the first glyph of the selected value."
+        },
+        {
+          "name": "menu_value_paint",
+          "routine": "options_paint",
+          "purpose": "Paint all eight stack-buffered glyphs at the generated field destination."
+        },
+        {
+          "name": "menu_value_tens",
+          "routine": "options_paint",
+          "purpose": "Save the hundreds digit while splitting the remainder into tens and units."
+        },
+        {
+          "name": "menu_value_row",
+          "purpose": "FEAT-005 local branch boundary: menu value row."
+        },
+        {
+          "name": "options_paint_impl",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        },
+        {
+          "name": "menu_difficulty_text",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        },
+        {
+          "name": "menu_bonus_text",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        },
+        {
+          "name": "menu_bonus_off",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        },
+        {
+          "name": "menu_value_text",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        },
+        {
+          "name": "options_cycle_impl",
+          "purpose": "Options painter or filtered sound-switch control block; see the source-local entry contract."
+        }
+      ],
+      "label_classifications": [
+        {
+          "name": "menu_sound_bits",
+          "kind": "data",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        },
+        {
+          "name": "menu_sound_gate_end",
+          "kind": "boundary",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        },
+        {
+          "name": "menu_sound_label",
+          "kind": "data",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        },
+        {
+          "name": "menu_sound_values",
+          "kind": "data",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        },
+        {
+          "name": "options_phase_end",
+          "kind": "boundary",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        },
+        {
+          "name": "options_phase_start",
+          "kind": "boundary",
+          "reason": "Options tail immutable glyph/bit data or bounded module/template extent."
+        }
+      ]
     },
     {
       "id": "keybinding-runtime",

@@ -1,3 +1,4 @@
+; DOC-002 source-contract mirror contract audio_init_entry profile=audio: Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.
 ; DOC-002 source-contract mirror contract audio_adaptive_api profile=audio: Separate elapsed-note service, semantic admission, audible publication and explicit phase rebase.
 ; DOC-002 source-contract mirror contract aas_prime profile=audio: Decode only newly admitted zero-wait voices; never age an existing dwell.
 ; DOC-002 source-contract mirror contract aas_dirty profile=audio: Detect semantic-state or queue changes before admitting audio; no note ages here.
@@ -200,11 +201,13 @@ audio_init_slot_loop
         blo     audio_init_slot_loop
         jsr     audio_hw_init
         jsr     audio_publish_status
-        lda     #$34
-        sta     PAR5
         lda     #1
         sta     AUDIO_INSTALLED
-        rts
+        ; Also callable through the banked $A003 entry: leave PAR5 only from
+        ; the unbanked gateway installed above, never under this instruction.
+        lda     #$34
+        jmp     AUDIO_SERVICE_RETURN
+        nop                     ; retain the shared engine/installer/vector ABI
 
 audio_enqueue_impl
         jmp     audio_enqueue_route

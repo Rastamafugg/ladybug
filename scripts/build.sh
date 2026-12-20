@@ -53,6 +53,8 @@ HIGHSCORE_RUNTIME_MAP="$BUILD_DIR/ladybug-highscore-runtime.map"
 HIGHSCORE_HELPER="$BUILD_DIR/ladybug-highscore-helper.bin"
 HIGHSCORE_HELPER_LST="$BUILD_DIR/ladybug-highscore-helper.lst"
 HIGHSCORE_HELPER_MAP="$BUILD_DIR/ladybug-highscore-helper.map"
+OPTIONS_RUNTIME="$BUILD_DIR/ladybug-options-runtime.bin"
+OPTIONS_RUNTIME_MAP="$BUILD_DIR/ladybug-options-runtime.map"
 INTERMISSION_RUNTIME_SRC="$ROOT/src/intermission_runtime.s"
 INTERMISSION_RUNTIME="$BUILD_DIR/ladybug-intermission-runtime.bin"
 INTERMISSION_RUNTIME_LST="$BUILD_DIR/ladybug-intermission-runtime.lst"
@@ -1134,6 +1136,43 @@ PY
         : > "$HIGHSCORE_RUNTIME"
         : > "$HIGHSCORE_HELPER"
     fi
+    local options_args=()
+    if [[ "$COMPLETE_PROFILE" == 1 ]]; then
+        python3 - "$HIGHSCORE_HELPER_MAP" "$BUILD_DIR/ladybug_options_imports.inc" <<'PY'
+import re
+import sys
+names = {"stage_panel_text", "menu_paint_rows", "menu_option_rows", "menu_options_fields",
+         "menu_difficulty_values", "menu_bonus_off_value", "menu_idle", "menu_redraw"}
+symbols = dict((name, int(value, 16)) for name, value in re.findall(
+    r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$", open(sys.argv[1]).read(), re.M))
+if not names <= symbols.keys():
+    raise SystemExit("build: Options imports missing from High Score helper")
+with open(sys.argv[2], "w") as output:
+    output.write("; Generated page-$24 Options imports from the current helper map.\n")
+    for name in sorted(names):
+        output.write(f"{name} equ ${symbols[name]:04X}\n")
+PY
+        lwasm -9 --format=raw --symbols \
+            --output="$OPTIONS_RUNTIME" --map="$OPTIONS_RUNTIME_MAP" \
+            --list="$BUILD_DIR/ladybug-options-runtime.lst" \
+            -I "$BUILD_DIR" -I "$ROOT/src" "$ROOT/src/options_runtime.s"
+        python3 - "$OPTIONS_RUNTIME" "$OPTIONS_RUNTIME_MAP" "$HIGHSCORE_HELPER" <<'PY'
+import re
+import sys
+from pathlib import Path
+symbols = dict((name, int(value, 16)) for name, value in re.findall(
+    r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$", Path(sys.argv[2]).read_text(), re.M))
+size = Path(sys.argv[1]).stat().st_size
+if (symbols["options_phase_start"] != 0xBCD0 or
+        symbols["options_paint"] != 0xBCD0 or symbols["options_cycle"] != 0xBCD3 or
+        symbols["options_phase_end"] != 0xBCD0 + size or not 0 < size <= 0x2B0):
+    raise SystemExit("build: Options tail exceeds $BCD0-$BF7F or fixed entry ABI moved")
+if Path(sys.argv[3]).stat().st_size > 3264:
+    raise SystemExit("build: High Score helper exceeds 3264 bytes")
+print(f"build: Options tail {size}/688 bytes; High Score helper {Path(sys.argv[3]).stat().st_size}/3264 bytes")
+PY
+        options_args=(--options-runtime "$OPTIONS_RUNTIME")
+    fi
     PRESENTATION_TILE_PATCH_STAGE_ADDRESS=\$BF80
 
     __ladybug_lwasm_label[0]="final presentation runtime"
@@ -1290,7 +1329,7 @@ PY
             "$BUILD_DIR/ladybug-loading-spans.bin" "$BUILD_DIR/ladybug-loading-bootstrap.bin"
         loading_args=(--loading-spans "$BUILD_DIR/ladybug-loading-spans.bin")
     fi
-    python3 "$ROOT/scripts/build_sparse_sprites.py" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" \
+    python3 "$ROOT/scripts/build_sparse_sprites.py" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \
@@ -1325,7 +1364,7 @@ PY
         --loader-output "$SPARSE_LOADER" \
         --manifest-output "$SPARSE_MANIFEST"
 
-    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${adaptive_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" \
+    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${adaptive_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \
