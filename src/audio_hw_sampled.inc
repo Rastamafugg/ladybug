@@ -8,7 +8,7 @@ AUDIO_FIRQ_JUMP  equ $FEF4
 GIME_FIRQEN      equ $FF93
 GIME_INIT1       equ $FF91
 GIME_TIMER       equ $FF94
-AUDIO_TIMER_RELOAD equ 3580
+AUDIO_TIMER_RELOAD equ 893
 AUDIO_PIA_B      equ $FF22
 
 audio_hw_init
@@ -36,8 +36,8 @@ audio_firq_copy
         std     AUDIO_FIRQ_JUMP
         lda     #AUDIO_FIRQ_RAM&$FF
         sta     AUDIO_FIRQ_JUMP+2
-        ; Select the 14.318 MHz timer clock without changing the executive PAR
-        ; set. Reload takes effect on the high-byte write.
+        ; Select the 3.579545 MHz fast timer clock (TINS=1, 279.365 ns) without
+        ; changing the executive PAR set. Reload takes effect on the high-byte write.
         lda     #$20
         sta     GIME_INIT1
         ldd     #AUDIO_TIMER_RELOAD

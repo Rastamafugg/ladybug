@@ -14,9 +14,10 @@ BACKENDS = ("gmc", "stock-pb1", "stock-dac", "orch90", "silent", "ay", "ssc")
 SAMPLED = {"stock-pb1", "stock-dac", "orch90"}
 SN_CLOCK = 4_000_000
 AY_CLOCK = {"ay": 1_789_772, "ssc": 1_789_772}
-# Fast GIME timer. 1986 GIME reloads to N+2, 1987 to N+1.
-TIMER_RELOAD = 3580
-TIMER_CLOCK = 14_318_180
+# Fast GIME timer (TINS=1 = 3.579545 MHz / 279.365 ns on real silicon & XRoar).
+# 1986 GIME reloads to N+2 (~3,999.5 Hz), 1987 to N+1 (~4,004.0 Hz).
+TIMER_RELOAD = 893
+TIMER_CLOCK = 3_579_545
 SAMPLE_RATE = TIMER_CLOCK / (TIMER_RELOAD + 2)
 
 

@@ -55,7 +55,7 @@
           </tr>
           <tr>
             <td><code>$FF91</code></td><td>Init1</td>
-            <td>b5 timer source (0 = 63.5 µs, 1 = 70 ns); b0 PAR set (0 = exec, 1 = task)</td>
+            <td>b5 timer source (0 = 63.5 µs horizontal sync, 1 = 279.365 ns / 3.579545 MHz fast clock &mdash; verified in XRoar <code>tcc1014.c</code> and real GIME silicon; Tepolt's "70 ns" is a known manual erratum); b0 PAR set (0 = exec, 1 = task)</td>
           </tr>
           <tr>
             <td><code>$FF98</code></td><td>Video Mode</td>
