@@ -91,8 +91,9 @@ def verify(build, xroar, gdb):
             invoke(f'internal-{number}', 'menu_sound_cycle', (
                 'set {unsigned char}0xe0 = 5', f'set {{unsigned char}}0xd0 = {direction}',
             ), mode=expected, spin=True)
-        # Legal synthetic inventory for all seven IDs and external MPI slots.
-        slots = (3, 255, 255, 2, 255, 1, 0)
+        # Legal synthetic inventory for all seven IDs and external MPI slots
+        # (never route GMC $FF41 writes to slot 3, where rsdos FDC HALT latch lives).
+        slots = (0, 255, 255, 2, 255, 1, 2)
         setup = ['set {unsigned char}0x1f1 = 0x7f']
         setup += [f'set {{unsigned char}}{0x1f9 + i:#x} = {slot}' for i, slot in enumerate(slots)]
         for mode in range(7):
