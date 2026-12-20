@@ -14,6 +14,7 @@ PAR3          equ $FFA3
 PAR6          equ $FFA6
 INIT0         equ $FF90
 MPI           equ $FF7F
+SAM_CART      equ $FFDE
 SAM_ALLRAM    equ $FFDF
 BOOT_FLAG     equ $02F0
 ROM_STAGE     equ $10
@@ -230,6 +231,11 @@ dgs_stream_done
 ; CTS selects the ROM, SCS selects the I/O. Probe both latch fields only
 ; after the final read. With no MPI, use the single directly connected slot.
 disk_detect_sound
+        ; CoCo 3 Disk BASIC runs with ROMs copied to RAM (TY=1). Switch back to
+        ; TY=0 with SCS enabled so CTS reads ($C000) and SCS probes hit the slots.
+        lda     #$6C
+        sta     INIT0
+        sta     SAM_CART
         lda     #INTERNAL_MASK
         sta     SOUND_DETECTED_MASK
         ldx     #SOUND_BACKEND_PAGES
