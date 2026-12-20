@@ -1530,14 +1530,14 @@ PY
         python3 "$ROOT/scripts/build_adaptive_runtime.py" --phase registry --root "$ROOT" --build-dir "$BUILD_DIR"
         source_reference_config="$BUILD_DIR/source-reference-adaptive.json"
     fi
+    if [[ "$LADYBUG_TARGET" == disk ]]; then
+        python3 "$ROOT/scripts/build_disk.py" --build-dir "$BUILD_DIR"
+    fi
     python3 "$ROOT/scripts/source_reference/provenance.py" finish "$ROOT" "$BUILD_DIR"
     SOURCE_REFERENCE_RECORDING=0
     if [[ "$COMPLETE_PROFILE" == 1 && "$FEAT011_FIXTURE_CODE" == 0 && "$ADAPTIVE_RENDERING" == 1 && "$LADYBUG_INPUT" == keyboard && "$LADYBUG_AUDIO" == gmc ]]; then
         python3 "$ROOT/scripts/build_source_reference.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --output "$BUILD_DIR/source-reference"
         python3 "$ROOT/scripts/verify_source_documentation.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --generated-root "$BUILD_DIR/source-reference" --wiki-root "$ROOT/wiki" --all
-    fi
-    if [[ "$LADYBUG_TARGET" == disk ]]; then
-        python3 "$ROOT/scripts/build_disk.py" --build-dir "$BUILD_DIR"
     fi
 }
 

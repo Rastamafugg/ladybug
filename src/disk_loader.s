@@ -9,8 +9,8 @@ DCTRK         equ $EC
 DCSEC         equ $ED
 DCBUF         equ $EE
 DCSTAT        equ $F0
-PAR4          equ $FFA4
-PAR5          equ $FFA5
+PAR2          equ $FFA2
+PAR3          equ $FFA3
 PAR6          equ $FFA6
 INIT0         equ $FF90
 MPI           equ $FF7F
@@ -30,10 +30,10 @@ disk_entry
         clr     BOOT_FLAG
         lda     DCDRV           ; drive that supplied LOADM
         sta     disk_drive
-        lda     PAR4
-        sta     disk_par4
-        lda     PAR5
-        sta     disk_par5
+        lda     PAR2
+        sta     disk_par2
+        lda     PAR3
+        sta     disk_par3
         ldd     #$1102          ; directory track, FAT sector
         std     <DCTRK
         ldx     #disk_fat
@@ -127,25 +127,25 @@ disk_copy_selector
         jsr     DISK_SELECT_BANK
         jmp     $C002           ; stage bank 0 runs the shared RAM bootstrap
 
-; B sectors go to one staging page, addressed through the PAR4 aperture.
+; B sectors go to one staging page, addressed through the always-RAM PAR2 aperture.
 ; Keep BASIC's PARs intact during every call to its controller vector.
 disk_read_page
         stb     disk_page_sectors
-        ldy     #$8000
+        ldy     #$4000
 disk_page_sector
         pshs    y
         bsr     disk_read_next
         puls    y
         lda     disk_page
-        sta     PAR4
+        sta     PAR2
         ldx     #disk_sector
 disk_copy_sector
         ldd     ,x++
         std     ,y++
         cmpx    #disk_sector+256
         blo     disk_copy_sector
-        lda     disk_par4
-        sta     PAR4
+        lda     disk_par2
+        sta     PAR2
         dec     disk_page_sectors
         bne     disk_page_sector
         rts
@@ -189,34 +189,36 @@ disk_read_sector
         rts
 
 ; Expand each backend using the same decoder as the cartridge loader.
+; Use always-RAM PAR2 ($4000) and PAR3 ($6000) because TY=0 is still active
+; until after disk_detect_sound probes ROM-mapped cartridge slots.
 disk_expand_audio
         lda     #AUDIO_STAGE
         sta     disk_page
         ldx     #disk_audio_sizes
 disk_audio_stream
         lda     disk_page
-        sta     PAR4
+        sta     PAR2
         adda    #AUDIO_FIRST-AUDIO_STAGE
-        sta     PAR5
+        sta     PAR3
         ldd     1,x
-        addd    #$8000
+        addd    #$4000
         std     BOOT_SRC_END
         ldd     3,x
-        addd    #$A000
+        addd    #$6000
         std     BOOT_DEST_END
         pshs    x
-        ldu     #$8000
-        ldy     #$A000
+        ldu     #$4000
+        ldy     #$6000
         bsr     dgs_flags
         puls    x
         leax    5,x
         inc     disk_page
         cmpx    #disk_audio_sizes_end
         blo     disk_audio_stream
-        lda     disk_par4
-        sta     PAR4
-        lda     disk_par5
-        sta     PAR5
+        lda     disk_par2
+        sta     PAR2
+        lda     disk_par3
+        sta     PAR3
         rts
 
         include "gmc_lzss_decode.inc"
@@ -416,10 +418,10 @@ disk_ssc_found
 
 loader_fail
         ; Return to BASIC with the original CPU window mappings.
-        lda     disk_par4
-        sta     PAR4
-        lda     disk_par5
-        sta     PAR5
+        lda     disk_par2
+        sta     PAR2
+        lda     disk_par3
+        sta     PAR3
         puls    cc,dp,d,x,y,u,pc
 
 disk_select_template
@@ -445,8 +447,8 @@ disk_payload_name
         include "ladybug-disk-audio.inc"
 
 disk_drive      fcb 0
-disk_par4       fcb 0
-disk_par5       fcb 0
+disk_par2       fcb 0
+disk_par3       fcb 0
 disk_granule    fcb 0
 disk_granule_sector fcb 0
 disk_page       fcb 0

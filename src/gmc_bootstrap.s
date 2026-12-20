@@ -31,13 +31,6 @@ DISK_BOOT equ 0
         include "ladybug_audio_symbols.inc"
 
 GMC_BANK    equ $FF40
-BOOT_SELECT macro
-        ifne DISK_BOOT
-        jsr     DISK_SELECT_BANK
-        else
-        sta     GMC_BANK
-        endc
-        endm
 GIME_INIT0  equ $FF90
 GIME_MMU    equ $FF91
 GIME_IRQEN  equ $FF92
@@ -104,11 +97,14 @@ boot_entry
         sta     PAR_EXEC
         lda     #$3E
         sta     PAR_EXEC+5
+        ifeq DISK_BOOT
         sta     PAR_EXEC+6
         lda     #$3F
         sta     PAR_EXEC+7
+        endc
         lda     #%01101100      ; MMU + force FExx + SCS for GMC $FF40
         sta     GIME_INIT0
+        sta     SAM_FAST        ; run the boot copy at the normal 1.78 MHz rate
         ifeq DISK_BOOT
         ; Clear any SN76489 state left by a warm or cold reset before the
         ; foreground runtime is installed.  These are attenuation writes,
@@ -121,7 +117,6 @@ boot_entry
         sta     $FF41
         lda     #$FF
         sta     $FF41
-        sta     SAM_FAST        ; run the boot copy at the normal 1.78 MHz rate
         sta     SAM_CART        ; BASIC autorun may leave TY=1; expose GMC ROM
         endc
         ifne COMPLETE_PROFILE
@@ -147,12 +142,20 @@ loader_start
         setdp   $02
         ; Prove that banks 2 and 3 expose different signatures at $C010.
         lda     #2
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         ldd     $C010
         cmpd    #$B202
         lbne    loader_fail
         lda     #3
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         ldd     $C010
         cmpd    #$B303
         lbne    loader_fail
@@ -162,7 +165,11 @@ loader_start
         ; Preserve the generated LZSS table before the enemy runtime copy
         ; reclaims its final relocated source bytes at $0800-$0801.
         lda     #0
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         leax    gmc_lzss_stream_table,pcr
         ldy     #GMC_LZSS_TABLE_RAM
         ldu     #GMC_LZSS_STREAM_TABLE_BYTES
@@ -189,7 +196,11 @@ copy_sparse_table
         ; Copying it once avoids frame-time GMC switching and preserves the
         ; resident MMU mapping used by the framebuffer.
         lda     #3
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         ldx     #$C800
         ldy     #$0800
 copy_enemy_runtime
@@ -216,7 +227,11 @@ copy_enemy_runtime
         ; the permanent $06B2 helper reclaims the tail of this relocated
         ; loader.  Bank 1 exposes the authored screen map and tile atlas.
         lda     #1
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         lbsr    synthesize_perimeter_reset
 
         ; Physical pages $3C-$3F remain ROM-shadowed until SAM_ALLRAM.
@@ -225,7 +240,11 @@ copy_enemy_runtime
  ; @audit-use {"id":"boot-audio-stream","symbol":"GMC_LZSS_AUDIO_OFFSET"}
         ldx     #GMC_LZSS_TABLE_RAM+GMC_LZSS_AUDIO_OFFSET
         lda     ,x
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         lda     #AUDIO_STAGE_PAGE
         sta     PAR_EXEC+5
         ldu     2,x
@@ -245,7 +264,11 @@ copy_staged_audio_stream
         sta     BOOT_SEGMENTS
 copy_sparse_segment
         lda     ,x+
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         lda     ,x+
         cmpa    #$FF            ; $FF targets always-mapped low RAM directly
         beq     copy_sparse_destination_ready
@@ -324,7 +347,11 @@ copy_sparse_early_done
         lda     #RESIDENT_STAGE_PAGE
         sta     PAR_EXEC+5
         lda     #1
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         ldx     #$C000
         ldy     #$A000
 copy_resident
@@ -485,7 +512,11 @@ copy_late_sparse_segments
         ldx     #SPARSE_COPY_TABLE_RAM+SPARSE_COPY_EARLY_SEGMENT_COUNT*SPARSE_COPY_SEGMENT_BYTES
 copy_late_sparse_segment
         lda     ,x+
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         lda     ,x+
         cmpa    #SPARSE_COPY_LATE_SELECTOR
         lbne    loader_fail
@@ -536,7 +567,11 @@ dgs_descriptor
         lda     ,x
         cmpa    #$FF
         lbeq    loader_fail
-        BOOT_SELECT
+        ifne DISK_BOOT
+        jsr     DISK_SELECT_BANK
+        else
+        sta     GMC_BANK
+        endc
         lda     1,x
         sta     PAR_EXEC+5
         ldu     2,x

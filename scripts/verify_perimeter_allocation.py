@@ -49,7 +49,15 @@ def main() -> None:
         raise SystemExit("allocation proof: resident staging page is not $21")
     if "ASSET_STAGE_PAGE equ $22" not in bootstrap:
         raise SystemExit("allocation proof: asset staging page is not $22")
-    synthesis_call = "lda     #1\n        BOOT_SELECT\n        lbsr    synthesize_perimeter_reset"
+    synthesis_call = (
+        "lda     #1\n"
+        "        ifne DISK_BOOT\n"
+        "        jsr     DISK_SELECT_BANK\n"
+        "        else\n"
+        "        sta     GMC_BANK\n"
+        "        endc\n"
+        "        lbsr    synthesize_perimeter_reset"
+    )
     if synthesis_call not in bootstrap:
         raise SystemExit(
             "allocation proof: boot synthesis hides bank-1 authored assets"

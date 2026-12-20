@@ -830,14 +830,14 @@ startup_irq_state
         tst     BOOT_FLAG
         beq     startup_enable_vbord
         inc     BOOT_LOADING_READY
-        bra     mainloop
+        bra     startup_unmask_irq
 startup_enable_vbord
         endc
         ; --- Enable Vbord ---
         lda     #%00001000
         sta     GIME_IRQEN
         lda     GIME_IRQEN
-
+startup_unmask_irq
         andcc   #%11101111      ; unmask IRQ
 
 ;==============================================================================
