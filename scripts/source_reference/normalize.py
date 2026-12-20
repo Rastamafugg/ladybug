@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from dataclasses import replace
 from pathlib import Path
@@ -246,6 +247,14 @@ def build_project_reference(
     receipt = None
     if config.get('ownership_audit'):
         from .provenance import validate
+        registry_name = config.get("profile_registry")
+        receipt_path = artifact_root / "source-build-receipt.json"
+        if registry_name and receipt_path.is_file():
+            recorded = json.loads(receipt_path.read_text(encoding="utf-8")).get("artifacts", {})
+            if registry_name in recorded:
+                # validate() checks this registry against the same build receipt.
+                registry = artifact_root / registry_name
+                config = json.loads(registry.read_text(encoding="utf-8"))
         receipt = validate(source_root, artifact_root, config)
     modules: list[ModuleReference] = []
     contract_profiles = config.get("contract_profiles", {})

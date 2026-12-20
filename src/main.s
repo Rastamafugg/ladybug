@@ -222,6 +222,7 @@ PERSISTENT_FB equ 1
 ;------------------------------------------------------------------------------
         setdp   $00
         include "ladybug_audio_symbols.inc"
+        include "audio_layout.inc"
         include "ladybug_feat011_fixture.inc"
         ifne COMPLETE_PROFILE
         include "ladybug_text_colours.inc"
@@ -234,7 +235,7 @@ INPUT_JOYSTICK equ 0            ; direct CoCo arrows unless explicitly selected
         endc
 
         ifne COMPLETE_PROFILE
-AUDIO_ENGINE_EXEC   equ $02E4
+AUDIO_ENGINE_EXEC   equ AUDIO_SERVICE_GAMEPLAY
 AUDIO_ENQUEUE_EXEC  equ $A006
         else
 AUDIO_ENGINE_EXEC   equ $0300
@@ -289,7 +290,8 @@ PRES_INTERMISSION equ $00A8     ; 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011)
 PRES_TMP_H equ $00C2
 PRES_HIGHSCORE_BASE equ $AF84
 ; FEAT-013 shared snapshot; boot streams have retired before initialization.
-; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":32,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all player-one bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BF; player two is reserved and zero while one-player mode is active.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper"]}
+; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all player-one bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; player two is reserved and zero while one-player mode is active.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper"]}
+; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized once at resident startup, before any audio gateway can run.","initialization":"startup_gmc_entry or direct resident entry","clobbers":"Cartridge builds retain the installed page for the lifetime of the game."}
 HUD_SHARED_BASE equ $02A0
 HUD_P1_SCORE equ HUD_SHARED_BASE
 HUD_P1_STAGE equ HUD_SHARED_BASE+3
@@ -713,6 +715,8 @@ startup_clear_complete
         clr     <BOOT_LOADING_OWNER
 startup_gmc_entry
         endc
+        lda     #AUDIO_RUNTIME_PAGE
+        sta     AUDIO_ACTIVE_PAGE
 
         ; Configure the joystick and seed the gameplay LFSR without creating
         ; gameplay state. The seed survives until the presentation director
@@ -859,7 +863,7 @@ ad_dispatch_work
         jsr AD_WORK_EXEC
         bra mainloop
 adaptive_install_active
-        lda #$3D
+        lda AUDIO_ACTIVE_PAGE
         sta $FFA5
         ldx #AUDIO_ADAPTIVE_STAGE
         ldu #$038F
@@ -5804,7 +5808,7 @@ desf_done
 ; has already seeded table row one and passes its mapped ten-byte record.
 hud_snapshot_init
         ldx     #HUD_SHARED_BASE
-        ldb     #32
+        ldb     #30
 hsi_clear
         clr     ,x+
         decb
@@ -5878,7 +5882,7 @@ cbl_render
         clra
 cbl_store
         sta     NEXT_BONUS_BCD
-        lda     #AUDIO_RUNTIME_PAGE
+        lda     AUDIO_ACTIVE_PAGE
         sta     PAR_EXEC+5
         lda     #14
         clrb

@@ -15,6 +15,7 @@ def main():
     extension=json.loads((r/'scripts/source_reference_adaptive.json').read_text())
     if a.phase=='registry':
         config=json.loads((r/'scripts/source_reference.json').read_text())
+        config.pop('profile_registry', None)
         for mod in extension['modules']:
             if mod.get('generated_source') and 'source' in mod:
                 mod['source']=display_path(b/Path(mod['source']).name)
@@ -95,6 +96,7 @@ def main():
         syms=symbols(b/'ladybug.map');syms.update(symbols(b/'ladybug-enemy-runtime.map'))
         source=(r/'src/adaptive_active.s').read_text()
         local=set(re.findall(r'^(\w+)\b',source,re.M))|set(re.findall(r'^(\w+)\b',(r/'src/adaptive_interface.inc').read_text(),re.M))
+        local |= set(re.findall(r'^(\w+)\b',(r/'src/audio_layout.inc').read_text(),re.M))
         local |= set(re.findall(r'^(\w+)\b',(b/'ladybug_audio_symbols.inc').read_text(),re.M))
         names=(set(re.findall(r'\b[A-Za-z_]\w*\b',source))&syms.keys())-local
         (b/'adaptive_reference.inc').write_text(''.join(f'{n} equ ${syms[n]:04X}\n' for n in sorted(names)))

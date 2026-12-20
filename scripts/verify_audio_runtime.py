@@ -1,13 +1,15 @@
-"""Verify FEAT-006 GMC audio placement, entry points, and loader coverage."""
+"""Verify audio cue identity, cartridge transport, and assembled driver isolation."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 
+from build_audio import BACKENDS, SAMPLED, TIMER_CLOCK, TIMER_RELOAD, compile_include
 from gmc_lzss import decompress as lzss_decompress
 
 
@@ -27,7 +29,7 @@ MAX_REGISTER_WRITES = 11
 BOOT_DESCRIPTOR_START = 0x1800
 BOOT_DESCRIPTOR_MAX_BYTES = 127
 BOOT_DESCRIPTOR_END = 0x1880
-AUDIO_GUARD_START = 0x02C0
+AUDIO_GUARD_START = 0x02BF
 AUDIO_STATE_START = 0x02DC
 # Cue 12 remains authored and verified audio data, but its cabinet-credit event
 # mapping is retired with the paid-play path.
@@ -126,6 +128,8 @@ def manifest_writes(row: dict) -> list[int]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--build-dir", type=Path, default=Path(os.environ.get("LADYBUG_BUILD_DIR", BUILD)))
+    parser.add_argument("--backend", choices=BACKENDS, help="default: detect from the assembled map")
     parser.add_argument("--source", type=Path, default=ROOT / "src/audio_runtime.s")
     parser.add_argument("--runtime", type=Path, default=BUILD / "ladybug-audio-runtime.bin")
     parser.add_argument("--map", type=Path, default=None,
@@ -148,7 +152,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--require-audio-dp-max", type=int, default=24)
     parser.add_argument("--require-writes", type=int, default=12)
     parser.add_argument("--require-cycles", type=int, default=0)
-    return parser.parse_args()
+    args = parser.parse_args()
+    for option in ("runtime", "audio_map", "manifest", "hud_word_helper", "bank0", "bank2", "bank3"):
+        path = getattr(args, option)
+        if path == parser.get_default(option):
+            setattr(args, option, args.build_dir / path.name)
+    return args
 
 
 def digest(data: bytes) -> str:
@@ -156,18 +165,158 @@ def digest(data: bytes) -> str:
 
 
 def symbols(path: Path) -> dict[str, int]:
-    found: dict[str, int] = {}
-    pattern = re.compile(
-        r"^Symbol: (audio_engine_start|audio_engine_end|audio_install_page|audio_mix_write|"
-        r"audio_write|gmc_cue_descriptors|gmc_sound_data_end|audio_guard_bytes|"
-        r"audio_guard_end|key_service|hud_word_paint|hud_word_paint_end|"
-        r"hud_entry_score_paint|draw_recolored_map_tile) .* = ([0-9A-Fa-f]+)$"
-    )
-    for line in path.read_text(encoding="utf-8").splitlines():
-        match = pattern.match(line)
-        if match:
-            found[match.group(1)] = int(match.group(2), 16)
-    return found
+    return {name: int(value, 16) for name, value in re.findall(
+        r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$",
+        path.read_text(encoding="utf-8"), re.MULTILINE,
+    )}
+
+
+def listing_instructions(path: Path) -> dict[int, bytes]:
+    return {
+        int(address, 16): bytes.fromhex(data)
+        for address, data, mnemonic in re.findall(
+            r"^([0-9A-F]{4})\s+([0-9A-F]+)\s+\([^)]+\):\d+\s+[ \t]+([a-z][a-z0-9]+)\b",
+            path.read_text(encoding="ascii"), re.MULTILINE,
+        )
+        if mnemonic not in {"fcb", "fdb", "fcc", "fill", "rmb"}
+    }
+
+
+# MC6809 instruction cycles for the exact addressing modes admitted in the
+# interrupt template. Hardware entry and the extended JMP at $FEF4 add 10+4.
+FIRQ_CYCLES = {
+    0x27: 3, 0x2A: 3, 0x34: 7, 0x35: 7, 0x3B: 6, 0x48: 2,
+    0x4D: 2, 0x1F: 6, 0x82: 2, 0x85: 2, 0x86: 2, 0x8B: 2,
+    0xB4: 5, 0xB6: 5, 0xB7: 5, 0xC4: 2, 0xF3: 7, 0xF6: 5,
+    0xF7: 5, 0xFA: 5, 0xFC: 6, 0xFD: 6,
+}
+FIRQ_EXTENDED = {0xB4, 0xB6, 0xB7, 0xF3, 0xF6, 0xF7, 0xFA, 0xFC, 0xFD}
+FIRQ_STORES = {0xB7, 0xF7, 0xFD}
+
+
+def firq_paths(code: dict[int, bytes], start: int, end: int, backend: str) -> list[int]:
+    """Count every path in the emitted handler and reject banked/I/O alias access."""
+    ports = {
+        "stock-pb1": {0xFF22},
+        "stock-dac": {0xFF20, 0xFF23},
+        "orch90": {0xFF7A, 0xFF7B},
+    }[backend]
+    output = {"stock-pb1": 0xFF22, "stock-dac": 0xFF20, "orch90": 0xFF7A}[backend]
+    state = {0xFEC0, 0xFEC1, 0xFEC2, 0xFEC3, 0xFEC4}
+    if code.get(start) != b"\x34\x06" or code.get(end - 3) != b"\x35\x06":
+        raise ValueError("FIRQ must preserve D")
+    if code.get(start + 2) != bytes.fromhex("B6 FF 93"):
+        raise ValueError("FIRQ must acknowledge the source before rendering")
+    terminal = []
+    pending = [(start, 14, set(), set())]
+    while pending:
+        pc, cycles, reads, writes = pending.pop()
+        instruction = code.get(pc, b"")
+        if not start <= pc < end or not instruction or instruction[0] not in FIRQ_CYCLES:
+            raise ValueError(f"unexpected FIRQ instruction at ${pc:04X}")
+        opcode = instruction[0]
+        cycles += FIRQ_CYCLES[opcode]
+        if opcode in FIRQ_EXTENDED:
+            address = int.from_bytes(instruction[1:], "big")
+            accesses = {address}
+            if opcode in {0xFC, 0xFD, 0xF3}:
+                accesses.add(address + 1)
+            allowed = state | ports | {0xFF93}
+            if accesses - allowed:
+                raise ValueError(f"FIRQ access outside the driver slot at ${address:04X}")
+            if opcode in FIRQ_STORES:
+                writes = writes | accesses
+            else:
+                reads = reads | accesses
+        next_pc = pc + len(instruction)
+        if opcode in {0x27, 0x2A}:
+            target = next_pc + int.from_bytes(instruction[1:], "big", signed=True)
+            if not next_pc < target < end:
+                raise ValueError("FIRQ branch escapes its forward-only template")
+            pending.append((target, cycles, reads, writes))
+        if opcode == 0x3B:
+            if next_pc != end or 0xFF93 not in reads:
+                raise ValueError("FIRQ lacks a shared RTI or timer acknowledgement")
+            expected_writes = {output, 0xFEC0, 0xFEC1}
+            if backend == "orch90":
+                expected_writes.add(0xFF7B)
+            if writes != expected_writes and not (
+                backend == "stock-dac" and not writes and 0xFF23 in reads
+            ):
+                raise ValueError("FIRQ writes differ from the selected driver")
+            terminal.append(cycles)
+        else:
+            pending.append((next_pc, cycles, reads, writes))
+    if len(terminal) != (1 if backend == "orch90" else 2):
+        raise ValueError("FIRQ does not exercise every expected sample path")
+    return sorted(terminal)
+
+
+def verify_hardware(args: argparse.Namespace, syms: dict[str, int], runtime: bytes, backend: str) -> str:
+    code = listing_instructions(args.audio_map.with_suffix(".lst"))
+    for address, data in code.items():
+        offset = address - WINDOW_BASE
+        if runtime[offset:offset + len(data)] != data:
+            raise SystemExit("audio proof: audio listing and binary differ")
+    ports_written = {
+        int.from_bytes(data[1:], "big")
+        for data in code.values()
+        if len(data) == 3 and data[0] in {0x7F, *FIRQ_STORES}
+    }
+    for name in ("audio_hw_init", "audio_hw_mute", "audio_hw_publish"):
+        if not syms["audio_engine_end"] <= syms.get(name, 0) < WINDOW_BASE + len(runtime):
+            raise SystemExit(f"audio proof: mapped driver ABI entry {name} is missing")
+    if syms.get("AUDIO_ACTIVE_PAGE") != 0x02BE:
+        raise SystemExit("audio proof: active audio page moved")
+    port_contract = {
+        "gmc": {0xFF41},
+        "stock-pb1": {0xFF22},
+        "stock-dac": {0xFF20},
+        "orch90": {0xFF7A, 0xFF7B},
+        "silent": set(),
+        "ay": {0xFF5C, 0xFF5D},
+        "ssc": {0xFF7D, 0xFF7E},
+    }
+    audio_ports = set().union(*port_contract.values())
+    if ports_written & audio_ports != port_contract[backend]:
+        raise SystemExit("audio proof: driver writes to an unexpected sound port")
+    init0_loads = {
+        code.get(pc - 2) for pc, instruction in code.items()
+        if instruction == bytes.fromhex("B7 FF 90")
+    }
+    if backend not in SAMPLED:
+        if "audio_firq_bytes" in syms or ports_written & {0xFF93, 0xFF94, 0xFF95, 0xFEF4}:
+            raise SystemExit("audio proof: an inactive driver manipulates the GIME timer FIRQ")
+        if init0_loads - {b"\x86\x68", b"\x86\x6c"}:
+            raise SystemExit("audio proof: non-sampled driver can enable GIME FIRQ")
+        if backend == "silent" and (init0_loads or code.get(syms["audio_hw_publish"]) != b"\x39"):
+            raise SystemExit("audio proof: silent driver is not an inert return")
+        return "timer FIRQ disabled"
+
+    start, end = syms["audio_firq_bytes"], syms["audio_firq_end"]
+    if (syms.get("AUDIO_FIRQ_RAM") != 0xFE90 or syms.get("AUDIO_FIRQ_JUMP") != 0xFEF4
+            or end - start > 0x30 or syms.get("AUDIO_TIMER_RELOAD") != TIMER_RELOAD
+            or not {0xFF91, 0xFF93, 0xFF94, 0xFF95, 0xFEF4} <= ports_written):
+        raise SystemExit("audio proof: sampled driver lacks its unbanked timer/vector setup")
+    expected_enable = b"\x86\x7c" if backend == "orch90" else b"\x86\x78"
+    if init0_loads != {expected_enable, b"\x86\x68"}:
+        raise SystemExit("audio proof: sampled driver has unexpected GIME enable/mute settings")
+    try:
+        cycles = firq_paths(code, start, end, backend)
+    except ValueError as error:
+        raise SystemExit(f"audio proof: {error}") from error
+    control = code.copy()
+    first_store = next(pc for pc in sorted(code) if start <= pc < end and code[pc][0] in FIRQ_STORES)
+    control[first_store] = control[first_store][:1] + b"\xff\xa5"
+    try:
+        firq_paths(control, start, end, backend)
+    except ValueError as error:
+        if "outside the driver slot" not in str(error):
+            raise
+    else:
+        raise SystemExit("audio proof: FIRQ control with a PAR5 write was accepted")
+    projection = cycles[-1] * TIMER_CLOCK / (TIMER_RELOAD + 2) / 60
+    return f"FIRQ paths {cycles} cycles; worst {projection:.2f} cycles/60 Hz frame (1986 GIME); negative control rejected"
 
 
 def main() -> None:
@@ -192,8 +341,14 @@ def main() -> None:
     if args.map is not None and "audio_engine_start" in args.map.read_text(encoding="ascii"):
         audio_map = args.map
     located = symbols(audio_map)
+    driver = located.get("AUDIO_DRIVER", -1)
+    if driver not in range(len(BACKENDS)):
+        raise SystemExit("audio proof: runtime map lacks a valid driver ID")
+    backend = BACKENDS[driver]
+    if args.backend and args.backend != backend:
+        raise SystemExit(f"audio proof: requested {args.backend}, artifact uses {backend}")
     required_symbols = {
-        "audio_engine_start", "audio_engine_end", "audio_install_page", "audio_mix_write", "audio_write",
+        "audio_engine_start", "audio_engine_end", "audio_install_page", "audio_mix_write",
         "gmc_cue_descriptors", "gmc_sound_data_end",
     }
     if not required_symbols.issubset(located):
@@ -210,6 +365,7 @@ def main() -> None:
         raise SystemExit("audio proof: installer is outside the runtime payload")
     if runtime[:9:3] != bytes((0x16, 0x16, 0x16)):
         raise SystemExit("audio proof: copied entry table is not three long branches")
+    hardware = verify_hardware(args, located, runtime, backend)
 
     if not {"audio_guard_bytes", "audio_guard_end"}.issubset(located):
         raise SystemExit("audio proof: completion guard symbols missing")
@@ -251,8 +407,27 @@ def main() -> None:
             "audio proof: cue 6 must select [0, 1, 2] (lead 4145, harmony 4200, single bass 4255) at 365 bytes"
         )
 
-    include_path = args.source.parent.parent / "assets/arcade/audio/gmc_sound_data.inc"
+    include_path = args.runtime.parent / f"audio_data_{backend}.inc"
+    if backend == "gmc":
+        golden = args.source.parent.parent / "assets/arcade/audio/gmc_sound_data.inc"
+        if include_path.read_bytes() != golden.read_bytes():
+            raise SystemExit("audio proof: generated GMC include differs from the checked-in baseline")
+        altered = json.loads(cue_path.read_bytes())
+        altered["cues"][0]["translation"]["voices"][0]["normalized_commands"][0]["period"] += 1
+        policy = json.loads(golden.with_name("gmc-cue-policy.json").read_bytes())
+        try:
+            compile_include(altered, policy, backend)
+        except ValueError as error:
+            if str(error) != "GMC cue 0 differs from its approved command digest":
+                raise
+        else:
+            raise SystemExit("audio proof: GMC command mutation was accepted")
+        hardware += "; byte-exact GMC include; cue mutation rejected"
     stream_bytes, stream_labels = parse_stream_include(include_path)
+    descriptor_offset = located["gmc_cue_descriptors"] - WINDOW_BASE
+    data_offset = descriptor_offset + cue_manifest["descriptor_bytes"]
+    if runtime[data_offset:data_offset + len(stream_bytes)] != stream_bytes:
+        raise SystemExit("audio proof: generated stream bytes do not match the assembled runtime")
     total_cue_writes = 0
     total_waits = 0
     for cue_id in range(args.require_cues):
@@ -260,13 +435,25 @@ def main() -> None:
         label = row["stream_label"]
         if label not in stream_labels:
             raise SystemExit(f"audio proof: cue {cue_id} stream label is absent")
-        expected_offset = row["binary_stream_offset"] - cue_manifest["descriptor_bytes"]
-        if stream_labels[label] != expected_offset:
-            raise SystemExit(f"audio proof: cue {cue_id} descriptor selects the wrong stream offset")
+        offset = stream_labels[label]
+        descriptor = bytearray(int(value, 16) for value in row["descriptor_bytes"])
+        descriptor[4:6] = (WINDOW_BASE + data_offset + offset).to_bytes(2, "big")
+        start = descriptor_offset + cue_id * 8
+        if runtime[start:start + 8] != descriptor:
+            raise SystemExit(f"audio proof: cue {cue_id} assembled descriptor differs")
+        if backend == "gmc":
+            expected_offset = row["binary_stream_offset"] - cue_manifest["descriptor_bytes"]
+            if offset != expected_offset:
+                raise SystemExit(f"audio proof: cue {cue_id} descriptor selects the wrong stream offset")
         actual_writes, mute_writes, resumes = decode_stream(stream_bytes, stream_labels[label])
-        expected_writes = manifest_writes(row)
-        if actual_writes != expected_writes:
+        if backend == "gmc" and actual_writes != manifest_writes(row):
             raise SystemExit(f"audio proof: cue {cue_id} PSG stream differs from tester oracle")
+        if backend == "silent" and (actual_writes or mute_writes):
+            raise SystemExit(f"audio proof: silent cue {cue_id} contains an output command")
+        if backend in SAMPLED and (mute_writes or any(
+            (byte & 0xE0) != 0x80 for byte in actual_writes[::3]
+        )):
+            raise SystemExit(f"audio proof: sampled cue {cue_id} is not monophonic")
         if any(right <= left for left, right in zip([stream_labels[label], *resumes], resumes)):
             raise SystemExit(f"audio proof: cue {cue_id} wait does not resume after its operand")
         total_cue_writes += len(actual_writes) + len(mute_writes)
@@ -405,7 +592,7 @@ def main() -> None:
     else:
         rom_digest = "not-supplied"
     packed_sound_bytes = located["gmc_sound_data_end"] - located["gmc_cue_descriptors"]
-    if packed_sound_bytes != PACKED_SOUND_BYTES:
+    if backend == "gmc" and packed_sound_bytes != PACKED_SOUND_BYTES:
         raise SystemExit(
             f"audio proof: packed sound bytes {packed_sound_bytes}; expected {PACKED_SOUND_BYTES}"
         )
@@ -420,14 +607,47 @@ def main() -> None:
             f"audio proof: direct-page audio state is {KNOWN_AUDIO_DP_BYTES}; "
             f"limit is {args.require_audio_dp_max}"
         )
-    engine_end_source = source_text.index("\naudio_engine_end\n")
-    writer_start = source_text.index("\naudio_mix_write\n")
-    if writer_start < engine_end_source:
-        raise SystemExit("audio proof: copied engine still contains the PSG writer")
-    if source_text.count("jsr     audio_mix_write") != 2 or "lbsr    audio_mix_write" in source_text:
-        raise SystemExit("audio proof: copied callers do not use the mapped absolute PSG writer")
-    writer_source = source_text[writer_start:
-                                source_text.index("\naudio_poll_enqueue\n", writer_start)]
+    if "jsr     audio_mix_write" not in source_text or "lbsr    audio_mix_write" in source_text:
+        raise SystemExit("audio proof: copied callers do not use the mapped absolute publisher")
+    write_count = verify_gmc_writer(source_text, located, runtime, args.require_writes) if backend == "gmc" else None
+    if "lda     AUDIO_SAVED_ID\n        ldb     #8\n        mul" not in source_text:
+        raise SystemExit("audio proof: cue descriptor indexing is not bounded ID*8")
+    if "audio_command_wait\n        lda     ,x+" not in source_text or "stx     4,y" not in source_text:
+        raise SystemExit("audio proof: WAIT does not retain the consumed stream pointer")
+    for loop_label, counter, limit in (
+        ("audio_init_slot_loop", "AUDIO_WORK_SLOT", 4),
+        ("audio_find_free", "AUDIO_WORK_SLOT", 4),
+        ("audio_find_low", "AUDIO_WORK_SLOT", 4),
+        ("audio_advance_next", "AUDIO_WORK_SLOT", 4),
+        ("audio_mix_find_exclusive", "AUDIO_WORK_SLOT", 4),
+        ("audio_mix_all_next", "audio_mix_priority", 4),
+        ("audio_mix_tone_next", "AUDIO_WORK_VOICE", 3),
+    ):
+        start = source_text.index(f"\n{loop_label}\n")
+        block = source_text[start:source_text.index("\n        blo     ", start) + 40]
+        if f"inc     {counter}" not in block or f"cmpa    #{limit}" not in block:
+            raise SystemExit(f"audio proof: {loop_label} does not use its stable bounded counter")
+        if "incb" in block or "cmpb" in block:
+            raise SystemExit(f"audio proof: {loop_label} still trusts clobbered B")
+    pending = sum(entry.get("implementation_status") == "anchor_pending" for entry in entries)
+    if args.require_cycles and "AUDIO_SERVICE_CYCLES_MEASURED" not in source_text:
+        raise SystemExit(
+            f"audio proof: no measured service-cycle evidence; required maximum is {args.require_cycles}"
+        )
+
+    writes = f"; writes {write_count}; {total_cue_writes} tester-equivalent PSG bytes" if write_count else ""
+    print(
+        f"audio proof: {backend}; {cue_count} cue descriptors; payload {len(runtime)} bytes at page $3D; "
+        f"engine {engine_bytes}/{ENGINE_LIMIT} bytes; installer ${located['audio_install_page']:04X}; "
+        f"{len(segments) or 1} loader streams reconstruct exactly; source margin {source_margin}; "
+        f"pending anchors {pending}; ROM {rom_digest}; executed {args.require_cues} isolated cues, "
+        f"{total_waits} waits{writes}; {hardware}"
+    )
+
+
+def verify_gmc_writer(source_text: str, located: dict[str, int], runtime: bytes, write_limit: int) -> int:
+    writer_start = source_text.index("\naudio_hw_publish\n")
+    writer_source = source_text[writer_start:source_text.index("\n        else\n", writer_start)]
     for fragment in (
         "clr     AUDIO_WORK_VOICE",
         "inc     AUDIO_WORK_VOICE",
@@ -455,49 +675,17 @@ def main() -> None:
     # One tone write site is looped for three voices: latch, period-high, and
     # attenuation, followed by two non-looped noise writes.
     write_count = 11 if write_sites == 5 else 0
-    if write_count > args.require_writes:
+    if write_count > write_limit:
         raise SystemExit(
             f"audio proof: worst register write count is {write_count}; "
-            f"limit is {args.require_writes}"
+            f"limit is {write_limit}"
         )
     if write_count != MAX_REGISTER_WRITES:
         raise SystemExit("audio proof: register-write shadow contract is incomplete")
     for fragment in ("cmpa    ,u", "cmpa    1,u", "cmpa    2,u"):
         if fragment not in source_text:
             raise SystemExit("audio proof: unchanged-output shadow comparison is incomplete")
-    if "lda     AUDIO_SAVED_ID\n        ldb     #8\n        mul" not in source_text:
-        raise SystemExit("audio proof: cue descriptor indexing is not bounded ID*8")
-    if "audio_command_wait\n        lda     ,x+" not in source_text or "stx     4,y" not in source_text:
-        raise SystemExit("audio proof: WAIT does not retain the consumed stream pointer")
-    for loop_label, counter, limit in (
-        ("audio_init_slot_loop", "AUDIO_WORK_SLOT", 4),
-        ("audio_find_free", "AUDIO_WORK_SLOT", 4),
-        ("audio_find_low", "AUDIO_WORK_SLOT", 4),
-        ("audio_advance_next", "AUDIO_WORK_SLOT", 4),
-        ("audio_mix_find_exclusive", "AUDIO_WORK_SLOT", 4),
-        ("audio_mix_all_next", "audio_mix_priority", 4),
-        ("audio_mix_tone_next", "AUDIO_WORK_VOICE", 3),
-    ):
-        start = source_text.index(f"\n{loop_label}\n")
-        block = source_text[start:source_text.index("\n        blo     ", start) + 40]
-        if f"inc     {counter}" not in block or f"cmpa    #{limit}" not in block:
-            raise SystemExit(f"audio proof: {loop_label} does not use its stable bounded counter")
-        if "incb" in block or "cmpb" in block:
-            raise SystemExit(f"audio proof: {loop_label} still trusts clobbered B")
-    pending = sum(entry.get("implementation_status") == "anchor_pending" for entry in entries)
-    if args.require_cycles and "AUDIO_SERVICE_CYCLES_MEASURED" not in source_text:
-        raise SystemExit(
-            f"audio proof: no measured service-cycle evidence; required maximum is {args.require_cycles}"
-        )
-
-    print(
-        f"audio proof: {cue_count} cue descriptors; payload {len(runtime)} bytes at page $3D; "
-        f"engine {engine_bytes}/{ENGINE_LIMIT} bytes; installer ${located['audio_install_page']:04X}; "
-        f"{len(segments) or 1} loader streams reconstruct exactly; source margin {source_margin}; "
-        f"writes {write_count}; pending anchors {pending}; ROM {rom_digest}"
-        f"; executed {args.require_cues} isolated cues, {total_waits} waits, "
-        f"{total_cue_writes} tester-equivalent PSG bytes"
-    )
+    return write_count
 
 
 if __name__ == "__main__":

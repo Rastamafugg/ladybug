@@ -118,6 +118,17 @@ INSTRUCTION_RUNTIME_START=0x0300
 INSTRUCTION_RUNTIME_LIMIT=0x06AA
 AUDIO_ENGINE_LIMIT=920
 AUDIO_RUNTIME_LIMIT=0x2000
+LADYBUG_AUDIO="${LADYBUG_AUDIO:-gmc}"
+case "$LADYBUG_AUDIO" in
+    gmc) AUDIO_DRIVER=0 ;;
+    stock-pb1) AUDIO_DRIVER=1 ;;
+    stock-dac) AUDIO_DRIVER=2 ;;
+    orch90) AUDIO_DRIVER=3 ;;
+    silent) AUDIO_DRIVER=4 ;;
+    ay) AUDIO_DRIVER=5 ;;
+    ssc) AUDIO_DRIVER=6 ;;
+    *) echo "build: invalid LADYBUG_AUDIO: $LADYBUG_AUDIO" >&2; exit 2 ;;
+esac
 LADYBUG_PROFILE="${LADYBUG_PROFILE:-complete}"
 case "$LADYBUG_PROFILE" in
     highscore-test) BUG011_DEVELOPMENT_PROFILE=0; COMPLETE_PROFILE=0; HIGHSCORE_TEST_PROFILE=1 ;;
@@ -629,6 +640,11 @@ lines = [
 ]
 open(output_path, "w", encoding="ascii").write("\n".join(lines))
 PY
+
+    python3 "$ROOT/scripts/build_audio.py" --backend "$LADYBUG_AUDIO" \
+        --output "$BUILD_DIR/audio_data_${LADYBUG_AUDIO}.inc"
+    printf 'AUDIO_DRIVER equ %s\n' "$AUDIO_DRIVER" > "$BUILD_DIR/audio_backend.inc"
+    printf '        include "audio_data_%s.inc"\n' "$LADYBUG_AUDIO" > "$BUILD_DIR/audio_cues.inc"
 
     lwasm -9 --format=raw \
           --output="$AUDIO_RUNTIME" \
@@ -1507,7 +1523,7 @@ PY
     fi
     python3 "$ROOT/scripts/source_reference/provenance.py" finish "$ROOT" "$BUILD_DIR"
     SOURCE_REFERENCE_RECORDING=0
-    if [[ "$COMPLETE_PROFILE" == 1 && "$FEAT011_FIXTURE_CODE" == 0 && "$ADAPTIVE_RENDERING" == 1 && "$LADYBUG_INPUT" == keyboard ]]; then
+    if [[ "$COMPLETE_PROFILE" == 1 && "$FEAT011_FIXTURE_CODE" == 0 && "$ADAPTIVE_RENDERING" == 1 && "$LADYBUG_INPUT" == keyboard && "$LADYBUG_AUDIO" == gmc ]]; then
         python3 "$ROOT/scripts/build_source_reference.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --output "$BUILD_DIR/source-reference"
         python3 "$ROOT/scripts/verify_source_documentation.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --generated-root "$BUILD_DIR/source-reference" --wiki-root "$ROOT/wiki" --all
     fi
@@ -1534,7 +1550,7 @@ cmd_run() {
 
 cmd_verify_gmc() {
     cmd_build
-    python3 "$ROOT/scripts/verify_audio_runtime.py"
+    python3 "$ROOT/scripts/verify_audio_runtime.py" --build-dir "$BUILD_DIR" --backend "$LADYBUG_AUDIO"
     if [[ "$COMPLETE_PROFILE" == 1 ]]; then
         python3 "$ROOT/scripts/verify_feat007_text.py" --phase checkpoint
         python3 "$ROOT/scripts/verify_feat007_text.py" --phase static

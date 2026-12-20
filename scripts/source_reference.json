@@ -1,6 +1,7 @@
 {
   "title": "Ladybug assembly source reference",
   "revision": "current-build",
+  "profile_registry": "source-reference-adaptive.json",
   "instruction_reference": "../../wiki/release/reference/6809/{mnemonic}.html",
   "exclusions": [
     {
@@ -2630,6 +2631,8 @@
         "PRES_MAIN_PLAYER",
         "PRES_MAIN_RENDER",
         "AUDIO_INSTALL_EXEC",
+        "AUDIO_GUARD_RAM",
+        "AUDIO_SERVICE_GATEWAY",
         "PRES_MAIN_INSTALL_PHASE_TILES",
         "PRES_STAGE_SLICE",
         "PRES_MAIN_PAGE24_RESUME",
@@ -2748,7 +2751,7 @@
         {
           "name": "normal_intermission",
           "routine": null,
-          "purpose": "Stage/intermission handoff target entered from normal_tick when PRES_INTERMISSION is nonzero, bypassing the $02C0 audio hold once restored player pixels publish."
+          "purpose": "Stage/intermission handoff target entered from normal_tick when PRES_INTERMISSION is nonzero, bypassing the audio completion guard once restored player pixels publish."
         }
       ],
       "entrypoints": []
@@ -3348,9 +3351,37 @@
         {
           "name": "audio_mix_write",
           "profile": "audio",
-          "purpose": "Audio mix write.",
+          "purpose": "Publish the mixed output through the selected driver and refresh the semantic music-busy byte.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-mix-write"
+        },
+        {
+          "name": "audio_hw_init",
+          "profile": "audio",
+          "purpose": "Initialize the selected driver and establish muted output while its audio page is mapped.",
+          "reasons": [],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-init"
+        },
+        {
+          "name": "audio_hw_mute",
+          "profile": "audio",
+          "purpose": "Silence the selected output without changing cue queues or slot lifetimes.",
+          "reasons": [],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-mute"
+        },
+        {
+          "name": "audio_hw_publish",
+          "profile": "audio",
+          "purpose": "Send the current mix to the selected sound device or publish an unbanked sample snapshot.",
+          "reasons": [],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-publish"
+        },
+        {
+          "name": "audio_publish_status",
+          "profile": "audio",
+          "purpose": "Refresh the unbanked music-busy byte from current slot and queue state after output publication.",
+          "reasons": [],
+          "semantic_id": "routines.html#routine-audio-runtime-audio-publish-status"
         },
         {
           "name": "audio_music_busy",
@@ -3556,6 +3587,11 @@
         }
       ],
       "label_classifications": [
+        {
+          "name": "audio_service_gateway_end",
+          "kind": "boundary",
+          "reason": "Exclusive end of the copied unbanked service gateway."
+        },
         {
           "name": "audio_engine_end",
           "kind": "boundary",
@@ -6469,9 +6505,9 @@
       "inputs": "Cue IDs, slot state and foreground phase; detailed register arguments remain at the source call site",
       "outputs": "Updated audio queue, voice selection, status or PSG output as named by the routine",
       "clobbers": "A, B, D, X, Y, U and condition codes unless source saves a narrower set",
-      "reads": "Audio direct-page bytes, page-$3D cue streams and slots, and polled gameplay/name state",
+      "reads": "Audio direct-page bytes, active-page cue streams and slots, and polled gameplay/name state",
       "writes": "Audio-owned queue, scratch, slots, mix shadows and sound/interface registers as required by the operation",
-      "side_effects": "May select GMC sound output and write PSG registers; foreground callers own the bank-restoring gateway",
+      "side_effects": "May select sound output and program the chosen driver; foreground callers own the bank-restoring gateway",
       "invariants": "Audio-owned scratch is not game scratch; non-audio caller returns through the guarded bank-restoring gateway"
     },
     "keybindings": {
@@ -6547,6 +6583,7 @@
       "audio-slot-zero",
       "audio-shadow",
       "audio-mix-order",
+      "audio-active-page",
       "enemy-copy-row",
       "restore-row-count",
       "capture-direction-count",

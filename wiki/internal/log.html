@@ -4168,4 +4168,8 @@
   <h3>2026-12-05 &middot; BUG-138 Ready &mdash; Adaptive Demo timeout High Score handoff</h3>
   <p>Created and registered <a href="tickets/bug-138-adaptive-demo-timeout-freeze.html">BUG-138</a> as Ready after user approval on 2026-12-05. The assignment records the 3,600-tick timeout's missing <code>STAGE_PENDING</code>, the death-in-progress branch through <code>atb_live</code>, and the approved Compact +6 B estimate for <code>src/adaptive_active.s</code> (707 to 713/777 B). It requires both focused state cases, the complete-profile build and post-build DOC-002 audit, plus presentation-flow, shared-text, and audio-runtime checks. No implementation or test evidence is recorded yet.</p>
 </section>
+<section id="feat020-audio-driver-abi-20261220-log">
+  <h3>2026-12-20 &middot; FEAT-020 audio driver ABI</h3>
+  <p>The cartridge build selects its audio driver with <code>LADYBUG_AUDIO</code>. The mapped sequencer feeds a common hardware interface, and sampled drivers use their own forced-RAM interrupt handler. The <a href="implementation/memory-map.html">memory map</a> records the active-page byte and fixed interrupt storage. See the <a href="implementation/routine-catalog.html#routine-audio-runtime-audio-hw-init">audio driver contracts</a>.</p>
+</section>
 </html>

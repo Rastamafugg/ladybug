@@ -101,13 +101,7 @@ aas_demo
         bra aas_ok
 aas_output
         jsr aas_prime
-        lda #$6C
-        sta GIME_INIT0
-        jsr audio_select_gmc
-        jsr audio_mix
         jsr audio_mix_write
-        lda #$68
-        sta GIME_INIT0
 aas_ok
         clra
         rts

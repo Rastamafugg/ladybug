@@ -15,7 +15,7 @@
       "clobbers": "A, B, D, X, Y, U and condition codes except source-preserved values; stack returns balanced.",
       "reads": "Presentation/game/enemy/input state, both damage journals, installed callbacks and audio imports.",
       "writes": "Game and enemy simulation state, BACK pixels/metadata, current intents and declared scheduler aliases.",
-      "side_effects": "Scans input, maps audio page $3D through its installed API and returns PAR5 to $34; calls existing framebuffer completion.",
+      "side_effects": "Scans input, maps the active audio page through its installed API and returns PAR5 to $34; calls existing framebuffer completion.",
       "invariants": "Code is installed only for active gameplay/demo; demo input is excluded; every actor is restored and redrawn; static handoffs do not accrue simulation debt."
     }
   },

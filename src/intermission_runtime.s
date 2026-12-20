@@ -34,6 +34,7 @@ PAR5                    equ $FFA5
 SPARSE_PLAYER_PAGE      equ $39
 SPARSE_PLAYER_INDEX     equ $A000
 AUDIO_RUNTIME_PAGE      equ $3D
+        include "audio_layout.inc"
 AUDIO_ENQUEUE_EXEC      equ $A006
 PRESENTATION_MODULE_DRAW equ $0821
 
@@ -277,7 +278,7 @@ im_after_restore
         bmi     im_audio_ready
         lda     #1
         sta     im_audio_started
-        lda     #AUDIO_RUNTIME_PAGE
+        lda     AUDIO_ACTIVE_PAGE
         sta     PAR5
         lda     #10
         ldb     im_kind

@@ -13,6 +13,7 @@
         include "adaptive_interface.inc"
         include "adaptive_reference.inc"
         include "ladybug_audio_symbols.inc"
+        include "audio_layout.inc"
 HISTORY_A equ $BC04
 HISTORY_B equ $BC94
 STATE equ $BD24
@@ -137,7 +138,7 @@ ar_bad
         rts
 adaptive_audio_binding
         pshs a
-        lda #$3D
+        lda AUDIO_ACTIVE_PAGE
         sta $FFA5
         puls a
         jsr AUDIO_ADAPTIVE_EXEC

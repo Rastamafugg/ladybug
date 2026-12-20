@@ -13,7 +13,11 @@ ADAPTIVE_RENDERING equ 0
 ; DOC-002 source-contract mirror contract audio_mix profile=audio: Audio mix.
 ; DOC-002 source-contract mirror contract audio_mix_clear profile=audio: Audio mix clear.
 ; DOC-002 source-contract mirror contract audio_mix_slot profile=audio: Audio mix slot.
-; DOC-002 source-contract mirror contract audio_mix_write profile=audio: Audio mix write.
+; DOC-002 source-contract mirror contract audio_mix_write profile=audio: Publish the mixed output through the selected driver and refresh the semantic music-busy byte.
+; DOC-002 source-contract mirror contract audio_hw_init profile=audio: Initialize the selected driver and establish muted output while its audio page is mapped.
+; DOC-002 source-contract mirror contract audio_hw_mute profile=audio: Silence the selected output without changing cue queues or slot lifetimes.
+; DOC-002 source-contract mirror contract audio_hw_publish profile=audio: Send the current mix to the selected sound device or publish an unbanked sample snapshot.
+; DOC-002 source-contract mirror contract audio_publish_status profile=audio: Refresh the unbanked music-busy byte from current slot and queue state after output publication.
 ; DOC-002 source-contract mirror contract audio_music_busy profile=audio: Audio music busy.
 ; DOC-002 source-contract mirror contract audio_music_dispatch profile=audio: Audio music dispatch.
 ; DOC-002 source-contract mirror contract audio_poll_enqueue profile=audio: Audio poll enqueue.
@@ -29,16 +33,19 @@ ADAPTIVE_RENDERING equ 0
 ; DOC-002 source-contract mirror profile audio Inputs: Cue IDs, slot state and foreground phase; detailed register arguments remain at the source call site
 ; DOC-002 source-contract mirror profile audio Outputs: Updated audio queue, voice selection, status or PSG output as named by the routine
 ; DOC-002 source-contract mirror profile audio Clobbers: A, B, D, X, Y, U and condition codes unless source saves a narrower set
-; DOC-002 source-contract mirror profile audio Reads: Audio direct-page bytes, page-$3D cue streams and slots, and polled gameplay/name state
+; DOC-002 source-contract mirror profile audio Reads: Audio direct-page bytes, active-page cue streams and slots, and polled gameplay/name state
 ; DOC-002 source-contract mirror profile audio Writes: Audio-owned queue, scratch, slots, mix shadows and sound/interface registers as required by the operation
-; DOC-002 source-contract mirror profile audio Side effects: May select GMC sound output and write PSG registers; foreground callers own the bank-restoring gateway
+; DOC-002 source-contract mirror profile audio Side effects: May select sound output and program the chosen driver; foreground callers own the bank-restoring gateway
 ; DOC-002 source-contract mirror profile audio Invariants: Audio-owned scratch is not game scratch; non-audio caller returns through the guarded bank-restoring gateway
-; FEAT-006 GMC SN76489 foreground runtime.
+; Foreground audio sequencer with a build-selected driver.
 ; The assembled image is copied to physical page $3D.  The first bounded
 ; engine section is copied to low RAM $0300 after presentation handoff.
 ; Command data remains at its absolute page-$3D address.
         pragma  nodollarlocal,6809
         setdp   $00
+
+        include "audio_layout.inc"
+        include "audio_backend.inc"
 
 PAR5        equ $FFA5
 GIME_INIT0  equ $FF90
@@ -46,8 +53,16 @@ SND_DATA    equ $FF41
 PIA1_CRA    equ $FF01
 PIA1_CRB    equ $FF03
 PIA2_CRB    equ $FF23
-AUDIO_PAGE  equ $3D
 AUDIO_RAM   equ $0300
+        ifeq AUDIO_DRIVER
+AUDIO_SAMPLED equ 0
+        else
+        iflt AUDIO_DRIVER-4
+AUDIO_SAMPLED equ 1
+        else
+AUDIO_SAMPLED equ 0
+        endc
+        endc
 
 AUDIO_Q_HEAD       equ $00EC
 AUDIO_Q_TAIL       equ $00ED
@@ -63,15 +78,12 @@ AUDIO_WORK_VOICE   equ $00FC
 AUDIO_MIX_COUNT    equ $00FD
 AUDIO_BEST_SLOT    equ $00FE
 AUDIO_BEST_PRI     equ $00FF
-; @audit {"id":"audio-mode-pending","kind":"scratch","symbol":"AUDIO_LAST_MODE","width":2,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed only after boot_streams_retired; boot descriptors share these addresses in the boot phase.","initialization":"audio_init_impl","clobbers":"Audio owns this storage after initialization; no boot descriptor consumers remain."}
-; @audit {"id":"audio-bank-guard","kind":"scratch","symbol":"AUDIO_GUARD_RAM","width":20,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed after boot_streams_retired; shares addresses with boot descriptors only in separate phases.","initialization":"audio_guard_copy","clobbers":"Retained bank-restoring guard; no descriptor consumer after initialization."}
-AUDIO_GUARD_RAM equ $02C0
+; @audit {"id":"audio-mode-pending","kind":"scratch","symbol":"AUDIO_LAST_MODE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed only after boot_streams_retired; boot descriptors share these addresses in the boot phase.","initialization":"audio_init_impl","clobbers":"Audio owns this storage after initialization; no boot descriptor consumers remain."}
+; @audit {"id":"audio-bank-guard","kind":"scratch","symbol":"AUDIO_GUARD_RAM","width":21,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed after boot_streams_retired; shares addresses with boot descriptors only in separate phases.","initialization":"audio_guard_copy","clobbers":"Retained bank-restoring guard; no descriptor consumer after initialization."}
 ; @audit {"id":"audio-music-published-busy","kind":"scratch","symbol":"AUDIO_MUSIC_PUBLISHED_BUSY","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Retained post-PSG status after boot retirement; entry state consumes the latest published snapshot.","initialization":"audio_init_impl after queue and slot reset, before AUDIO_INSTALLED","clobbers":"Audio rewrites after each PSG publication; readers consume only the last completed publication."}
 AUDIO_MUSIC_PUBLISHED_BUSY equ $02D4
 AUDIO_LAST_MODE equ $02DC
-; @audit {"id":"audio-service-gateway","kind":"scratch","symbol":"AUDIO_SERVICE_GATEWAY","width":18,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed only after boot_streams_retired; boot descriptors share these addresses in the boot phase.","initialization":"audio_init_impl","clobbers":"Audio owns this storage after initialization; no boot descriptor consumers remain."}
-AUDIO_SERVICE_GATEWAY equ $02DE
-AUDIO_SERVICE_RETURN equ $02EC
+; @audit {"id":"audio-service-gateway","kind":"scratch","symbol":"AUDIO_SERVICE_GATEWAY","width":19,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio runtime","lifetime":"Installed only after boot_streams_retired; boot descriptors share these addresses in the boot phase.","initialization":"audio_init_impl","clobbers":"Audio owns this storage after initialization; no boot descriptor consumers remain."}
 PRES_MODE equ $00A5
 MODE_LEVEL equ 6
 MODE_DEMO equ 4
@@ -92,14 +104,11 @@ audio_enqueue_entry
 audio_service_impl
         tst     AUDIO_INSTALLED
         beq     audio_service_done
-        lda     #AUDIO_PAGE
+        lda     AUDIO_ACTIVE_PAGE
         sta     PAR5
         jsr     audio_tick
         bra     audio_service_done
 audio_tick
-        lda     #$6C
-        sta     GIME_INIT0
-        jsr     audio_select_gmc
         ; AUDIO_LAST_MODE retains the previous life-entry state, not screen mode.
         lda     <$A0
         ldb     AUDIO_LAST_MODE
@@ -127,10 +136,7 @@ audio_poll_done
         lbsr    audio_process_queue
         jsr     audio_music_dispatch
         lbsr    audio_advance_all
-        jsr     audio_mix
         jsr     audio_mix_write
-        lda     #$68
-        sta     GIME_INIT0
         rts
 audio_service_done
         lda     #$34
@@ -143,26 +149,22 @@ audio_init_impl
         clr     audio_stop_pending
         lda     #$FF
         sta     AUDIO_LAST_MODE
-        lda     #AUDIO_PAGE
-        sta     PAR5
         ldx     #audio_service_gateway_bytes
         ldy     #AUDIO_SERVICE_GATEWAY
-        ldb     #18
+        ldb     #audio_service_gateway_end-audio_service_gateway_bytes
 audio_gateway_copy
         lda     ,x+
         sta     ,y+
         decb
         bne     audio_gateway_copy
         ldx     #audio_guard_bytes
-        ldy     #$02C0
+        ldy     #AUDIO_GUARD_RAM
         ldb     #audio_guard_end-audio_guard_bytes
 audio_guard_copy
         lda     ,x+
         sta     ,y+
         decb
         bne     audio_guard_copy
-        lda     #$6C
-        sta     GIME_INIT0
         clr     AUDIO_Q_HEAD
         clr     AUDIO_Q_TAIL
         clr     AUDIO_Q_COUNT
@@ -193,10 +195,8 @@ audio_init_slot_loop
         lda     AUDIO_WORK_SLOT
         cmpa    #4
         blo     audio_init_slot_loop
-        jsr     audio_mix_clear
-        jsr     audio_mix_write
-        lda     #$68
-        sta     GIME_INIT0
+        jsr     audio_hw_init
+        jsr     audio_publish_status
         lda     #$34
         sta     PAR5
         lda     #1
@@ -474,13 +474,21 @@ audio_service_gateway_bytes
         anda    #$FB
         beq     audio_service_return_done
 audio_service_gameplay_bytes
-        lda     #AUDIO_PAGE
+        lda     AUDIO_ACTIVE_PAGE
         sta     PAR5
         jmp     $A000
 audio_service_return_bytes
         sta     PAR5
 audio_service_return_done
         rts
+audio_service_gateway_end
+
+        ifne AUDIO_SERVICE_GAMEPLAY-AUDIO_SERVICE_GATEWAY-(audio_service_gameplay_bytes-audio_service_gateway_bytes)
+        error "Audio gameplay gateway address disagrees with its template"
+        endc
+        ifne AUDIO_SERVICE_RETURN-AUDIO_SERVICE_GATEWAY-(audio_service_return_bytes-audio_service_gateway_bytes)
+        error "Audio return gateway address disagrees with its template"
+        endc
 
 ; Page-$3D installer. The presentation handoff maps this page and jumps here;
 ; the routine copies only the bounded engine, restores PAR5, and initializes it.
@@ -650,6 +658,18 @@ audio_poll_death_saved
         sta     audio_poll_death
         rts
 
+; Publish an output snapshot and then update the semantic drain status.
+audio_mix_write
+        ifne AUDIO_DRIVER-4
+        jsr     audio_mix
+        jsr     audio_hw_publish
+        endc
+audio_publish_status
+        jsr     audio_music_busy
+        sta     AUDIO_MUSIC_PUBLISHED_BUSY
+        rts
+
+        ifeq AUDIO_DRIVER
 ; The GMC and right joystick share the analog selector controls. Gameplay
 ; sampling leaves the analog master disabled; select the GMC before semantic
 ; polling so the break-before-make window remains bounded to input acquisition.
@@ -665,7 +685,13 @@ audio_select_gmc
 ; SN76489 latch nibble and bits-4..9 continuation byte used by the proven
 ; keyboard cue tester. Keep the physical-channel loop in direct-page state;
 ; LDD owns B and must never also own the loop counter.
-audio_mix_write
+audio_hw_init
+audio_hw_mute
+        jsr     audio_mix_clear
+audio_hw_publish
+        lda     #$6C
+        sta     GIME_INIT0
+        jsr     audio_select_gmc
         ldx     #audio_mix_periods
         ldy     #audio_mix_atten
         ldu     #audio_mix_shadow
@@ -741,8 +767,8 @@ audio_write_noise_control_done
         bsr     audio_write
 audio_write_noise_atten_done
 audio_mix_write_done
-        jsr     audio_music_busy
-        sta     AUDIO_MUSIC_PUBLISHED_BUSY
+        lda     #$68
+        sta     GIME_INIT0
         rts
 
 ; XRoar's GMC SN76489 accepts a write only after 32 reference-clock cycles.
@@ -754,6 +780,20 @@ audio_write
         nop
         nop
         rts
+        else
+        ifne AUDIO_SAMPLED
+        include "audio_hw_sampled.inc"
+        else
+        ifeq AUDIO_DRIVER-4
+audio_hw_init
+audio_hw_mute
+audio_hw_publish
+        rts
+        else
+        include "audio_hw_ay.inc"
+        endc
+        endc
+        endc
 audio_poll_enqueue
         clrb
         jsr     audio_enqueue_impl
@@ -924,7 +964,11 @@ audio_mix_tone_next
         cmpa    #15
         bhs     audio_mix_tone_skip
         lda     AUDIO_MIX_COUNT
+        ifne AUDIO_SAMPLED
+        cmpa    #1
+        else
         cmpa    #3
+        endc
         bhs     audio_mix_tone_skip
         sta     audio_scratch
         lsla
@@ -964,12 +1008,11 @@ audio_mix_slot_done
 
 
 ; BUG-037 fitted prototype. Boot descriptors at $1800-$187E have retired;
-; $02A0-$02BF is the shared HUD snapshot and $02C0-$02D3 is the audio guard.
-; This 20-byte gate preserves PAR5 for presentation and page-$24 name helpers.
+; This unbanked gate preserves PAR5 for presentation and page-$24 name helpers.
 audio_guard_bytes
         ldb     PAR5
         pshs    b
-        lda     #AUDIO_PAGE
+        lda     AUDIO_ACTIVE_PAGE
         sta     PAR5
         jsr     audio_transition_guard
         puls    b
@@ -977,6 +1020,9 @@ audio_guard_bytes
         tsta
         rts
 audio_guard_end
+        ifne AUDIO_GUARD_RAM+audio_guard_end-audio_guard_bytes-AUDIO_MUSIC_PUBLISHED_BUSY
+        error "Audio completion guard does not fit its unbanked slot"
+        endc
 
 audio_transition_guard
         lda     PRES_MODE
@@ -1279,7 +1325,7 @@ audio_name_length fcb 0
 audio_name_end fcb 0
 audio_name_timer fcb 0
 
-        include "gmc_sound_data.inc"
+        include "audio_cues.inc"
 
 audio_slot_base_table
         fdb     audio_slot0,audio_slot1,audio_slot2,audio_slot3

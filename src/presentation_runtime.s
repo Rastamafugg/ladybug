@@ -67,6 +67,7 @@ ADAPTIVE_RENDERING equ 0
         include "ladybug_presentation.inc"
         include "ladybug_presentation_symbols.inc"
         include "ladybug_audio_symbols.inc"
+        include "audio_layout.inc"
         include "gmc_loading.inc"
 
 PAR1    equ $FFA1
@@ -172,7 +173,7 @@ presentation_flow_tick
         endc
 pft_helper_ready
         ifne COMPLETE_PROFILE
-        jsr     $02DE
+        jsr     AUDIO_SERVICE_GATEWAY
         endc
         ifeq    HIGHSCORE_TEST_PROFILE
         lbsr    scan_keys
@@ -294,7 +295,7 @@ normal_tick
         tst     <PRES_INTERMISSION
         bne     normal_intermission
         endc
-        jsr     $02C0
+        jsr     AUDIO_GUARD_RAM
         bne     normal_hold
         lda     <DEATH
         cmpa    #4
