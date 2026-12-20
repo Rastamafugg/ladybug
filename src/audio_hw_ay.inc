@@ -6,11 +6,11 @@ AUDIO_AY_DATA    equ $FF5D
 SSC_RESET        equ $FF7D
 SSC_COMMAND      equ $FF7E
 
-audio_hw_init
+audio_driver_init
         ifeq AUDIO_DRIVER-6
         jsr     audio_ssc_reset
         endc
-audio_hw_mute
+audio_driver_mute
         jsr     audio_mix_clear
 audio_hw_publish
         lda     #$6C

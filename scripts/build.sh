@@ -118,6 +118,11 @@ INSTRUCTION_RUNTIME_START=0x0300
 INSTRUCTION_RUNTIME_LIMIT=0x06AA
 AUDIO_ENGINE_LIMIT=920
 AUDIO_RUNTIME_LIMIT=0x2000
+LADYBUG_TARGET="${LADYBUG_TARGET:-gmc}"
+case "$LADYBUG_TARGET" in
+    gmc|disk) ;;
+    *) echo "build: invalid LADYBUG_TARGET: $LADYBUG_TARGET" >&2; exit 2 ;;
+esac
 LADYBUG_AUDIO="${LADYBUG_AUDIO:-gmc}"
 case "$LADYBUG_AUDIO" in
     gmc) AUDIO_DRIVER=0 ;;
@@ -158,6 +163,10 @@ fi
 # Adaptive rendering defaults on for complete; specialized profiles retain
 # their supported nonadaptive path. An explicit 0/1 overrides either default.
 ADAPTIVE_RENDERING="${LADYBUG_ADAPTIVE:-$COMPLETE_PROFILE}"
+if [[ "$LADYBUG_TARGET" == disk && ( "$COMPLETE_PROFILE" != 1 || "$ADAPTIVE_RENDERING" != 1 || "$LADYBUG_AUDIO" != gmc ) ]]; then
+    echo "build: disk requires the complete adaptive profile with the shared GMC source image" >&2
+    exit 2
+fi
 LADYBUG_CPU="${LADYBUG_CPU:-6809}"
 LADYBUG_INPUT="${LADYBUG_INPUT:-keyboard}"
 case "$LADYBUG_INPUT" in
@@ -1526,6 +1535,9 @@ PY
     if [[ "$COMPLETE_PROFILE" == 1 && "$FEAT011_FIXTURE_CODE" == 0 && "$ADAPTIVE_RENDERING" == 1 && "$LADYBUG_INPUT" == keyboard && "$LADYBUG_AUDIO" == gmc ]]; then
         python3 "$ROOT/scripts/build_source_reference.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --output "$BUILD_DIR/source-reference"
         python3 "$ROOT/scripts/verify_source_documentation.py" --config "$source_reference_config" --source-root "$ROOT" --artifact-root "$BUILD_DIR" --generated-root "$BUILD_DIR/source-reference" --wiki-root "$ROOT/wiki" --all
+    fi
+    if [[ "$LADYBUG_TARGET" == disk ]]; then
+        python3 "$ROOT/scripts/build_disk.py" --build-dir "$BUILD_DIR"
     fi
 }
 

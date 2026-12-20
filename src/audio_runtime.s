@@ -16,6 +16,9 @@ ADAPTIVE_RENDERING equ 0
 ; DOC-002 source-contract mirror contract audio_mix_write profile=audio: Publish the mixed output through the selected driver and refresh the semantic music-busy byte.
 ; DOC-002 source-contract mirror contract audio_hw_init profile=audio: Initialize the selected driver and establish muted output while its audio page is mapped.
 ; DOC-002 source-contract mirror contract audio_hw_mute profile=audio: Silence the selected output without changing cue queues or slot lifetimes.
+; DOC-002 source-contract mirror contract audio_driver_init profile=audio: Implement the selected backend's hardware initializer behind the shared vector.
+; DOC-002 source-contract mirror contract audio_driver_mute profile=audio: Implement the selected backend's hardware mute behind the shared vector.
+; DOC-002 source-contract mirror contract audio_install_page profile=audio: Select AUDIO_ACTIVE_PAGE, copy its engine to low RAM, and tail-enter initialization.
 ; DOC-002 source-contract mirror contract audio_hw_publish profile=audio: Send the current mix to the selected sound device or publish an unbanked sample snapshot.
 ; DOC-002 source-contract mirror contract audio_publish_status profile=audio: Refresh the unbanked music-busy byte from current slot and queue state after output publication.
 ; DOC-002 source-contract mirror contract audio_music_busy profile=audio: Audio music busy.
@@ -490,9 +493,11 @@ audio_service_gateway_end
         error "Audio return gateway address disagrees with its template"
         endc
 
-; Page-$3D installer. The presentation handoff maps this page and jumps here;
-; the routine copies only the bounded engine, restores PAR5, and initializes it.
+; The presentation handoff enters through page $3D. The ABI has the same
+; installer address and continuation in every backend, including page $3D.
 audio_install_page
+        lda     AUDIO_ACTIVE_PAGE
+        sta     PAR5
         ldx     #$A000
         ldy     #$0300
 audio_install_loop
@@ -504,6 +509,12 @@ audio_install_loop
         ; consumes the presentation caller's existing return address after
         ; restoring the normal game-state mapping.
         jmp     $0303
+
+; Common ABI follows the backend-independent low-RAM installer.
+audio_hw_init
+        jmp     audio_driver_init
+audio_hw_mute
+        jmp     audio_driver_mute
 
 ; Semantic event polling runs from mapped page $3D, outside the copied
 ; foreground engine. It snapshots authoritative gameplay state and enqueues
@@ -663,137 +674,15 @@ audio_mix_write
         ifne AUDIO_DRIVER-4
         jsr     audio_mix
         jsr     audio_hw_publish
+        else
+        bra     audio_publish_status
+        zmb     4               ; retain the common adaptive ABI offsets
         endc
 audio_publish_status
         jsr     audio_music_busy
         sta     AUDIO_MUSIC_PUBLISHED_BUSY
         rts
 
-        ifeq AUDIO_DRIVER
-; The GMC and right joystick share the analog selector controls. Gameplay
-; sampling leaves the analog master disabled; select the GMC before semantic
-; polling so the break-before-make window remains bounded to input acquisition.
-audio_select_gmc
-        lda     #$34
-        sta     PIA1_CRA
-        lda     #$3C
-        sta     PIA1_CRB
-        sta     PIA2_CRB
-        rts
-
-; The stream stores each 10-bit period little-endian. Repack it into the
-; SN76489 latch nibble and bits-4..9 continuation byte used by the proven
-; keyboard cue tester. Keep the physical-channel loop in direct-page state;
-; LDD owns B and must never also own the loop counter.
-audio_hw_init
-audio_hw_mute
-        jsr     audio_mix_clear
-audio_hw_publish
-        lda     #$6C
-        sta     GIME_INIT0
-        jsr     audio_select_gmc
-        ldx     #audio_mix_periods
-        ldy     #audio_mix_atten
-        ldu     #audio_mix_shadow
-        clr     AUDIO_WORK_VOICE
-audio_write_tone
-        ldd     ,x++
-        sta     audio_scratch+1
-        lda     AUDIO_WORK_VOICE
-        lsla
-        lsla
-        lsla
-        lsla
-        lsla
-        adda    #$80
-        sta     audio_scratch
-        lda     audio_scratch+1
-        anda    #$0F
-        ora     audio_scratch
-        ; Always select this tone register before a possible data-only write.
-        sta     ,u
-        bsr     audio_write
-audio_write_tone_latch_done
-        lslb
-        lslb
-        lslb
-        lslb
-        stb     audio_scratch
-        lda     audio_scratch+1
-        lsra
-        lsra
-        lsra
-        lsra
-        ora     audio_scratch
-        anda    #$3F
-        cmpa    1,u
-        beq     audio_write_tone_data_done
-        sta     1,u
-        bsr     audio_write
-audio_write_tone_data_done
-        lda     ,y+
-        sta     audio_scratch+1
-        lda     AUDIO_WORK_VOICE
-        lsla
-        lsla
-        lsla
-        lsla
-        lsla
-        adda    #$90
-        ora     audio_scratch+1
-        cmpa    2,u
-        beq     audio_write_tone_atten_done
-        sta     2,u
-        bsr     audio_write
-audio_write_tone_atten_done
-        leau    3,u
-        inc     AUDIO_WORK_VOICE
-        lda     AUDIO_WORK_VOICE
-        cmpa    #3
-        blo     audio_write_tone
-        ldx     #audio_mix_noise
-        lda     ,x
-        ora     #$E0
-        cmpa    ,u
-        beq     audio_write_noise_control_done
-        sta     ,u
-        bsr     audio_write
-audio_write_noise_control_done
-        lda     1,x
-        ora     #$F0
-        cmpa    1,u
-        beq     audio_write_noise_atten_done
-        sta     1,u
-        bsr     audio_write
-audio_write_noise_atten_done
-audio_mix_write_done
-        lda     #$68
-        sta     GIME_INIT0
-        rts
-
-; XRoar's GMC SN76489 accepts a write only after 32 reference-clock cycles.
-; Four NOPs plus BSR/RTS overhead preserve the tester-proven minimum spacing.
-audio_write
-        sta     SND_DATA
-        nop
-        nop
-        nop
-        nop
-        rts
-        else
-        ifne AUDIO_SAMPLED
-        include "audio_hw_sampled.inc"
-        else
-        ifeq AUDIO_DRIVER-4
-audio_hw_init
-audio_hw_mute
-audio_hw_publish
-        rts
-        else
-        include "audio_hw_ay.inc"
-        endc
-        endc
-        endc
 audio_poll_enqueue
         clrb
         jsr     audio_enqueue_impl
@@ -1325,8 +1214,6 @@ audio_name_length fcb 0
 audio_name_end fcb 0
 audio_name_timer fcb 0
 
-        include "audio_cues.inc"
-
 audio_slot_base_table
         fdb     audio_slot0,audio_slot1,audio_slot2,audio_slot3
 
@@ -1358,5 +1245,132 @@ audio_mix_shadow equ audio_slot0+17
         ifne ADAPTIVE_RENDERING
         include "adaptive_audio_service.s"
         endc
+
+        ifeq AUDIO_DRIVER
+; The GMC and right joystick share the analog selector controls. Gameplay
+; sampling leaves the analog master disabled; select the GMC before semantic
+; polling so the break-before-make window remains bounded to input acquisition.
+audio_select_gmc
+        lda     #$34
+        sta     PIA1_CRA
+        lda     #$3C
+        sta     PIA1_CRB
+        sta     PIA2_CRB
+        rts
+
+; The stream stores each 10-bit period little-endian. Repack it into the
+; SN76489 latch nibble and bits-4..9 continuation byte used by the proven
+; keyboard cue tester. Keep the physical-channel loop in direct-page state;
+; LDD owns B and must never also own the loop counter.
+audio_driver_init
+audio_driver_mute
+        jsr     audio_mix_clear
+audio_hw_publish
+        lda     #$6C
+        sta     GIME_INIT0
+        jsr     audio_select_gmc
+        ldx     #audio_mix_periods
+        ldy     #audio_mix_atten
+        ldu     #audio_mix_shadow
+        clr     AUDIO_WORK_VOICE
+audio_write_tone
+        ldd     ,x++
+        sta     audio_scratch+1
+        lda     AUDIO_WORK_VOICE
+        lsla
+        lsla
+        lsla
+        lsla
+        lsla
+        adda    #$80
+        sta     audio_scratch
+        lda     audio_scratch+1
+        anda    #$0F
+        ora     audio_scratch
+        ; Always select this tone register before a possible data-only write.
+        sta     ,u
+        bsr     audio_write
+audio_write_tone_latch_done
+        lslb
+        lslb
+        lslb
+        lslb
+        stb     audio_scratch
+        lda     audio_scratch+1
+        lsra
+        lsra
+        lsra
+        lsra
+        ora     audio_scratch
+        anda    #$3F
+        cmpa    1,u
+        beq     audio_write_tone_data_done
+        sta     1,u
+        bsr     audio_write
+audio_write_tone_data_done
+        lda     ,y+
+        sta     audio_scratch+1
+        lda     AUDIO_WORK_VOICE
+        lsla
+        lsla
+        lsla
+        lsla
+        lsla
+        adda    #$90
+        ora     audio_scratch+1
+        cmpa    2,u
+        beq     audio_write_tone_atten_done
+        sta     2,u
+        bsr     audio_write
+audio_write_tone_atten_done
+        leau    3,u
+        inc     AUDIO_WORK_VOICE
+        lda     AUDIO_WORK_VOICE
+        cmpa    #3
+        blo     audio_write_tone
+        ldx     #audio_mix_noise
+        lda     ,x
+        ora     #$E0
+        cmpa    ,u
+        beq     audio_write_noise_control_done
+        sta     ,u
+        bsr     audio_write
+audio_write_noise_control_done
+        lda     1,x
+        ora     #$F0
+        cmpa    1,u
+        beq     audio_write_noise_atten_done
+        sta     1,u
+        bsr     audio_write
+audio_write_noise_atten_done
+audio_mix_write_done
+        lda     #$68
+        sta     GIME_INIT0
+        rts
+
+; XRoar's GMC SN76489 accepts a write only after 32 reference-clock cycles.
+; Four NOPs plus BSR/RTS overhead preserve the tester-proven minimum spacing.
+audio_write
+        sta     SND_DATA
+        nop
+        nop
+        nop
+        nop
+        rts
+        else
+        ifne AUDIO_SAMPLED
+        include "audio_hw_sampled.inc"
+        else
+        ifeq AUDIO_DRIVER-4
+audio_driver_init
+audio_driver_mute
+audio_hw_publish
+        rts
+        else
+        include "audio_hw_ay.inc"
+        endc
+        endc
+        endc
+        include "audio_cues.inc"
 
         end

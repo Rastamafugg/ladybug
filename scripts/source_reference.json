@@ -3255,6 +3255,7 @@
         {"name": "GMC_ATTRACT_RESTART", "kind": "generated", "reason": "Imported start_screen_no_instruction_install address from the final presentation map."},
         {"name": "GMC_ATTRACT_PUBLISH", "kind": "generated", "reason": "Imported load_done_publish address from the final presentation map."},
         {"name": "GMC_LOADING_SPANS", "kind": "generated", "reason": "Raw loading span address from the Bank 0 ROM asset manifest via ladybug-loading-symbols.inc."},
+        {"name": "AUDIO_RUNTIME_PAGE", "kind": "generated", "reason": "Cartridge audio and shared service page number emitted by build.sh in ladybug_audio_symbols.inc."},
         {
           "name": "loader_end",
           "kind": "boundary",
@@ -3375,6 +3376,27 @@
           "purpose": "Send the current mix to the selected sound device or publish an unbanked sample snapshot.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-publish"
+        },
+        {
+          "name": "audio_driver_init",
+          "profile": "audio",
+          "purpose": "Implement the selected backend's hardware initializer behind the shared vector.",
+          "reasons": [],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-driver-init"
+        },
+        {
+          "name": "audio_driver_mute",
+          "profile": "audio",
+          "purpose": "Implement the selected backend's hardware mute behind the shared vector.",
+          "reasons": [],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-driver-mute"
+        },
+        {
+          "name": "audio_install_page",
+          "profile": "audio",
+          "purpose": "Select AUDIO_ACTIVE_PAGE, copy its engine to low RAM, and tail-enter initialization.",
+          "reasons": ["exported"],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-install-page"
         },
         {
           "name": "audio_publish_status",
@@ -3547,11 +3569,6 @@
         },
         {
           "name": "audio_init_entry",
-          "routine": null,
-          "purpose": "Fall-through or indirect entry in current assembled source; inspect adjacent instructions."
-        },
-        {
-          "name": "audio_install_page",
           "routine": null,
           "purpose": "Fall-through or indirect entry in current assembled source; inspect adjacent instructions."
         },
@@ -6584,6 +6601,7 @@
       "audio-shadow",
       "audio-mix-order",
       "audio-active-page",
+      "disk-sound-inventory",
       "enemy-copy-row",
       "restore-row-count",
       "capture-direction-count",

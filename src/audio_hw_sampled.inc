@@ -11,7 +11,7 @@ GIME_TIMER       equ $FF94
 AUDIO_TIMER_RELOAD equ 893
 AUDIO_PIA_B      equ $FF22
 
-audio_hw_init
+audio_driver_init
         jsr     audio_hw_mute
         ifeq AUDIO_DRIVER-1
         lda     PIA2_CRB
@@ -55,7 +55,7 @@ audio_firq_copy
         andcc   #$BF
         rts
 
-audio_hw_mute
+audio_driver_mute
         orcc    #$40
         clr     GIME_FIRQEN
         lda     GIME_FIRQEN

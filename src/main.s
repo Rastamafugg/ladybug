@@ -291,7 +291,8 @@ PRES_TMP_H equ $00C2
 PRES_HIGHSCORE_BASE equ $AF84
 ; FEAT-013 shared snapshot; boot streams have retired before initialization.
 ; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all player-one bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; player two is reserved and zero while one-player mode is active.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper"]}
-; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized once at resident startup, before any audio gateway can run.","initialization":"startup_gmc_entry or direct resident entry","clobbers":"Cartridge builds retain the installed page for the lifetime of the game."}
+; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized before resident audio can run.","initialization":"Cartridge bootstrap, disk sound detection, or direct resident entry","clobbers":"Retains the boot-selected audio page."}
+; @audit {"id":"disk-sound-inventory","kind":"scratch","symbol":"DISK_BUILD_FLAG","width":16,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Disk boot sound inventory","lifetime":"Retained after boot; the inventory fields are defined when the flag is $5A.","initialization":"Disk loader publishes the inventory after final DSKCON read; cartridge bootstrap clears the flag.","clobbers":"The foreground leaves this block intact."}
 HUD_SHARED_BASE equ $02A0
 HUD_P1_SCORE equ HUD_SHARED_BASE
 HUD_P1_STAGE equ HUD_SHARED_BASE+3
@@ -619,12 +620,20 @@ entry   orcc    #$50            ; mask IRQ + FIRQ
         lda     PIA2_DA
         lda     PIA2_DB
 
-        ; --- Init0 — legacy mode, ACVC IRQ on, force $FExx, MMU still off ---
+        ; Disk firmware hands off through $C002 with the executive PARs and
+        ; loading IRQ already installed. Keep that MMU state active.
+        lda     BOOT_FLAG
+        cmpa    #$A5
+        ifne COMPLETE_PROFILE
+        beq     startup_gmc_entry
+        endc
         lda     #%10101000
         sta     GIME_INIT0
+        ifeq COMPLETE_PROFILE
         lda     BOOT_FLAG
         cmpa    #$A5
         beq     entry_ram_loaded
+        endc
         sta     SAM_ROMRAM       ; plain-cart fallback selects TY=0
 entry_ram_loaded
 
@@ -713,10 +722,12 @@ startup_clear_complete
         clr     BOOT_FLAG       ; plain-cart entry owns the legacy video path
         clr     <$D4            ; PRES_HOLD_STATE
         clr     <BOOT_LOADING_OWNER
-startup_gmc_entry
         endc
         lda     #AUDIO_RUNTIME_PAGE
         sta     AUDIO_ACTIVE_PAGE
+        ifne COMPLETE_PROFILE
+startup_gmc_entry
+        endc
 
         ; Configure the joystick and seed the gameplay LFSR without creating
         ; gameplay state. The seed survives until the presentation director

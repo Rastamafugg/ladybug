@@ -103,6 +103,11 @@
       <p>Boot and runtime initialize the 6809 system stack pointer to <code>$1FFE</code> in low RAM. The project reserves <code>$1E00-$1FFF</code> as its stack window after copied-module publication. The boundary is a protected allocation: low-RAM module staging and generated copy destinations must remain below it. Current hard limits and stack ownership are checked by the source-reference configuration and build guards, not by historical free-byte snapshots.</p>
     </section>
 
+    <section id="disk-boot-ownership">
+      <h2>Disk boot ownership</h2>
+      <p>Disk BASIC loads the DECB program at <code>$2600</code>. Its sector reader borrows PAR4 between firmware calls. Physical pages <code>$10-$17</code> stage the four source banks and pages <code>$08-$0E</code> stage compressed audio. Sound detection runs after the final sector read. The disk variant of the cartridge bootstrap uses a retired selector shim at <code>$01E0-$01EF</code> and then leaves the executive PARs installed.</p>
+      <p>The disk sound inventory occupies <code>$01F0-$01FF</code> in unbanked page <code>$38</code>. It contains the disk flag, mask, seven physical audio page numbers, and seven Multi-Pak Interface slot values. The cartridge bootstrap clears the flag. A disk flag of <code>$5A</code> makes the inventory valid. Pages <code>$18-$1E</code> hold GMC, one-bit output, stock DAC, Orchestra-90, silent, AY and SSC audio, in that order. Page <code>$3D</code> still supplies the shared presentation services.</p>
+    </section>
     <section id="compression-recovery-20260927">
       <h2>Compressed source and expanded RAM are separate budgets</h2>
       <p>Compression changes how many bytes a payload occupies in the cartridge source window; it does not reduce the destination pages required after expansion. Boot descriptors identify source bank intervals and physical destinations, and the loader expands those streams before runtime. Cartridge source headroom, expanded RAM capacity, low-RAM helper space, and framebuffer storage are independent constraints. A result for one cannot be used as spare capacity in another. The historical compression investigation and its ticket evidence remain in <a href="../tickets/bug-058-three-enemy-slowdown.html">BUG-058</a>.</p>

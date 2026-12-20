@@ -571,6 +571,18 @@
       <p>In the arcade machine, <code>$3A30–$3A47</code> requests sound bit 5 when a dormant enemy is present. The sound dispatcher at <code>$17E5</code> selects the stream at <code>$14C7</code>, which ends at <code>$156F</code> after 84 one-tick notes. The release branch at <code>$3A15–$3A2E</code> changes the enemy flags without clearing the sound slot.</p>
       <p>The CoCo polling path enqueues Cue 5 at the edge into box 81 during credited, living gameplay with fewer than four active enemies. That leaves eleven box steps until the release wrap. As in the arcade ROM, an increase in <code>ENEMY_RELEASED</code> does not clear the sound slot; Cue 5 continues to its natural 84-tick completion.</p>
     </section>
+    <section id="routine-audio-runtime-audio-install-page">
+      <h3><code>audio_install_page</code></h3>
+      <p>Enter through page $3D. Map <code>AUDIO_ACTIVE_PAGE</code> at the common installer continuation, copy the engine to low RAM, and tail-enter its initializer. The initializer restores the game-state mapping.</p>
+    </section>
+    <section id="routine-audio-runtime-audio-driver-init">
+      <h3><code>audio_driver_init</code></h3>
+      <p>Implement the backend-specific initialization behind the shared <code>audio_hw_init</code> entry.</p>
+    </section>
+    <section id="routine-audio-runtime-audio-driver-mute">
+      <h3><code>audio_driver_mute</code></h3>
+      <p>Implement the backend-specific mute behind the shared <code>audio_hw_mute</code> entry.</p>
+    </section>
     <section id="routine-audio-runtime-audio-hw-init">
       <h2><code>audio_hw_init</code></h2>
       <p>Initialize the build-selected device from the mapped audio page. The output starts muted. Sampled drivers copy their interrupt handler to forced RAM before arming the GIME timer and unmasking the 6809 fast interrupt. The caller owns audio page mapping and the semantic queue.</p>
