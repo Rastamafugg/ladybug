@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-022: Options Menu Sound Backend Selector &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; work management</p>
+      <h1>FEAT-022: Options Menu Sound Backend Selector <span class="wiki-badge">internal</span></h1>
+      <p class="wiki-meta">Add a live <code>SOUND</code> selector (and MPI slot routing where needed) to the Options screen so the disk build can switch across all loaded CoCo 3 sound backends at runtime.</p>
+    </header>
+
+    <section id="metadata">
+      <h2>Ticket Metadata</h2>
+      <table class="wiki-table">
+        <tbody>
+          <tr><th>Ticket ID</th><td><code>FEAT-022</code></td></tr>
+          <tr><th>Status</th><td><strong>Done</strong> (merged into <code>main</code> at <code>03841e55</code>; user confirmed playtest and closeout 2026-12-20)</td></tr>
+          <tr><th>Created / updated</th><td>2026-12-20 / 2026-12-20</td></tr>
+          <tr><th>Priority / order</th><td>P2 / 3 of 3 in multi-sound + disk pipeline (depends on <a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a> and <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>)</td></tr>
+          <tr><th>Type</th><td>Feature &mdash; Options menu UI and runtime audio backend switching</td></tr>
+          <tr><th>Owner</th><td>Parent coordinator (architecture, delegation, QA, integration)</td></tr>
+          <tr><th>Risk class</th><td>Standard / High-risk &mdash; modifies Options TMX/presentation handler and performs live runtime handoff between audio hardware pages, optional FIRQ, and MPI SCS routing.</td></tr>
+          <tr><th>Dependencies</th><td><a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a> and <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="approval-brief">
+      <h2>Approval Brief</h2>
+
+      <h3>Objective and motivation</h3>
+      <p>Expose auto-detected CoCo 3 sound backends in the Options menu on the disk build so players can switch among the sound hardware actually present on their machine (filtered from the boot-time detection bitmask produced by <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>: <code>GMC</code>, <code>STOCK PB1</code>, <code>STOCK DAC</code>, <code>AY/PSG</code>, <code>SSC</code>, <code>ORCH-90</code>, and <code>OFF</code>) without rebuilding or swapping disks. On the 64 KB GMC cartridge build, omit the <code>SOUND</code> row completely so the cartridge Options screen and resident footprint remain unchanged.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li><strong>Source revision:</strong> <code>main</code> at <code>20befd2b</code>.</li>
+        <li><strong>Existing Options pattern:</strong> <code>MENU_DIFFICULTY</code> (<code>$029B</code>) and <code>MENU_BONUS_LIFE</code> (<code>$02D5</code>) in <code>src/main.s</code> and <code>src/shared_text_stage.inc</code>, authored in <code>tiled/coco-options-screen.tmx</code> with right-justified tight <code>()</code> styling from <a href="feat-017-pre10-options-and-gameover-polish.html">FEAT-017</a>.</li>
+        <li><strong>Free low RAM:</strong> <code>$02BF</code> is free adjacent to <code>AUDIO_ACTIVE_PAGE</code> (<code>$02BE</code>) for <code>MENU_SOUND_MODE</code>.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <p><strong>In scope:</strong></p>
+      <ul>
+        <li>Update <code>tiled/coco-options-screen.tmx</code> (disk build) and <code>src/shared_text_stage.inc</code> to add the <code>SOUND</code> option row following FEAT-017 right-justified <code>()</code> formatting and FEAT-016 wrap-around/repeat navigation. On <code>LADYBUG_TARGET=gmc</code>, omit the <code>SOUND</code> row completely (zero change to the 64 KB GMC cartridge Options screen).</li>
+        <li>Filter selectable <code>SOUND</code> values strictly to the boot-detected hardware bitmask populated by <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a> (with <code>STOCK PB1</code>, <code>STOCK DAC</code>, and <code>OFF</code> always present, and external cards included with their auto-detected MPI slot when found). Default the initial selection to the highest-fidelity detected hardware (priority order: <code>GMC</code> &gt; <code>AY/PSG</code> &gt; <code>SSC</code> &gt; <code>ORCH-90</code> &gt; <code>STOCK DAC</code> / <code>STOCK PB1</code>).</li>
+        <li>Store active selection in <code>MENU_SOUND_MODE</code> (<code>$02BF</code>). On change:
+          <ol>
+            <li>Call <code>audio_hw_mute</code> on the current backend (disabling GIME Timer FIRQ if leaving stock/DAC sound).</li>
+            <li>Update <code>AUDIO_ACTIVE_PAGE</code> from the build's backend-page table and route MPI <code>$FF7F</code> SCS to the auto-detected slot for external cards.</li>
+            <li>Call <code>audio_hw_init</code> on the new backend and reset audio queue/slots cleanly.</li>
+          </ol>
+        </li>
+      </ul>
+      <p><strong>Out of scope:</strong> Persisting Options to disk/NVRAM, new sound backends beyond FEAT-020, or non-Options screen changes.</p>
+
+      <h3>Scenarios and edge cases</h3>
+      <ul>
+        <li><strong>Live switch during Options:</strong> cycling from <code>STOCK PB1</code> to <code>GMC</code> or <code>OFF</code> leaves zero stuck tones, zero residual FIRQ firing, and intact PIA1 mux state.</li>
+        <li><strong>Gameplay &amp; intermissions after switch:</strong> starting a game after changing <code>SOUND</code> plays all cues on the newly selected backend and preserves selection across Game Over and new games.</li>
+        <li><strong>GMC cartridge build behavior:</strong> <code>LADYBUG_TARGET=gmc</code> remains within resident, page <code>$3D</code>, and 64 KB ROM caps and never maps an unpopulated backend page.</li>
+      </ul>
+
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li>Both <code>LADYBUG_TARGET=gmc</code> and <code>LADYBUG_TARGET=disk</code> pass build, capacity, DOC-002, presentation-flow, and shared-text (9/9 maps) checks.</li>
+        <li>Automated Options-switching check verifies clean mute, <code>AUDIO_ACTIVE_PAGE</code> update, FIRQ disable/enable transitions, and out-of-range rejection.</li>
+        <li>User confirms live switching in XRoar (and MAME for <code>ay</code>/<code>ssc</code>) with clean audio transitions and no visual regressions on the Options screen.</li>
+      </ol>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test Cards &mdash; Explicit User Sign-Off (DOC-014)</h2>
+      <ol>
+        <li><strong>F22-01 &mdash; Options TMX, shared-text, and dual-target build:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Catch Options map/text alignment regressions, resident/helper overflow, or DOC-002 drift on either build target. Type: build/oracle.</li>
+            <li><strong>Setup:</strong> Complete profile for both <code>LADYBUG_TARGET=gmc</code> and <code>LADYBUG_TARGET=disk</code>.</li>
+            <li><strong>Expected result:</strong> 9/9 pixel-exact shared-text maps, zero capacity violations, DOC-002 audit passing on both targets.</li>
+            <li><strong>Command / cost / stop:</strong> Both target builds plus <code>python3 scripts/verify_shared_text.py --build-dir build</code> and <code>python3 scripts/verify_presentation_flow.py</code>. Shared host deadline: 600 s.</li>
+          </ul>
+        </li>
+        <li><strong>F22-02 &mdash; Live backend-switch state and FIRQ handoff check:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Prove switching backends mutes the old chip, disables stale FIRQs, and maps only valid backend pages. Type: unit/integration.</li>
+            <li><strong>Setup:</strong> Disk build exercising every valid <code>MENU_SOUND_MODE</code> transition including wrap-around and <code>STOCK PB1 &rarr; OFF / GMC</code>.</li>
+            <li><strong>Expected result:</strong> Outgoing backend muted, FIRQ off when leaving <code>stock-pb1</code>, <code>AUDIO_ACTIVE_PAGE</code> matches table. Negative control: an unmapped/invalid mode ID is rejected or clamped.</li>
+            <li><strong>Command / cost / stop:</strong> Bounded verification script (60 s deadline).</li>
+          </ul>
+        </li>
+        <li><strong>F22-03 &mdash; User-owned visual and audible Options playtest:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Confirm Options screen layout, right-justified <code>()</code> formatting, and live audible switching across backends in XRoar RGB / MAME. Type: manual.</li>
+            <li><strong>Procedure:</strong> User navigates Options, cycles <code>SOUND</code> across available options, starts gameplay, and reports visual/audible results. No imposed session deadline or agent monitoring per DOC-014.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="ready-assignment">
+      <h2>Ready Assignment Contract (2026-12-20)</h2>
+      <ul>
+        <li><strong>Base revision:</strong> <code>t3/decb-disk-boot-loader</code> commit <code>711725616b6c95fbf0715434220af5e0ca0051b0</code> (FEAT-020 + FEAT-021 QA-verified).</li>
+        <li><strong>Approved objective and non-goals:</strong> add the <code>SOUND</code> option row to the Options screen on the disk build (<code>DISK_BUILD_FLAG == $5A</code>), filtered strictly to <code>SOUND_DETECTED_MASK</code> with live mute (<code>$A2BA</code>) &rarr; page/MPI SCS (<code>$FF7F</code>) handoff &rarr; init (<code>$A2B7</code>), while omitting the <code>SOUND</code> row completely on the 64 KB GMC cartridge build (<code>DISK_BUILD_FLAG == $00</code>). Do not add disk persistence or modify gameplay logic.</li>
+        <li><strong>Capacity constraint:</strong> resident <code>src/main.s</code> is at <code>8,191/8,192 B</code> (+1 B spare); keep Options UI and backend-switch logic inside the page-<code>$24</code> Options helper (<code>src/shared_text_stage.inc</code>) so resident delta is <code>0 B</code>.</li>
+      </ul>
+    </section>
+
+    <section id="verification">
+      <h2>Verification and QA Review (2026-12-20)</h2>
+      <ul>
+        <li><strong>Branch / commits:</strong> <code>t3/options-sound-selector</code> &mdash; Sol 6.1 implementation <code>1bd86ecf</code> plus parent QA <code>F22-02</code> fixture fix <code>3943713dca7b301bafaf1e18ab5d5741ce7cb9e7</code> (avoiding routing synthetic GMC <code>$FF41</code> writes to MPI slot 3 where <code>rsdos</code> FDC HALT latch lives).</li>
+        <li><strong>Architecture &amp; placement verified:</strong>
+          <ul>
+            <li><code>MENU_SOUND_MODE</code> placed at verified free low-RAM address <code>$02D9</code> (between <code>MENU_REPEAT_DIR</code> <code>$02D6&ndash;$02D8</code> and <code>AUDIO_LAST_MODE</code> <code>$02DC</code>).</li>
+            <li>Options <code>SOUND</code> tail module placed in unused page-<code>$24</code> tail at <code>$BCD0</code> (<code>557/688 B</code>, <code>131 B</code> spare before phase tile patches at <code>$BF80</code>), shrinking <code>highscore-helper.bin</code> to <code>3,150/3,264 B</code> (<code>114 B</code> spare) with <code>0 B</code> resident delta.</li>
+            <li>74-byte position-independent stack trampoline executes mute (<code>$A2BA</code>) &rarr; mode/page/MPI SCS (<code>$FF7F</code>) &rarr; init (<code>$A003</code>, fixed to return via unbanked <code>AUDIO_SERVICE_RETURN</code>) &rarr; restore <code>PAR5=$24</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Delivered artifacts:</strong>
+          <ul>
+            <li><code>build/ladybug.rom</code>: <code>65,536 B</code>, resident <code>8,191/8,192 B</code>, assets <code>7,670/7,680 B</code>, audio engine <code>651/920 B</code>, GMC spare <code>1,668 B</code>, SHA-256 <code>37c3fc239b6d24465599e62233abec0a15e9484a323d9f4b9d0c04b423ca36e5</code>.</li>
+            <li><code>build/ladybug.dsk</code>: <code>161,280 B</code>, <strong>42/68 granules</strong>, SHA-256 <code>534d484a6a64732c0256c5e01aec34997cc73cc9feff0c343eb8114d9a21ab03</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Gate results:</strong>
+          <ul>
+            <li><code>F22-01</code> (complete disk+cart build, <code>F21-01</code> 42/68 granules, <code>F21-02</code> XRoar boot 2.22/30 s, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, <code>verify_shared_text.py</code> 9/9 pixel-exact, DOC-002 <code>20 modules, 377/377 routines, 8,240/8,240 labels</code>): <strong>PASS</strong>.</li>
+            <li><code>F22-02</code> (<code>scripts/verify_options_sound.py</code>): <strong>PASS</strong> in <strong>10.33/60 s</strong> &mdash; 37 assembled cases, 14 label/value pixel comparisons, 13 real FIRQ windows, MPI SCS/CTS preservation, GMC cartridge omission, and invalid/unmasked negative controls.</li>
+            <li><code>F22-03</code> (user-owned visual/audible Options playtest): <strong>Pending</strong>.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section id="decision-log">
+      <h2>Decision Log</h2>
+      <ul>
+        <li>2026-12-20 &mdash; Proposed created following user direction for disk-based multi-sound selection in Options. Awaits explicit ticket approval (including MPI slot and GMC cart toggle choices) to advance to <code>Approved</code>.</li>
+      </ul>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Canonical ticket record for FEAT-022. See <a href="workflow.html">ticket workflow</a> and <a href="doc-014-test-signoff-contract.html">DOC-014</a>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

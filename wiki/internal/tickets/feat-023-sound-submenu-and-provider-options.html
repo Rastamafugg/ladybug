@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-023: Sound Sub-Menu and Provider-Specific Audio Options &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; work management</p>
+      <h1>FEAT-023: Sound Sub-Menu and Provider-Specific Audio Options <span class="wiki-badge">internal</span></h1>
+      <p class="wiki-meta">Replace the inline disk-only SOUND row with a dedicated Sound sub-menu (modeled on Keybindings) whose controls adapt to the selected sound provider: waveform, octave, and channel mix.</p>
+    </header>
+
+    <section id="metadata">
+      <h2>Ticket Metadata</h2>
+      <table class="wiki-table">
+        <tbody>
+          <tr><th>Ticket ID</th><td><code>FEAT-023</code></td></tr>
+          <tr><th>Status</th><td><strong>Done</strong> (merged into <code>main</code> at <code>03841e55</code>; user confirmed playtest and closeout 2026-12-20)</td></tr>
+          <tr><th>Created / updated</th><td>2026-12-20 / 2026-12-20</td></tr>
+          <tr><th>Priority / order</th><td>P2 / follows <a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a>, <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>, and <a href="feat-022-options-sound-selector.html">FEAT-022</a></td></tr>
+          <tr><th>Type</th><td>Feature &mdash; Options sub-menu UI and runtime provider-specific audio controls</td></tr>
+          <tr><th>Owner</th><td>Parent coordinator (architecture, delegation, QA, integration)</td></tr>
+          <tr><th>Risk class</th><td>Standard / High-risk &mdash; adds a disk-only Sound sub-menu view, runtime FIRQ template selection (triangle vs. square), runtime octave scaling, and channel-mix arbitration across constrained-channel sound hardware.</td></tr>
+          <tr><th>Dependencies</th><td><a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a>, <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>, and <a href="feat-022-options-sound-selector.html">FEAT-022</a> (stacked on <code>t3/options-sound-selector</code>).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="approval-brief">
+      <h2>Approval Brief</h2>
+
+      <h3>Objective and motivation</h3>
+      <p>Following playtest of the tuned stock CoCo 3 disk audio (triangle wave default, low flower pickup, down-octave gates), replace the inline disk-only <code>SOUND</code> value on the Options screen with a dedicated <strong>Sound sub-menu</strong> (paralleling the existing <code>KEYBINDINGS</code> sub-menu). Selecting a <code>SOUND SOURCE</code> dynamically adjusts the remaining rows to the controls applicable to that provider, allowing live runtime toggling of <code>WAVEFORM</code> (<code>TRIANGLE</code> / <code>SQUARE</code>), <code>OCTAVE</code> (<code>NORMAL</code> / <code>-1 OCTAVE</code>), and <code>CHANNEL MIX</code> (for sound hardware with fewer channels than the 6-channel dual-SN76489 arcade board) without rebuilding or swapping disks.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li><strong>Base branch:</strong> <code>t3/options-sound-selector</code> (FEAT-020 through FEAT-022 automated QA passing; default sampled tuning committed: triangle wave, normal music/SFX octave, low ~195 Hz flower, down-octave gates).</li>
+        <li><strong>Capacity headroom:</strong> Resident RAM is <code>8,191/8,192 B</code> (<code>0 B</code> budget for new resident code); 64 KB GMC cartridge spare is <code>1,668 B</code>; disk build has <code>26/68</code> granules spare and unused physical 8 KB RAM page <code>$1F</code> (8,192 B).</li>
+        <li><strong>Existing sub-menu precedent:</strong> <code>KEYBINDINGS</code> enters a sub-screen from Options and returns cleanly to Options via <code>BACK</code>.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <p><strong>In scope:</strong></p>
+      <ul>
+        <li><strong>Options screen entry (disk build only):</strong> On <code>DISK_BUILD_FLAG == $5A</code>, pressing Enter/Fire on <code>SOUND</code> opens the Sound sub-menu (and <code>BACK</code> returns to Options). On the 64 KB GMC cartridge build (<code>DISK_BUILD_FLAG == $00</code>), the <code>SOUND</code> entry remains completely omitted with zero resident or visual change.</li>
+        <li><strong>Dynamic provider-specific rows in the Sound sub-menu:</strong>
+          <ol>
+            <li><strong><code>SOUND SOURCE</code></strong> (always row 1): cycles through boot-detected backends from <code>SOUND_DETECTED_MASK</code> (<code>GMC</code>, <code>STOCK DAC</code>, <code>STOCK PB1</code>, <code>ORCH-90</code>, <code>AY PSG</code>, <code>TANDY SSC</code>, <code>OFF</code>) using the existing safe stack-trampoline switch.</li>
+            <li><strong><code>WAVEFORM</code></strong> (shown for <code>STOCK DAC</code> and <code>ORCH-90</code> only): toggles <code>TRIANGLE</code> (default) vs. <code>SQUARE</code> in runtime RAM (<code>MENU_SOUND_WAVE</code>). Changing it re-runs <code>audio_hw_init</code> to copy the selected FIRQ template (triangle or square) into <code>$FE90</code> with zero duplicate audio pages.</li>
+            <li><strong><code>OCTAVE</code></strong> (shown for <code>STOCK DAC</code>, <code>STOCK PB1</code>, and <code>ORCH-90</code>): toggles <code>NORMAL</code> (default) vs. <code>-1 OCT</code> in runtime RAM (<code>MENU_SOUND_OCTAVE</code>). When <code>-1 OCT</code> is enabled, <code>audio_hw_publish</code> halves <code>AUDIO_FIRQ_STEP</code> (<code>lsra / rorb</code>) live with zero duplicate cue data.</li>
+            <li><strong><code>CHANNEL MIX</code></strong> (shown for all channel-constrained providers &mdash; 1-voice <code>STOCK DAC</code>/<code>STOCK PB1</code>/<code>ORCH-90</code> and 3-voice <code>GMC</code>/<code>AY PSG</code>/<code>TANDY SSC</code>; hidden for <code>OFF</code>): toggles <code>BALANCED</code> (default arcade priority) / <code>MUSIC</code> (prefer music bed over lower-priority SFX) / <code>SFX</code> (prefer SFX over music bed) via <code>MENU_SOUND_MIX</code>.</li>
+            <li><strong><code>BACK</code></strong> (always last row): returns cleanly to the Options screen.</li>
+          </ol>
+        </li>
+        <li><strong>Memory and cartridge protection:</strong> Keep resident <code>src/main.s</code> delta at <code>0 B</code> and 64 KB GMC cartridge behavior/layout unchanged. Store <code>MENU_SOUND_WAVE</code>, <code>MENU_SOUND_OCTAVE</code>, and <code>MENU_SOUND_MIX</code> in verified free low-RAM/audio-layout bytes with DOC-002 <code>@audit</code> ownership.</li>
+      </ul>
+      <p><strong>Out of scope:</strong> Persisting sound settings to disk, adding new hardware backends beyond the 7 in FEAT-020, or changing the 64 KB GMC cartridge Options screen.</p>
+
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li>Both <code>LADYBUG_TARGET=gmc</code> and <code>LADYBUG_TARGET=disk</code> pass complete build, capacity guards (resident &le; 8,192 B, disk &le; 68 granules), DOC-002 audit, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, and <code>verify_shared_text.py</code> (9/9 maps).</li>
+        <li>Automated Sound sub-menu verifier proves dynamic row visibility per provider, live <code>WAVEFORM</code> FIRQ template swap (triangle vs. square), live <code>OCTAVE</code> step halving, <code>CHANNEL MIX</code> priority arbitration, clean <code>BACK</code> handoff to Options, and GMC cartridge omission.</li>
+        <li>User confirms visual layout, dynamic provider switching, and audible effect of <code>WAVEFORM</code>, <code>OCTAVE</code>, and <code>CHANNEL MIX</code> in XRoar.</li>
+      </ol>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test Cards &mdash; Explicit User Sign-Off (DOC-014)</h2>
+      <ol>
+        <li><strong>F23-01 &mdash; Dual-target build, capacity, and DOC-002 regression:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Catch resident/page-<code>$24</code>/disk overflow, GMC cartridge drift, or DOC-002 ownership overlap. Type: build/oracle.</li>
+            <li><strong>Command / cost / stop:</strong> <code>LADYBUG_PROFILE=complete LADYBUG_TARGET=disk bash scripts/build.sh build</code> plus <code>verify_disk_boot.py</code>, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, <code>verify_shared_text.py</code>, and <code>verify_source_documentation.py --all</code>. Shared host deadline: 600 s.</li>
+          </ul>
+        </li>
+        <li><strong>F23-02 &mdash; Automated Sound sub-menu and provider-option verification:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Verify provider-dependent row filtering, live <code>WAVEFORM</code>/<code>OCTAVE</code>/<code>CHANNEL MIX</code> state &amp; FIRQ behavior, <code>BACK</code> return, and invalid/cartridge negative controls. Type: integration.</li>
+            <li><strong>Command / cost / stop:</strong> Extended <code>scripts/verify_options_sound.py</code> (60 s whole-phase deadline; stop on timeout without retry-until-pass).</li>
+          </ul>
+        </li>
+        <li><strong>F23-03 &mdash; User-owned Sound sub-menu playtest:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Confirm sub-menu layout, live switching of provider, waveform, octave, and channel mix in XRoar RGB. Type: manual (no imposed deadline per DOC-014).</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="ready-assignment">
+      <h2>Ready Assignment Contract (2026-12-20)</h2>
+      <ul>
+        <li><strong>Base revision:</strong> <code>t3/options-sound-selector</code> commit <code>fadb0f49e58f4c43c1b1cc431bab53739f5766d7</code>.</li>
+        <li><strong>Approved objective and non-goals:</strong> replace the inline disk-only <code>SOUND</code> value on Options with a Keybindings-style Sound sub-menu whose controls dynamically adapt to the selected <code>SOUND SOURCE</code> (<code>WAVEFORM</code>: <code>TRIANGLE</code>/<code>SQUARE</code> for <code>STOCK DAC</code>/<code>ORCH-90</code>; <code>OCTAVE</code>: <code>NORMAL</code>/<code>-1 OCT</code> for <code>STOCK DAC</code>/<code>STOCK PB1</code>/<code>ORCH-90</code>; <code>CHANNEL MIX</code>: <code>BALANCED</code>/<code>MUSIC</code>/<code>SFX</code> for all channel-constrained providers; hidden for <code>OFF</code>). Keep 64 KB GMC cartridge Options untouched (<code>SOUND</code> omitted) and resident <code>src/main.s</code> delta at <code>0 B</code>.</li>
+        <li><strong>Approved deadlines &amp; ownership:</strong> <code>F23-01</code> 600 s shared host deadline; <code>F23-02</code> 60 s whole-phase runtime deadline; stop after two rejected probes or two timeouts. Parent retains ticket/index/log lifecycle ownership.</li>
+      </ul>
+    </section>
+
+    <section id="verification">
+      <h2>Verification and QA Review (2026-12-20)</h2>
+      <ul>
+        <li><strong>Branch / commit:</strong> <code>t3/sound-submenu-provider-options</code> commit <code>3ce5be313a54f9c24bca5a3a66a2eed32157dc93</code> (Sol 6.2 implementation, stacked on <code>fadb0f49</code>; independently QA-verified by parent).</li>
+        <li><strong>Delivered artifacts &amp; capacities:</strong>
+          <ul>
+            <li><code>build/ladybug.rom</code>: <code>65,536 B</code>, resident <code>8,191/8,192 B</code> (<code>0 B</code> delta), assets <code>7,670/7,680 B</code>, High Score helper <code>3,160/3,264 B</code>, Options tail <code>666/688 B</code>, audio engine <code>651/920 B</code>, page-<code>$3D</code> payload <code>6,737/8,192 B</code>, GMC spare <code>1,543 B</code>, SHA-256 <code>77ba3a3f64b5fe453e6a11e2b14f41e762e689275d248a7887fe0effa275ecab</code>.</li>
+            <li><code>build/ladybug.dsk</code>: <code>161,280 B</code>, <strong>42/68 granules</strong>, disk-only Sound sub-menu painter on page <code>$1F</code> (<code>309/8,192 B</code>), SHA-256 <code>b827b270f8b331c6f9722ea94b7c44a843baa7f079e555fa4f84445e14f45073</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Gate results (parent QA verified):</strong>
+          <ul>
+            <li><code>F23-01</code>: <strong>PASS</strong> &mdash; <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, <code>verify_shared_text.py</code> (9/9 pixel-exact), <code>F21-01</code> (42/68 granules), <code>F21-02</code> (2.21/30 s, pages <code>$18&ndash;$1F</code> byte-exact), DOC-002 (<code>21 modules, 380/380 routines, 8,353/8,353 labels</code>).</li>
+            <li><code>F23-02</code>: <strong>PASS</strong> in <strong>26.97/60 s</strong> &mdash; 50 assembled cases, 7 provider pixel layouts, live FIRQ template swap (triangle/square) and octave pitch halving, voice mix arbitration (<code>BALANCED</code>/<code>MUSIC</code>/<code>SFX</code>), MPI SCS/CTS, GMC cart omission, and rejection negative controls.</li>
+            <li><code>F23-03</code> (user-owned Sound sub-menu playtest): <strong>Pending</strong>.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section id="decision-log">
+      <h2>Decision Log</h2>
+      <ul>
+        <li>2026-12-20 &mdash; Proposed created following user selection of default #1 (triangle wave, normal music/SFX octave, low flower, down-octave gates) and request for a Keybindings-style Sound sub-menu with provider-adaptive <code>WAVEFORM</code>, <code>OCTAVE</code>, and <code>CHANNEL MIX</code> controls. Awaits explicit user approval to advance to <code>Approved</code>.</li>
+      </ul>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Canonical ticket record for FEAT-023. See <a href="workflow.html">ticket workflow</a> and <a href="doc-014-test-signoff-contract.html">DOC-014</a>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

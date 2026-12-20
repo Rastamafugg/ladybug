@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-021: DECB Disk (.dsk) / CoCoSDC Build Target and RAM Loader &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; work management</p>
+      <h1>FEAT-021: DECB Disk (<code>.dsk</code>) / CoCoSDC Build Target and RAM Loader <span class="wiki-badge">internal</span></h1>
+      <p class="wiki-meta">Add a Disk Extended Color BASIC (DECB) <code>.dsk</code> build target that loads the complete Ladybug runtime plus all compiled audio-backend pages into CoCo 3 512 KB RAM while preserving the 64 KB GMC cartridge target.</p>
+    </header>
+
+    <section id="metadata">
+      <h2>Ticket Metadata</h2>
+      <table class="wiki-table">
+        <tbody>
+          <tr><th>Ticket ID</th><td><code>FEAT-021</code></td></tr>
+          <tr><th>Status</th><td><strong>Done</strong> (merged into <code>main</code> at <code>03841e55</code> including <code>TY=0</code> + SCS MPI slot probe fix; user confirmed playtest and closeout 2026-12-20)</td></tr>
+          <tr><th>Created / updated</th><td>2026-12-20 / 2026-12-20</td></tr>
+          <tr><th>Priority / order</th><td>P2 / 2 of 3 in multi-sound + disk pipeline (depends on <a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a>; precedes <a href="feat-022-options-sound-selector.html">FEAT-022</a>)</td></tr>
+          <tr><th>Type</th><td>Feature &mdash; disk deployment pipeline and bare-metal CoCo 3 RAM loader</td></tr>
+          <tr><th>Owner</th><td>Parent coordinator (architecture, delegation, QA, integration)</td></tr>
+          <tr><th>Risk class</th><td>High-risk &mdash; introduces a new loader, MMU/PAR boot handoff from Disk BASIC to bare-metal all-RAM mode, and multi-page audio staging.</td></tr>
+          <tr><th>Dependencies</th><td><a href="feat-020-multi-backend-audio-pipeline.html">FEAT-020</a> (multi-backend audio compiler and <code>AUDIO_ACTIVE_PAGE</code> gateway).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="approval-brief">
+      <h2>Approval Brief</h2>
+
+      <h3>Objective and motivation</h3>
+      <p>Provide a standard 35-track DECB <code>.dsk</code> distribution (<code>build/ladybug.dsk</code>) runnable on CoCoSDC, DriveWire, physical floppy, XRoar, and MAME without requiring a Games Master Cartridge, and capable of holding all compiled audio backends simultaneously in unused CoCo 3 physical RAM pages (<code>$18&ndash;$1D</code>) so the player can switch sound hardware at runtime in <a href="feat-022-options-sound-selector.html">FEAT-022</a>.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li><strong>Source revision:</strong> <code>main</code> at <code>20befd2b</code>.</li>
+        <li><strong>Toolchain availability (verified in <a href="../tooling/toolshed.html">toolshed.html</a>):</strong> <code>/usr/local/bin/decb</code> (Toolshed) and <code>lwasm --format=decb</code> are installed in WSL.</li>
+        <li><strong>Disk capacity (exact 35-track DECB geometry):</strong> 68 granules &times; 2,304 B = <code>156,672 B</code> usable user data.</li>
+        <li><strong>Projected disk payload size (estimate):</strong> ~55 KB existing compressed game payloads + bank 1, plus ~12&ndash;15 KB compressed audio backend images = ~67&ndash;70 KB total (&gt;85 KB spare on one 35-track disk).</li>
+        <li><strong>Physical RAM placement (verified in <a href="../implementation/memory-map.html">memory-map.html</a>):</strong> pages <code>$00&ndash;$1F</code> are unused; pages <code>$18&ndash;$1D</code> hold one 8 KB audio backend per page while pages <code>$20&ndash;$3F</code> retain their exact GMC runtime layout.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <p><strong>In scope:</strong></p>
+      <ul>
+        <li>Add <code>LADYBUG_TARGET=disk</code> (or <code>scripts/build.sh build-disk</code>) emitting <code>build/ladybug.dsk</code> using <code>decb dskini -3</code> and <code>decb copy -2 -b -r</code>, containing <code>LADYBUG.BIN</code>, an optional <code>LADYBUG.BAS</code> launcher, and packed payload files.</li>
+        <li>Implement <code>src/disk_loader.s</code> (assembled with <code>lwasm --format=decb</code>) that:
+          <ol>
+            <li>Reads the packed payload files via Disk BASIC ROM routines while BASIC/FDC mapping is intact.</li>
+            <li>Copies/decompresses game payloads into physical pages <code>$20&ndash;$3F</code> (identical destination contents to the GMC bootstrap) and each compiled audio backend into its dedicated physical page in <code>$18&ndash;$1E</code>.</li>
+            <li>Runs boot-time sound-hardware and MPI slot auto-detection (storing a detected-backend bitmask and per-backend MPI slot table in low RAM for <a href="feat-022-options-sound-selector.html">FEAT-022</a>):
+              <ul>
+                <li><code>STOCK PB1</code>, <code>STOCK DAC</code>, and <code>OFF</code>: always marked available.</li>
+                <li>MPI presence: probe <code>$FF7F</code> latch readback; if present, scan slots 1&ndash;4 for external sound hardware.</li>
+                <li><code>AY/YM PSG</code> (SuperSprite FM+ / CoCo PSG): hardware register write/readback probe on muted tone register.</li>
+                <li><code>SSC</code> (Tandy Speech/Sound): <code>$FF7D</code> reset + <code>$FF7E</code> status/ready probe.</li>
+                <li><code>ORCH-90</code>: Orchestra-90 PAK ROM signature check in scanned MPI slots (DACs at <code>$FF7A&ndash;$FF7B</code> are write-only).</li>
+                <li><code>GMC</code>: <code>$FF40</code> bank-0 vs. bank-1 CTS ROM difference check in scanned MPI slots (SN76489 at <code>$FF41</code> is write-only; unbanked/blank-EPROM GMC cannot be distinguished by chip readback alone).</li>
+              </ul>
+            </li>
+            <li>Masks interrupts, switches to all-RAM mode (<code>$FFDF</code>), installs executive PARs <code>38 30 31 32 33 34 3E 3F</code>, sets <code>BOOT_FLAG=$A5</code> and a <code>DISK_BUILD_FLAG</code> / detected-sound table, and jumps to <code>$C002</code>.</li>
+          </ol>
+        </li>
+        <li>Zero disk I/O after handoff to <code>$C002</code>; zero changes to the 64 KB GMC cartridge build (<code>LADYBUG_TARGET=gmc</code> remains the default).</li>
+        <li>Document disk build/run commands in <a href="../tooling/build-workflow.html">build-workflow.html</a> and <a href="../tooling/toolshed.html">toolshed.html</a>.</li>
+      </ul>
+      <p><strong>Out of scope:</strong> NitrOS-9 / OS-9 disk images (<code>os9</code> tool), Options menu UI (<a href="feat-022-options-sound-selector.html">FEAT-022</a>), high-score saving to disk (may be evaluated as a separate future ticket), and gameplay changes.</p>
+
+      <h3>Scenarios and edge cases</h3>
+      <ul>
+        <li><strong>Cold DECB boot:</strong> <code>LOADM"LADYBUG":EXEC</code> (or <code>RUN"LADYBUG"</code>) on 512 KB CoCo 3 with random RAM init reaches Attract cleanly.</li>
+        <li><strong>RAM parity at <code>$C002</code>:</strong> physical pages <code>$20&ndash;$3F</code> match the GMC bootstrap post-handoff state (excluding the audio page selector / disk flag).</li>
+        <li><strong>Multi-backend page integrity:</strong> each backend page in <code>$18&ndash;$1D</code> matches its assembled binary SHA-256 after decompression.</li>
+        <li><strong>MPI / FDC coexistence:</strong> loader reads from the active FDC/CoCoSDC slot and leaves no pending FDC/PIA interrupt flags enabled when entering <code>$C002</code>.</li>
+        <li><strong>GMC non-regression:</strong> default 64 KB GMC build remains unchanged and passes all existing gates.</li>
+      </ul>
+
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li><code>LADYBUG_TARGET=disk bash scripts/build.sh build</code> produces a valid 35-track <code>build/ladybug.dsk</code> passing <code>decb dir</code> and payload-hash verification.</li>
+        <li>Automated XRoar <code>rsdos</code> boot from <code>build/ladybug.dsk</code> reaches <code>$C002</code> and publishes Attract with verified RAM parity and verified audio backend pages <code>$18&ndash;$1D</code>.</li>
+        <li>Default 64 KB GMC build (<code>LADYBUG_TARGET=gmc</code>) passes all existing capacity, DOC-002, audio, presentation-flow, and shared-text checks.</li>
+        <li>User confirms booting <code>build/ladybug.dsk</code> in XRoar (and CoCoSDC if available).</li>
+      </ol>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test Cards &mdash; Explicit User Sign-Off (DOC-014)</h2>
+      <ol>
+        <li><strong>F21-01 &mdash; Disk packaging, capacity, and GMC non-regression:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Catch DECB filesystem corruption, 35-track overflow, payload truncation, or GMC target drift. Type: build/oracle.</li>
+            <li><strong>Setup:</strong> Complete profile on <code>LADYBUG_TARGET=disk</code> and <code>LADYBUG_TARGET=gmc</code>.</li>
+            <li><strong>Expected result:</strong> <code>build/ladybug.dsk</code> fits within 68 granules, every extracted file matches its build SHA-256, and <code>LADYBUG_TARGET=gmc</code> passes all existing build/DOC-002 gates. Negative control: an oversized dummy payload exceeding 68 granules must fail the packaging guard.</li>
+            <li><strong>Command / cost / stop:</strong> <code>LADYBUG_TARGET=disk bash scripts/build.sh build</code> and <code>LADYBUG_TARGET=gmc bash scripts/build.sh build</code>. Shared host deadline: 600 s.</li>
+          </ul>
+        </li>
+        <li><strong>F21-02 &mdash; XRoar DECB boot and RAM-page parity check:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Prove the DECB loader cleanly transitions from Disk BASIC to bare-metal all-RAM mode with intact game and audio-backend pages. Type: integration.</li>
+            <li><strong>Setup:</strong> <code>build/ladybug.dsk</code> launched in XRoar 1.10 with <code>-machine coco3 -ram 512 -ram-init random -cart-type rsdos -load-fd0 build/ladybug.dsk</code>.</li>
+            <li><strong>Expected result:</strong> Loader completes without FDC/IRQ hang, sets <code>BOOT_FLAG=$A5</code>, matches resident/asset/expanded pages and audio backend pages <code>$18&ndash;$1D</code> against build artifacts, and enters Attract. Negative control: corrupting a payload checksum/signature stops cleanly instead of executing corrupt RAM.</li>
+            <li><strong>Command / cost / stop:</strong> Bounded XRoar/GDB startup verifier (30 s phase deadline; stop on timeout without retry-until-pass).</li>
+          </ul>
+        </li>
+        <li><strong>F21-03 &mdash; User-owned disk boot verification:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Confirm real interactive boot and gameplay from <code>build/ladybug.dsk</code> in XRoar RGB (and CoCoSDC hardware if available). Type: manual.</li>
+            <li><strong>Procedure:</strong> User boots <code>build/ladybug.dsk</code> via <code>LOADM"LADYBUG":EXEC</code> and verifies clean boot to Attract and gameplay. No imposed session deadline or agent monitoring per DOC-014.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="ready-assignment">
+      <h2>Ready Assignment Contract (2026-12-20)</h2>
+      <ul>
+        <li><strong>Base revision:</strong> <code>t3/multi-backend-audio-pipeline</code> commit <code>4b8243ec47097961f04fd92fb9ed4d7749ae067e</code> (FEAT-020 QA-verified).</li>
+        <li><strong>Approved objective and non-goals:</strong> add <code>LADYBUG_TARGET=disk</code> (default remains <code>gmc</code>) producing a 35-track DECB <code>build/ladybug.dsk</code> via <code>decb</code>, implement <code>src/disk_loader.s</code> (<code>lwasm --format=decb</code>) to load all game payloads into physical pages <code>$20&ndash;$3F</code> and all 7 compiled audio backends into unused physical pages <code>$18&ndash;$1E</code>, perform boot-time sound-hardware and MPI slot auto-detection (writing <code>DISK_BUILD_FLAG</code>, <code>SOUND_DETECTED_MASK</code>, <code>SOUND_BACKEND_PAGES</code>, and <code>SOUND_BACKEND_SLOTS</code> for FEAT-022), initialize <code>AUDIO_ACTIVE_PAGE</code> to the highest-priority detected backend, and hand off cleanly to <code>$C002</code> in all-RAM mode. Do not implement Options menu UI (FEAT-022) or gameplay changes.</li>
+        <li><strong>Owned artifacts:</strong> <code>src/disk_loader.s</code> (new), <code>scripts/build_disk.py</code> (new, if needed for packaging/compression), <code>scripts/build.sh</code>, <code>src/gmc_bootstrap.s</code> and <code>src/main.s</code> (only moving <code>AUDIO_ACTIVE_PAGE</code> default init out of the shared <code>startup_gmc_entry</code> into <code>gmc_bootstrap.s</code> so <code>disk_loader.s</code> can supply any detected page while freeing resident bytes), <code>src/audio_layout.inc</code> (adding shared disk-handoff symbols), <code>scripts/verify_disk_boot.py</code> (new), <code>scripts/source_reference.json</code>, and wiki build/toolshed docs.</li>
+        <li><strong>Constraints:</strong> <code>LADYBUG_TARGET=gmc</code> remains default and passes all existing caps, DOC-002, audio, presentation-flow, and shared-text checks; <code>build/ladybug.dsk</code> fits within 68 granules (35-track DECB); zero disk I/O after <code>$C002</code> handoff; stop after two rejected probes or two tool timeouts; do not push or merge to <code>main</code>.</li>
+      </ul>
+    </section>
+
+    <section id="verification">
+      <h2>Verification and QA Review (2026-12-20)</h2>
+      <ul>
+        <li><strong>Branch / commits:</strong> <code>t3/decb-disk-boot-loader</code> &mdash; Sol 6.2 implementation <code>d8a2e3df</code> plus parent QA boot/DOC-002 fixes <code>711725616b6c95fbf0715434220af5e0ca0051b0</code>.</li>
+        <li><strong>Parent QA fixes applied:</strong>
+          <ol>
+            <li>Guarded <code>PAR_EXEC+6/+7</code> writes in <code>src/gmc_bootstrap.s:boot_entry</code> with <code>ifeq DISK_BOOT</code> so RAM-staged bank 0 is not unmapped while executing.</li>
+            <li>Switched <code>src/disk_loader.s</code> staging/decompression from <code>PAR4/PAR5</code> (<code>$8000/$A000</code>, ROM-shadowed under <code>TY=0</code>) to always-RAM <code>PAR2/PAR3</code> (<code>$4000/$6000</code>).</li>
+            <li>Changed <code>bra mainloop</code> to <code>bra startup_unmask_irq</code> in <code>src/main.s</code> (0 extra resident bytes) so disk boot entering via <code>$C002</code> unmasks Vbord IRQ before <code>sync</code>.</li>
+            <li>Replaced the <code>BOOT_SELECT</code> macro in <code>src/gmc_bootstrap.s</code> with inline <code>ifne DISK_BOOT</code> guards (and updated <code>scripts/verify_perimeter_allocation.py</code>) and moved <code>build_disk.py</code> before <code>provenance.py finish</code> so DOC-002 passes cleanly.</li>
+          </ol>
+        </li>
+        <li><strong>Delivered artifacts:</strong>
+          <ul>
+            <li><code>build/ladybug.dsk</code>: <code>161,280 B</code>, <strong>42/68 granules</strong> (<code>LADYBUG.BIN</code> 1,573 B / 1 gran; <code>LBPAYLD.BIN</code> 93,184 B / 41 grans), SHA-256 <code>26d4a95c4f8173cc6c8e602e5de3d519275899671386392e63309934e5d3bf1c</code>.</li>
+            <li><code>build/ladybug.rom</code>: <code>65,536 B</code>, resident <code>8,191/8,192 B</code>, assets <code>7,662/7,680 B</code>, GMC spare <code>2,248 B</code>, SHA-256 <code>68166437a7b2efc76dad1027b6d27578e02d1ed7139bf96859cf3bfa9d94dc7e</code>.</li>
+          </ul>
+        </li>
+        <li><strong>Gate results:</strong>
+          <ul>
+            <li><code>F21-01</code> (DECB integrity, 42/68 granules, extracted hashes, 7-backend ABI address parity, 69-granule negative control): <strong>PASS</strong>.</li>
+            <li><code>F21-02</code> (XRoar 1.10 <code>rsdos</code> cold boot to <code>$C002</code> and Attract): <strong>PASS</strong> in <strong>2.22/30 s</strong> (<code>BOOT_FLAG=$A5</code>, <code>DISK_BUILD_FLAG=$5A</code>, <code>SOUND_DETECTED_MASK=$16</code>, <code>AUDIO_ACTIVE_PAGE=$1A</code>, executive PARs <code>38 30 31 32 33 34 3e 3f</code>, audio pages <code>$18&ndash;$1E</code> byte-exact).</li>
+            <li>GMC non-regression (<code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, <code>verify_shared_text.py</code> 9/9, DOC-002 <code>19/370/7,618</code>): <strong>PASS</strong>.</li>
+            <li><code>F21-03</code> (user-owned XRoar / CoCoSDC boot playtest): <strong>Pending</strong>.</li>
+          </ul>
+        </li>
+      </ul>
+    </section>
+
+    <section id="decision-log">
+      <h2>Decision Log</h2>
+      <ul>
+        <li>2026-12-20 &mdash; Proposed created after user selected DECB <code>.dsk</code> / CoCoSDC as the multi-sound distribution format while retaining 64 KB GMC as a target build. Awaits explicit ticket approval to advance to <code>Approved</code>.</li>
+      </ul>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Canonical ticket record for FEAT-021. See <a href="workflow.html">ticket workflow</a> and <a href="doc-014-test-signoff-contract.html">DOC-014</a>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

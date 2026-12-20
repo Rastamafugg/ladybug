@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-020: Multi-Backend Audio Pipeline and Driver ABI &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; work management</p>
+      <h1>FEAT-020: Multi-Backend Audio Pipeline and Driver ABI <span class="wiki-badge">internal</span></h1>
+      <p class="wiki-meta">Compile arcade cue data for multiple CoCo 3 sound backends and factor the audio runtime into a shared sequencer plus pluggable hardware drivers while keeping the 64 KB GMC build intact.</p>
+    </header>
+
+    <section id="metadata">
+      <h2>Ticket Metadata</h2>
+      <table class="wiki-table">
+        <tbody>
+          <tr><th>Ticket ID</th><td><code>FEAT-020</code></td></tr>
+          <tr><th>Status</th><td><strong>Done</strong> (merged into <code>main</code> at <code>03841e55</code>; user confirmed playtest and closeout 2026-12-20)</td></tr>
+          <tr><th>Created / updated</th><td>2026-12-20 / 2026-12-20</td></tr>
+          <tr><th>Priority / order</th><td>P2 / 1 of 3 in multi-sound + disk pipeline (precedes <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a> and <a href="feat-022-options-sound-selector.html">FEAT-022</a>)</td></tr>
+          <tr><th>Type</th><td>Feature &mdash; audio build pipeline and 6809 audio runtime architecture</td></tr>
+          <tr><th>Owner</th><td>Parent coordinator (architecture, delegation, QA, integration)</td></tr>
+          <tr><th>Risk class</th><td>High-risk &mdash; touches hardware audio I/O, optional GIME Timer FIRQ ownership for stock CoCo sound, 60 Hz frame-budget timing, and page-<code>$3D</code> / audio-gateway mapping.</td></tr>
+          <tr><th>Dependencies</th><td>None; branches off <code>main</code> (<code>20befd2b</code>).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="approval-brief">
+      <h2>Approval Brief</h2>
+
+      <h3>Objective and motivation</h3>
+      <p>Enhance the Ladybug audio pipeline so all CoCo 3 sound options &mdash; including stock CoCo sound &mdash; are compiled from the single authoritative arcade cue source (<code>assets/arcade/audio/z80-sound-engine.json</code> and <code>gmc-cue-policy.json</code>) and driven through one shared semantic sequencer. Preserve the 64 KB Games Master Cartridge (GMC) build as a first-class target with zero ROM or page-<code>$3D</code> overflow while enabling a disk-based multi-sound distribution in <a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a> and <a href="feat-022-options-sound-selector.html">FEAT-022</a>.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li><strong>Source revision:</strong> <code>main</code> at <code>20befd2b</code>.</li>
+        <li><strong>Current GMC capacity (measured from <code>build/ladybug-sparse-layout.json</code>):</strong> <code>39,246 / 41,438 B</code> used (<code>2,190 B</code> spare across banks 0/2/3; <code>1,303 B</code> spare in bank 0 overflow).</li>
+        <li><strong>Current page <code>$3D</code> usage (measured):</strong> <code>audio_runtime</code> occupies <code>6,728 B</code> (<code>$A000&ndash;$BA47</code>), followed by <code>keybinding_runtime</code> and <code>hud_word_helper</code> through <code>$BF92</code>.</li>
+        <li><strong>Unused 512 KB CoCo 3 RAM (verified in <a href="../implementation/memory-map.html">memory-map.html</a>):</strong> physical 8 KB pages <code>$00&ndash;$1F</code> (256 KB) are unused, and low RAM <code>$02BE&ndash;$02BF</code> is free.</li>
+        <li><strong>Active frame budget:</strong> <code>29,666</code> cycles per 60 Hz frame at 1.789 MHz; active gameplay target is <code>&le; 27,000</code> cycles.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <p><strong>In scope:</strong></p>
+      <ul>
+        <li>Add a unified Python cue compiler (<code>scripts/build_audio.py</code>) reading <code>assets/arcade/audio/z80-sound-engine.json</code> and <code>gmc-cue-policy.json</code> to emit backend-specific cue data (<code>build/audio_data_&lt;backend&gt;.inc</code>).</li>
+        <li>Factor <code>src/audio_runtime.s</code> into a shared semantic sequencer (queue, priority arbitration, <code>audio_adaptive_api</code>) and a minimal hardware backend ABI (<code>audio_hw_init</code>, <code>audio_hw_mute</code>, <code>audio_hw_publish</code>, plus an optional unbanked FIRQ hook for CPU-driven stock sound).</li>
+        <li>Replace hardcoded <code>AUDIO_PAGE equ $3D</code> in the audio service gateway with a 1-byte low-RAM selector <code>AUDIO_ACTIVE_PAGE</code> at <code>$02BE</code> (initialized to <code>$3D</code> on the GMC build so existing page-<code>$3D</code> layout is unchanged).</li>
+        <li><strong>Phase 1 backends (initial wave):</strong>
+          <ol>
+            <li><code>gmc</code> &mdash; 4 MHz SN76489 at <code>$FF41</code> (bit-exact parity with current <code>gmc_sound_data.inc</code>).</li>
+            <li><code>stock-pb1</code> &mdash; CoCo 3 1-bit PIA2 PB1 (<code>$FF22</code> bit 1) via GIME Timer FIRQ, playing a monophonic lead-voice reduction derived from <code>voice_ranks</code> and cue priority. FIRQ is enabled only while <code>stock-pb1</code> is active and disabled on mute/switch.</li>
+            <li><code>silent</code> &mdash; zero-cost mute stub (<code>audio_hw_publish</code> returns immediately).</li>
+          </ol>
+        </li>
+        <li><strong>Phase 2 backends (follow-on within this pipeline):</strong>
+          <ol>
+            <li><code>ay</code> &mdash; AY-3-8910 / YM2149 PSG (SuperSprite FM+ MPI <code>$FF5C&ndash;$FF5D</code> and CoCo PSG port map, verified in MAME 0.220).</li>
+            <li><code>ssc</code> &mdash; Tandy Speech/Sound Cartridge (AY-3-8913 via <code>$FF7D&ndash;$FF7E</code>, verified in MAME 0.220).</li>
+            <li><code>stock-dac</code> (6-bit DAC at <code>$FF20</code> via GIME Timer FIRQ) and <code>orch90</code> (dual 8-bit DAC at <code>$FF7A&ndash;$FF7B</code>) &mdash; implemented and benchmarked against the 27,000-cycle active frame budget so real performance can be observed alongside <code>stock-pb1</code>.</li>
+          </ol>
+        </li>
+        <li>Add <code>LADYBUG_AUDIO=gmc|stock-pb1|stock-dac|orch90|silent|ay|ssc</code> build switch to <code>scripts/build.sh</code> (default <code>gmc</code>), preserving the 64 KB GMC cartridge build.</li>
+        <li>Update DOC-002 source-contract mirrors and <code>scripts/source_reference.json</code> for any added or refactored audio symbols.</li>
+      </ul>
+      <p><strong>Out of scope:</strong> DECB <code>.dsk</code> packaging, hardware auto-detection, and loader (<a href="feat-021-decb-disk-build-and-loader.html">FEAT-021</a>), Options menu UI changes (<a href="feat-022-options-sound-selector.html">FEAT-022</a>), NitrOS-9 support, and gameplay logic changes.</p>
+
+      <h3>Scenarios and edge cases</h3>
+      <ul>
+        <li><strong>GMC parity:</strong> compiled <code>gmc</code> stream bytes match existing <code>assets/arcade/audio/gmc_sound_data.inc</code> byte-for-byte; 18/18 cues pass <code>verify_audio_runtime.py</code>.</li>
+        <li><strong>Stock PB1 FIRQ lifecycle:</strong> FIRQ is masked/disabled during boot, when silenced, during non-stock backends, and on game-over/mute; enabling/disabling PB1 must not corrupt PIA1 joystick/audio mux or Vbord IRQ timing.</li>
+        <li><strong>Stock PB1 monophonic arbitration:</strong> when music and a higher-priority SFX overlap (e.g., dot pickup or death over entry music), the lead-voice selector follows <code>gmc-cue-policy.json</code> priority and restores music on the next boundary when SFX ends.</li>
+        <li><strong>Frame-budget protection:</strong> worst-case <code>stock-pb1</code> FIRQ overhead during 4-enemy active play stays bounded and measured; if it threatens the 27,000-cycle budget, frequency clamping or reduced duty is recorded before considering <code>stock-dac</code>.</li>
+        <li><strong>Capacity guard:</strong> 64 KB GMC build (<code>LADYBUG_AUDIO=gmc</code>) fits resident, page <code>$3D</code>, and bank 0/2/3 caps without regression.</li>
+      </ul>
+
+      <h3>Options and recommendation</h3>
+      <ul>
+        <li><strong>Option A (Recommended):</strong> Unified Python cue compiler + shared 6809 semantic sequencer + pluggable backend driver ABI + <code>AUDIO_ACTIVE_PAGE</code> indirection. Keeps 64 KB GMC build lean while directly enabling multi-page disk loading in FEAT-021.</li>
+        <li><strong>Option B (Rejected):</strong> Runtime hardware branching inside one monolithic <code>audio_runtime.s</code> on page <code>$3D</code>. Exceeds page <code>$3D</code> capacity and 64 KB GMC spare bytes.</li>
+      </ul>
+
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li><code>scripts/build_audio.py --backend gmc</code> reproduces all 18 cues and packed bytes of <code>assets/arcade/audio/gmc_sound_data.inc</code> with zero drift.</li>
+        <li><code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=gmc bash scripts/build.sh build</code> passes all capacity guards, DOC-002 audit, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, and <code>verify_shared_text.py</code>.</li>
+        <li><code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=stock-pb1 bash scripts/build.sh build</code> and <code>LADYBUG_AUDIO=silent</code> assemble cleanly within all caps, with FIRQ disabled in <code>gmc</code> and <code>silent</code> builds and bounded/measured in <code>stock-pb1</code>.</li>
+        <li>Phase 2 backends (<code>ay</code>, <code>ssc</code>) compile cleanly and pass register-write oracle verification against MAME 0.220 hardware maps.</li>
+        <li>User confirms audible playback of <code>gmc</code>, <code>stock-pb1</code>, and <code>silent</code> in XRoar.</li>
+      </ol>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test Cards &mdash; Explicit User Sign-Off (DOC-014)</h2>
+      <ol>
+        <li><strong>F20-01 &mdash; GMC compiler parity and complete-profile regression:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Prevent regression of the shipped GMC SN76489 sound data, page-<code>$3D</code> packing, or DOC-002 symbol traceability. Type: source/oracle + build integration.</li>
+            <li><strong>Setup:</strong> <code>main</code> baseline vs. candidate with <code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=gmc</code>.</li>
+            <li><strong>Expected result:</strong> Byte-exact match between generated GMC cue table and baseline <code>gmc_sound_data.inc</code>; zero page-<code>$3D</code> overlap; DOC-002, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, and <code>verify_shared_text.py</code> exit 0. Negative control: corrupting one cue byte in a temp fixture must fail the parity check.</li>
+            <li><strong>Command / cost / stop:</strong> <code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=gmc bash scripts/build.sh build</code> plus existing verifiers. Shared host deadline: 600 s.</li>
+          </ul>
+        </li>
+        <li><strong>F20-02 &mdash; Stock PB1 cue compilation, FIRQ isolation, and cycle-cost measurement:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Verify monophonic lead-voice reduction, clean FIRQ mute/disable on exit, and measured FIRQ CPU cost before deciding on <code>stock-dac</code>. Type: unit/oracle + bounded emulator/cycle measurement.</li>
+            <li><strong>Setup:</strong> <code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=stock-pb1</code> and <code>LADYBUG_AUDIO=silent</code> builds.</li>
+            <li><strong>Expected result:</strong> All 18 cues compile to valid 12-bit GIME timer dividers; <code>silent</code> and <code>gmc</code> builds leave GIME FIRQ disabled (negative control: enabling FIRQ in <code>silent</code> fails); <code>stock-pb1</code> FIRQ cycle cost per interrupt and per 60 Hz frame is measured from emitted listing and bounded run.</li>
+            <li><strong>Command / cost / stop:</strong> <code>python3 scripts/verify_audio_runtime.py --backend stock-pb1</code> and <code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=stock-pb1 bash scripts/build.sh build</code>. Shared host deadline: 600 s.</li>
+          </ul>
+        </li>
+        <li><strong>F20-03 &mdash; User-owned audible verification:</strong>
+          <ul>
+            <li><strong>Purpose / risk / type:</strong> Confirm real audible output and absence of audio/video glitching across <code>gmc</code>, <code>stock-pb1</code>, and <code>silent</code> builds (and MAME for Phase 2 <code>ay</code>/<code>ssc</code>). Type: manual.</li>
+            <li><strong>Procedure:</strong> User launches candidate ROMs in XRoar RGB (and MAME for <code>ay</code>/<code>ssc</code>) and reports audible quality, mute cleanliness, and smooth gameplay. No imposed session deadline or agent monitoring per DOC-014.</li>
+          </ul>
+        </li>
+      </ol>
+    </section>
+
+    <section id="ready-assignment">
+      <h2>Ready Assignment Contract (2026-12-20)</h2>
+      <ul>
+        <li><strong>Baseline qualification:</strong> <code>main</code> at <code>20befd2b</code>; primary ROM SHA-256 <code>99caadbab16cf2606ab49a9564f1d244e27abf4860a23e8f177e6518cee7c2cf</code>; <code>python3 scripts/verify_audio_runtime.py</code> passed (18 cue descriptors, payload <code>6,728 B</code> at page <code>$3D</code>, engine <code>681/920 B</code>, installer <code>$A2BB</code>, 400 waits, 1,959 PSG bytes).</li>
+        <li><strong>Approved objective and non-goals:</strong> implement the unified multi-backend audio cue compiler (<code>scripts/build_audio.py</code>), factor <code>src/audio_runtime.s</code> into a shared semantic sequencer plus pluggable hardware driver ABI (<code>audio_hw_init</code>, <code>audio_hw_mute</code>, <code>audio_hw_publish</code>, optional FIRQ hook) with <code>AUDIO_ACTIVE_PAGE</code> at <code>$02BE</code>, implement Phase 1 backends (<code>gmc</code>, <code>stock-pb1</code>, <code>silent</code>) and Phase 2 backends (<code>ay</code>, <code>ssc</code>, <code>stock-dac</code>, <code>orch90</code>) with measured FIRQ cycle counts for CPU-driven backends, and wire <code>LADYBUG_AUDIO</code> in <code>scripts/build.sh</code>. Do not implement the DECB disk loader (FEAT-021), Options UI (FEAT-022), or gameplay changes.</li>
+        <li><strong>Owned artifacts:</strong> <code>scripts/build_audio.py</code> (new), <code>src/audio_runtime.s</code>, <code>src/audio_backend_*.s</code> (or <code>src/audio_backend_*.inc</code>), <code>src/adaptive_audio_service.s</code> (if gateway page indirection touches it), <code>src/main.s</code> (only <code>AUDIO_ACTIVE_PAGE</code> init at <code>$02BE</code> + optional FIRQ jump vector wiring), <code>scripts/build.sh</code>, <code>scripts/verify_audio_runtime.py</code>, <code>scripts/source_reference.json</code>, and DOC-002 primary-source contract mirrors.</li>
+        <li><strong>Constraints:</strong> default <code>LADYBUG_AUDIO=gmc</code> must keep 64 KB GMC ROM, resident (<code>&le; 8,192 B</code>), page <code>$3D</code> (no overlap with keybinding/HUD helper), and DOC-002 audit passing; <code>scripts/build_audio.py --backend gmc</code> must reproduce <code>assets/arcade/audio/gmc_sound_data.inc</code> byte-for-byte; GIME Timer FIRQ must remain disabled on <code>gmc</code>, <code>silent</code>, <code>ay</code>, and <code>ssc</code>.</li>
+        <li><strong>Required commands &amp; evidence:</strong> <code>LADYBUG_PROFILE=complete LADYBUG_AUDIO=gmc bash scripts/build.sh build</code>, <code>python3 scripts/verify_audio_runtime.py</code>, <code>python3 scripts/verify_presentation_flow.py</code>, <code>python3 scripts/verify_shared_text.py --build-dir build</code>, <code>python3 scripts/verify_source_documentation.py --config scripts/source_reference.json --wiki-root wiki --generated-root build/source-reference --all</code>, plus builds and verification for <code>stock-pb1</code>, <code>silent</code>, <code>ay</code>, <code>ssc</code>, <code>stock-dac</code>, and <code>orch90</code> with static/measured FIRQ cycle-cost report for CPU-driven backends.</li>
+        <li><strong>Risk controls &amp; commit:</strong> stop after two rejected probes or two tool timeouts; do not push or merge to <code>main</code>; commit cleanly on the delegated worktree branch and return hashes, sizes, cycle measurements, and test results for parent QA review.</li>
+      </ul>
+    </section>
+
+    <section id="verification">
+      <h2>Verification and QA Review (2026-12-20)</h2>
+      <ul>
+        <li><strong>Branch / commits:</strong> <code>t3/multi-backend-audio-pipeline</code> &mdash; Sol 6.2 implementation <code>6679c26f0322670a1e104739e6d6c8419a59691f</code> plus parent QA GIME timer-clock fix <code>4b8243ec47097961f04fd92fb9ed4d7749ae067e</code>.</li>
+        <li><strong>Parent QA finding fixed before sign-off:</strong> GIME <code>INIT1</code> <code>TINS=1</code> clocks the timer at <code>3.579545 MHz</code> (279.365 ns, verified in XRoar <code>tcc1014.c</code>), not <code>14.31818 MHz</code> (a Tepolt manual erratum previously in <code>wiki/release/reference/coco3/gime.html</code>). Corrected <code>TIMER_CLOCK = 3_579_545</code>, <code>AUDIO_TIMER_RELOAD = 893</code> (~3,999.5 Hz on 1986 GIME / ~4,004.0 Hz on 1987 GIME), and corrected <code>gime.html</code>.</li>
+        <li><strong>Canonical GMC ROM:</strong> <code>65,536 B</code>, SHA-256 <code>e54a524dffe8acb9757c36feec2b11f0f3a6d77e9d44f710304a80541be08de0</code>; resident <code>8,191/8,192 B</code> (+1 B spare), assets <code>7,662/7,680 B</code>, audio engine <code>651/920 B</code>, GMC audio runtime <code>6,708 B</code> at page <code>$3D</code>, GMC spare <code>2,196 B</code>.</li>
+        <li><strong>Automated gates:</strong>
+          <ul>
+            <li><code>F20-01</code> (GMC parity + complete build + DOC-002 + audio + presentation flow + shared text 9/9): <strong>PASS</strong> (DOC-002: 19 modules, 367/367 routines, 7,568/7,568 labels; byte-exact GMC include; cue mutation rejected).</li>
+            <li><code>F20-02</code> (all 6 additional backends <code>stock-pb1</code>, <code>stock-dac</code>, <code>orch90</code>, <code>silent</code>, <code>ay</code>, <code>ssc</code> + FIRQ isolation + static cycle counts): <strong>PASS</strong>. Re-verified <code>stock-pb1</code> (<code>5,467 B</code>; FIRQ <code>75/80</code> cycles; worst <code>5,332.66</code> cycles/frame), <code>stock-dac</code> (<code>5,459 B</code>; FIRQ <code>49/86</code> cycles; worst <code>5,732.60</code> cycles/frame), and <code>orch90</code> (<code>5,444 B</code>; FIRQ <code>83</code> cycles; worst <code>5,532.63</code> cycles/frame) after the <code>893</code> timer fix; negative controls rejected.</li>
+            <li><code>F20-03</code> (user-owned audible verification in XRoar / MAME): <strong>Pending</strong>.</li>
+          </ul>
+        </li>
+        <li><strong>Residual risks:</strong> Resident RAM has <code>+1 B</code> headroom (<code>8,191/8,192 B</code>); sampled backends project ~5.3k&ndash;5.7k FIRQ cycles/frame (~18&ndash;19% of 29,666-cycle frame) which requires live gameplay playtest confirmation; physical audibility and external MPI/cartridge routing remain unverified until <code>F20-03</code> and <code>FEAT-021</code>/<code>FEAT-022</code>.</li>
+      </ul>
+    </section>
+
+    <section id="decision-log">
+      <h2>Decision Log</h2>
+      <ul>
+        <li>2026-12-20 &mdash; Proposed created from architectural analysis.</li>
+        <li>2026-12-20 &mdash; User explicitly approved FEAT-020, FEAT-021, and FEAT-022 and all DOC-014 cards. Baseline qualified on <code>20befd2b</code>; FEAT-020 advanced to <strong>Ready</strong>.</li>
+      </ul>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Canonical ticket record for FEAT-020. See <a href="workflow.html">ticket workflow</a> and <a href="doc-014-test-signoff-contract.html">DOC-014</a>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
