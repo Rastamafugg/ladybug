@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -40,7 +41,7 @@ def ordered_events(voices: list[dict]) -> list[dict]:
     )
 
 
-def compile_stream(row: dict, policy: dict, backend: str) -> bytes:
+def compile_stream(row: dict, policy: dict, backend: str, octave_down: bool = False) -> bytes:
     translation = row["translation"]
     voices = translation["voices"]
     if backend in SAMPLED:
@@ -62,10 +63,14 @@ def compile_stream(row: dict, policy: dict, backend: str) -> bytes:
         if backend in SAMPLED:
             if operation == "tone":
                 period = max(1, event["period"])
+                # Always drop gate rotation (cue 0) one octave; optionally drop
+                # all sampled sounds one octave when octave_down is enabled.
+                if octave_down or row["cue_id"] == 0:
+                    period *= 2
             else:
                 noise_control = event.get("control", noise_control)
-                # Render a fixed-rate noise cue as a pitched monophonic effect.
-                period = 32 << (noise_control & 3)
+                # Render flower pickup (cue 3) and noise cues as a low non-grating tone.
+                period = 640 if row["cue_id"] == 3 else (256 << (noise_control & 3))
             increment = round(65536 * SN_CLOCK / (32 * period * SAMPLE_RATE))
             stream.extend(tone(0, min(32767, increment), attenuation))
         elif operation == "tone":
@@ -103,7 +108,14 @@ def byte_list(values: bytes) -> str:
     return ",".join(f"${value:02X}" for value in values)
 
 
-def compile_include(manifest: dict, policies: dict, backend: str) -> bytes:
+def compile_include(
+    manifest: dict,
+    policies: dict,
+    backend: str,
+    octave_down: bool | None = None,
+) -> bytes:
+    if octave_down is None:
+        octave_down = os.environ.get("LADYBUG_SAMPLED_OCTAVE_DOWN", "0") == "1"
     rows = manifest["cues"]
     ranks = {row["cue_id"]: row for row in policies["cues"]}
     if [row["cue_id"] for row in rows] != list(range(manifest["cue_count"])):
@@ -121,7 +133,7 @@ def compile_include(manifest: dict, policies: dict, backend: str) -> bytes:
     for row in rows:
         cue_id = row["cue_id"]
         label = row["stream_label"]
-        stream = compile_stream(row, ranks[cue_id], backend)
+        stream = compile_stream(row, ranks[cue_id], backend, octave_down=octave_down)
         if backend == "gmc" and (
             len(stream) != row["command_bytes_length"]
             or hashlib.sha256(stream).hexdigest() != row["command_sha256"]

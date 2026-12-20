@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -66,8 +67,14 @@ def build_disk(build):
     entry_points = {name: reference[name] for name in ENTRY_POINTS}
     if tuple(entry_points[name] for name in ENTRY_POINTS[:3]) != (0xA000, 0xA003, 0xA006):
         raise ValueError("audio service, init and enqueue vectors moved")
+    wave = os.environ.get("LADYBUG_SAMPLED_WAVE", "triangle").lower()
+    if wave not in ("triangle", "square"):
+        raise ValueError(f"invalid LADYBUG_SAMPLED_WAVE: {wave!r} (expected triangle or square)")
+    tri_flag = 1 if wave == "triangle" else 0
     for driver, name in enumerate(BACKENDS):
-        (work / "audio_backend.inc").write_text(f"AUDIO_DRIVER equ {driver}\n")
+        (work / "audio_backend.inc").write_text(
+            f"AUDIO_DRIVER equ {driver}\nAUDIO_SAMPLED_TRIANGLE equ {tri_flag}\n"
+        )
         (work / "audio_cues.inc").write_bytes(compile_include(cue_manifest, cue_policy, name))
         out = work / f"audio-{name}.bin"
         raw = assemble("audio_runtime.s", out, build, "-DADAPTIVE_RENDERING=1")

@@ -4,12 +4,16 @@ AUDIO_FIRQ_RAM   equ $FE90
 AUDIO_FIRQ_PHASE equ $FEC0
 AUDIO_FIRQ_STEP  equ $FEC2
 AUDIO_FIRQ_LEVEL equ $FEC4
+AUDIO_FIRQ_BIAS  equ $FEC5
 AUDIO_FIRQ_JUMP  equ $FEF4
 GIME_FIRQEN      equ $FF93
 GIME_INIT1       equ $FF91
 GIME_TIMER       equ $FF94
 AUDIO_TIMER_RELOAD equ 893
 AUDIO_PIA_B      equ $FF22
+        ifndef AUDIO_SAMPLED_TRIANGLE
+AUDIO_SAMPLED_TRIANGLE equ 1
+        endc
 
 audio_driver_init
         jsr     audio_hw_mute
@@ -63,6 +67,8 @@ audio_driver_mute
         lda     #$68
         sta     GIME_INIT0
         clr     AUDIO_FIRQ_LEVEL
+        lda     #$80
+        sta     AUDIO_FIRQ_BIAS
         clr     AUDIO_FIRQ_STEP
         clr     AUDIO_FIRQ_STEP+1
         ifeq AUDIO_DRIVER-1
@@ -102,11 +108,25 @@ audio_hw_publish
 audio_sample_level
         sta     AUDIO_FIRQ_LEVEL
         else
+        ifne AUDIO_SAMPLED_TRIANGLE
+        lda     #15
+        suba    audio_mix_atten
+        lsla
+        lsla
+        lsla
+        sta     AUDIO_FIRQ_LEVEL
+        lsra
+        lsra
+        nega
+        adda    #$80
+        sta     AUDIO_FIRQ_BIAS
+        else
         lda     #15
         suba    audio_mix_atten
         lsla
         lsla
         sta     AUDIO_FIRQ_LEVEL
+        endc
         endc
         ; The shared stream stores phase increments little-endian.
         ldb     audio_mix_periods
@@ -134,11 +154,21 @@ audio_firq_bytes
 audio_firq_pb1_write
         stb     AUDIO_PIA_B
         else
+        ifne AUDIO_SAMPLED_TRIANGLE
+        tsta
+        bpl     audio_firq_tri
+        coma
+audio_firq_tri
+        ldb     AUDIO_FIRQ_LEVEL
+        mul
+        adda    AUDIO_FIRQ_BIAS
+        else
         lsla
         lda     #0
         sbca    #0
         anda    AUDIO_FIRQ_LEVEL
         adda    #$80
+        endc
         ifeq AUDIO_DRIVER-2
         sta     $FF20
         else
