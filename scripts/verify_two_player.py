@@ -189,6 +189,7 @@ def state_probe(p):
     p.dump("p1-saved", 0x9800, 664)
     p.write(PAR4, 0x33)
     level(p)
+    p.dump("p2-gate-lists", 0xB600, 20 * 77)
     p.expect("p2-initialized", 0x02F5, 1, 3, 0)
     p.expect("p2-fresh", 0x1D, 0, 0, 0)
     p.expect("session-high-preserved", 0x20, 0x12, 0x34, 0x56)
@@ -203,6 +204,7 @@ def state_probe(p):
     p.dump("p2-saved", 0x9B00, 664)
     p.write(PAR4, 0x33)
     level(p)
+    p.dump("p1-restored-gate-lists", 0xB600, 20 * 77)
     p.live("p1-restored")
     p.expect("p1-still-active-with-zero-reserves", 0x02F5, 0, 3, 0)
     m = p.maps["main"]
@@ -246,6 +248,25 @@ def verify_state(folder):
         live = snapshot(folder, player)
         equal_snapshot((folder / f"{player}-saved").read_bytes(), live)
         equal_snapshot(snapshot(folder, f"{player}-restored"), live)
+    p1_gate_lists = (folder / "p1-restored-gate-lists").read_bytes()
+    p2_gate_lists = (folder / "p2-gate-lists").read_bytes()
+    p1_entities = snapshot(folder, "p1-restored")[-48:]
+    for gate in range(20):
+        rec = p1_gate_lists[gate * 77:(gate + 1) * 77]
+        count = rec[4]
+        for idx in range(count):
+            off = 5 + idx * 6
+            ent_ptr = int.from_bytes(rec[off:off + 2], "big")
+            fb_ptr = int.from_bytes(rec[off + 4:off + 6], "big")
+            ent_idx = (ent_ptr - 0xA380) // 4
+            ex, ey = p1_entities[ent_idx * 4], p1_entities[ent_idx * 4 + 1]
+            expected_fb = 0x2000 + (ey - 1) * 1280 + (ex + 7) * 4
+            if fb_ptr != expected_fb:
+                raise ValueError(
+                    f"gate {gate} entry {idx} fb_ptr {fb_ptr:#06x} != restored P1 {expected_fb:#06x}"
+                )
+    if p1_gate_lists == p2_gate_lists:
+        raise ValueError("restored P1 gate entity lists still match P2")
     bad = bytearray(live)
     bad[19] ^= 1
     try:

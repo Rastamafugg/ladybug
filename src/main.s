@@ -5684,11 +5684,14 @@ tp_gameplay_reentry_clear
 install_phase_tiles_for_screen
         lbsr    tp_begin_turn
         tsta
-        bne     tp_init_actors
+        bne     tp_restore_stage
         lbsr    init_game_state
         lbsr    init_maze_state
         lbsr    init_gate_state
         lbsr    init_entities
+        bra     tp_init_actors
+tp_restore_stage
+        lbsr    build_gate_entity_lists
 tp_init_actors
         lbsr    init_player
         lbsr    init_enemy
