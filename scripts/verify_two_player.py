@@ -329,6 +329,10 @@ def hud_probe(p):
 def ranking_probe(p):
     helper = p.maps["highscore-helper"]
     table = p.maps["main"]["PRES_HIGHSCORE_BASE"]
+    # Drain/reset boot Attract music so MODE_NAME audio-guard check returns idle.
+    p.write(PAR5, 0x3D)
+    p.run_to(0xA003)
+    p.write(PAR5, 0x34)
     low = (0, 0x99, 0x99)
     tie = (1, 0, 0)
     higher = (1, 0, 1)
@@ -364,6 +368,7 @@ def ranking_probe(p):
             p.write(PAR4, 0x34)
             p.write(helper["PRES_PENDING_NAME_ALIAS"], *([0x15 + player] * 7))
             p.write(PAR4, 0x33)
+            p.write(0xA5, 8)
             p.call("highscore_commit_done", "highscore-helper")
         p.expect(f"{name}-qualifying-bitmask", 0x02F8, sum(1 << k for k in players), 255)
         p.expect(f"{name}-table-screen", 0xA6, 3)

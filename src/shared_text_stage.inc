@@ -677,7 +677,7 @@ highscore_commit_done
         lda     #2
         sta     PRES_NAME_FLAGS
 highscore_audio_query
-        jsr     $02C0
+        jsr     AUDIO_GUARD_RAM
         bne     highscore_phase_busy
 highscore_audio_done
         endc
