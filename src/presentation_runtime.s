@@ -290,6 +290,10 @@ install_aux_runtime_byte
         sta     PAR5
         rts
 
+        ifne COMPLETE_PROFILE
+        include "two_player.inc"
+        endc
+
 normal_tick
         ifne    COMPLETE_PROFILE
         tst     <PRES_INTERMISSION
@@ -297,6 +301,11 @@ normal_tick
         endc
         jsr     AUDIO_GUARD_RAM
         bne     normal_hold
+        ifne COMPLETE_PROFILE
+        lda     TURN_STATE
+        cmpa    #TURN_LEVEL
+        beq     normal_level
+        endc
         lda     <DEATH
         cmpa    #4
         bne     normal_stage
@@ -344,6 +353,7 @@ normal_start
         lda     <PRES_EVENT
         bita    #1
         beq     normal_game
+normal_level
         lda     #1
         sta     <PRES_CONTEXT
         lda     #PRESENTATION_MAP_LEVEL_START
@@ -375,6 +385,9 @@ menu_screen_retained
         cmpa    #PRESENTATION_MAP_ATTRACT
         bne     start_screen_context_ready
         clr     <PRES_CONTEXT
+        ldb     #1
+        jsr     TP_MAIN_NEW_SESSION
+        lda     <PRES_SCREEN
 start_screen_context_ready
         endc
         ifne    COMPLETE_PROFILE
@@ -820,7 +833,7 @@ level_tick_demo_check
         tst     <PRES_CONTEXT
         bne     live_begin
         ifne    COMPLETE_PROFILE
-        bsr     gameplay_reentry
+        jsr     gameplay_reentry
         clr     PRES_TIMER
         clr     PRES_TIMER+1
         clr     PRES_DEMO_ROUTE ; CoCo walk starts after automatic maze entry
@@ -855,7 +868,7 @@ level_tick_demo_check
         endc
         endc
 live_begin
-        bsr     gameplay_reentry
+        jsr     gameplay_reentry
         lda     #ENTRY_WAIT_STAGE
         sta     INITIAL_ENTRY_STATE
         clr     <PRES_MODE
@@ -868,12 +881,15 @@ init_gameplay
         cmpb    #PRES_CONTEXT_NEXT_STAGE
         beq     init_gameplay_done
         pshs    a
-        bsr     gameplay_reentry
+        jsr     gameplay_reentry
         jsr     PRES_MAIN_INSTALL_PHASE_TILES
         puls    a
 init_gameplay_done
         rts
 
+        ifne COMPLETE_PROFILE
+gameplay_reentry equ TP_MAIN_GAMEPLAY_REENTRY
+        else
 gameplay_reentry
         lda     #$34            ; shared initializers write game-state through PAR5
         sta     PAR5
@@ -897,6 +913,7 @@ gameplay_reentry_clear
         cmpx    #FB_META_END
         blo     gameplay_reentry_clear
         rts
+        endc
 
         ifne    HIGHSCORE_TEST_PROFILE
 demo_tick

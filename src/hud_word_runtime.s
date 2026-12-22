@@ -1,3 +1,4 @@
+; DOC-002 source-contract mirror contract hesp_destination profile=render: Select the active player's framebuffer field destination.
 ; DOC-002 source-contract mirror begins. Canonical definitions:
 ; wiki/internal/implementation/routine-catalog.html
 ; DOC-002 source-contract mirror profile render Inputs: Current render intent, selected actor or tile state, and a valid BACK or staging destination
@@ -18,6 +19,10 @@
         include "ladybug_hud_layout.inc"
         include "ladybug_runtime_symbols.inc"
         include "ladybug_text_colours.inc"
+        include "two_player.inc"
+
+SPECIAL_BITS equ $003C
+EXTRA_BITS equ $003D
 
 PRES_SCREEN equ $00A6
 RENDER_FLAGS equ $007F
@@ -50,7 +55,7 @@ hwp_begin
         lda     PRES_SCREEN
         cmpa    #PRESENTATION_MAP_INSTRUCTIONS
         beq     hwp_special_inactive
-        lda     HUD_P1_SPECIAL_BITS
+        lda     SPECIAL_BITS
         bra     hwp_special_ready
 hwp_special_inactive
         clra
@@ -70,7 +75,7 @@ hwp_extra
         lda     PRES_SCREEN
         cmpa    #PRESENTATION_MAP_INSTRUCTIONS
         beq     hwp_extra_inactive
-        lda     HUD_P1_EXTRA_BITS
+        lda     EXTRA_BITS
         bra     hwp_extra_ready
 hwp_extra_inactive
         clra
@@ -152,12 +157,19 @@ hesp_repaint
         mul
         stb     HUD_BYTE
         ldx     #PRESENTATION_HUD_P1_LABEL_DST
+        bsr     hesp_destination
         ldb     #PRESENTATION_HUD_P1_LABEL_WIDTH*4
         bsr     repaint_entry_score_rows
         ldx     #PRESENTATION_HUD_P1_SCORE_DST
+        bsr     hesp_destination
         ldb     #PRESENTATION_HUD_P1_SCORE_WIDTH*4
         bra     repaint_entry_score_rows
 hesp_done
+        rts
+hesp_destination
+        tst     ACTIVE_PLAYER
+        beq     hesp_done
+        leax    PRESENTATION_HUD_P2_LABEL_DST-PRESENTATION_HUD_P1_LABEL_DST,x
         rts
 
 ; X is the field start, B its row width in bytes. Zero nibbles are blank.

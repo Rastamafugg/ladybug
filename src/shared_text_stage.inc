@@ -5,7 +5,6 @@
 ; DOC-002 source-contract mirror contract menu_sound_gate profile=presentation: Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.
 ; DOC-002 source-contract mirror contract menu_paint_rows profile=presentation: Draw authored menu labels using green for the selected row and grey for remaining rows.
 ; DOC-002 source-contract mirror contract menu_paint_options profile=presentation: Paint Options labels and replace all eight cells of each right-justified value field on the prepared framebuffer.
-; DOC-002 source-contract mirror contract stage_panel_read_letters profile=copy: Preserve IRQ and PAR4 around the resident copy of the three active letter variants; return U=$C2 and B=3.
 ; BUG-012 release-profile demo route director, copied to low RAM $0300.
 ; DOC-002 source-contract mirror begins. Canonical definitions:
 ; wiki/internal/implementation/routine-catalog.html
@@ -502,6 +501,8 @@ options_phase_end
 ; presentation_page24_resume in resident code.
 SND_DATA equ $FF41
 
+        include "two_player.inc"
+
         org     HIGHSCORE_PHASE_HELPER_ADDRESS
 
 highscore_phase_tick
@@ -681,15 +682,12 @@ highscore_audio_query
 highscore_audio_done
         endc
         lbsr    highscore_commit_name
-        ldd     #highscore_after_highscore_start
-        std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
+        lda     PLAYER_COUNT
+        cmpa    #2
+        lbeq    highscore_next_player
+highscore_show_table
         lda     #MAP_HIGH_SCORE
-        jmp     PRES_MODULE_START_SCREEN
-highscore_after_highscore_start
-        lda     #1
-        rts
+        bra     highscore_switch_screen
 
 highscore_gameover_tick
         ldd     PRES_TIMER
@@ -697,15 +695,28 @@ highscore_gameover_tick
         std     PRES_TIMER
         cmpd    #180
         blo     highscore_phase_hold
+        lda     PLAYER_COUNT
+        cmpa    #2
+        bne     highscore_single_player
+        jsr     TP_MAIN_AFTER_OVER
+        tsta
+        lbeq    highscore_next_player
+        lda     #PRESENTATION_MAP_LEVEL_START
+        bra     highscore_switch_screen
+highscore_single_player
         bsr     highscore_prepare_name
         lda     PRES_INSERT
-        cmpa    #$FF
-        beq     highscore_commit_done
+        inca
+        beq     highscore_show_table
+highscore_name_screen
+        lda     #MAP_ENTER_HIGH_SCORE
+highscore_switch_screen
+        pshs    a
         ldd     #highscore_after_name_start
         std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
-        lda     #MAP_ENTER_HIGH_SCORE
+        puls    a
+        ldx     #PRES_MAIN_PAGE24_RESUME
+        pshs    x
         jmp     PRES_MODULE_START_SCREEN
 highscore_after_name_start
         lda     #1
@@ -876,17 +887,6 @@ highscore_default_name_data
 
 stage_select
         lda $24
-        ldb PRES_SCREEN
-        cmpb #PRESENTATION_MAP_ENTER_HIGH_SCORE
-        beq stage_selected
-        lda #1
-        ldb $A7
-        beq stage_selected
-        lda $EB
-        cmpb #2
-        bne stage_selected
-        lda $24
-stage_selected
         sta PRES_TMP_H
         rts
 ; BUG-108: draw the insertion-rank ordinal during hidden row12 hydration.
@@ -930,18 +930,19 @@ name_rank_data
         fcb 9,29,17
 
 ; The resident reader returns U/B, leaving only the PAR4 alias wrapper here.
-stage_panel_read_letters
-        pshs cc
-        orcc #$10
-        lda PAR4
-        pshs a
-        lda #$34
-        sta PAR4
-        jsr PRES_MAIN_READ_STAGE_LETTERS
-        puls a
-        sta PAR4
-        puls cc
-        rts
+highscore_next_player
+        jsr     TP_MAIN_NAME_NEXT
+        tsta
+        lbeq    highscore_show_table
+        lbsr    highscore_prepare_name
+        lda     PRES_INSERT
+        inca
+        beq     highscore_next_player
+        lda     PLAYER_NAME
+        inca
+        ora     PLAYER_QUALIFY
+        sta     PLAYER_QUALIFY
+        lbra    highscore_name_screen
         rmb     $B080-*
 ; BUG-035: called during hidden level-start hydration, before publication.
 ; Uses the existing page-$24 helper and resident vegetable sprite/blitter.
@@ -1032,6 +1033,32 @@ stage_slice_part
 stage_slice_return
         rts
 stage_panel_finish
+        lda PLAYER_COUNT
+        cmpa #2
+        bne stage_panel_finish_screen
+        lda PRES_SCREEN
+        ldx #$6140
+        ldb ACTIVE_PLAYER
+        cmpa #PRESENTATION_MAP_GAME_OVER
+        beq stage_player_label
+        ldx #$2A40
+        cmpa #PRESENTATION_MAP_LEVEL_START
+        beq stage_player_label
+        cmpa #PRESENTATION_MAP_ENTER_HIGH_SCORE
+        bne stage_panel_finish_screen
+        ldx #$2A40
+        ldb PLAYER_NAME
+stage_player_label
+        pshs b
+        lda #8
+        sta $29
+        leay stage_player_text,pcr
+        ldb #7
+        lbsr stage_panel_text
+        puls a
+        inca
+        lbsr stage_panel_char
+stage_panel_finish_screen
         lda PRES_SCREEN
         cmpa #PRESENTATION_MAP_ENTER_HIGH_SCORE
         beq stage_name_pending_score
@@ -1067,7 +1094,7 @@ stage_finish_index
         lda PRES_SCREEN
         cmpa #PRESENTATION_MAP_LEVEL_START
         bne stage_name_pending_score
-        jsr stage_panel_read_letters
+        jsr PRES_MAIN_READ_STAGE_LETTERS
         ldx #$6644
 stage_panel_letter_loop
         lda ,u+
@@ -1192,6 +1219,8 @@ stage_panel_char
         rts
         include "ladybug_stage_glyphs.inc"
 
+stage_player_text
+        fcb 25,21,10,34,14,27,36
 stage_panel_good_luck
         fcb     16,24,24,13,36,21,30,12,20
         include "ladybug_stage_panel.inc"
@@ -1651,7 +1680,7 @@ menu_down
         ldb     #1
 menu_step
         addb    MENU_SELECT
-        lda     #2
+        lda     #3
         tst     PRES_SCREEN     ; Attract map ID is zero.
         beq     menu_last
         lda     #5
@@ -1679,12 +1708,15 @@ menu_enter
         cmpb    #PRESENTATION_MAP_ATTRACT
         bne     menu_enter_option
         lda     MENU_SELECT
-        beq     menu_start_free
-        cmpa    #1
+        cmpa    #2
+        blo     menu_start_free
         beq     menu_attract_options
         lda     #PRESENTATION_MAP_CREDITS
         bra     menu_change
 menu_start_free
+        tfr     a,b
+        incb
+        jsr     TP_MAIN_NEW_SESSION
         lda     #1
         sta     $A7
         lda     #PRESENTATION_MAP_LEVEL_START
@@ -1784,7 +1816,7 @@ menu_load_original
         jmp     stage_panel_finish
 menu_paint_attract
         leay    menu_attract_rows,pcr
-        ldb     #3
+        ldb     #4
         bra     menu_paint_rows
 menu_paint_credits
         lda     #10

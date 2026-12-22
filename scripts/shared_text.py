@@ -356,13 +356,15 @@ class SharedText:
         layer=root.find("layer[@name='Attract Title and Prompts']")
         if layer is None:raise ValueError((path,'missing Attract Title and Prompts'))
         cells=self.p.parse_csv(layer.find('data'),layer.get('name'))
-        specs=((15,15,24,'START GAME'),(17,15,21,'OPTIONS'),(19,15,21,'CREDITS'))
+        specs=((15,13,26,'1 PLAYER START'),(17,13,26,'2 PLAYER START'),
+               (19,15,21,'OPTIONS'),(21,15,21,'CREDITS'))
         attract_rows=[]
         for row,lo,hi,label in specs:
             row_gids=cells[row*40:(row+1)*40]
             raw=[self.p.raw_char_code(root,path,gid&self.p.GID_MASK) for gid in row_gids]
             codes=[c if 0<=c<=35 else 36 for c in raw]
-            expected=[36 if char==' ' else ord(char)-55 for char in label]
+            expected=[36 if char==' ' else int(char) if char.isdigit() else ord(char)-55
+                      for char in label]
             matches=[col for col in range(41-len(expected)) if codes[col:col+len(expected)]==expected]
             if (hi-lo+1!=len(expected) or codes[lo:hi+1]!=expected or matches!=[lo]):
                 raise ValueError((path,'authored attract menu span mismatch',row,lo,hi,label,matches))

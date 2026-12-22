@@ -51,6 +51,7 @@ BOOT_FLAG   equ $02F0
 BOOT_PROOF  equ $02F1
 BOOT_SEGMENTS equ $02F2
 BOOT_BOX    equ $02F3
+; @audit {"id":"boot-loading-tile-scratch","kind":"scratch","symbol":"BOOT_CELL_X","aliases":["BOOT_CELL_Y","BOOT_ROW","BOOT_COL","BOOT_TILE_PTR","BOOT_DEST"],"width":8,"mapping":"unbanked-low-ram","phases":["boot"],"owner":"Bootstrap loading-screen tile renderer","initialization":"Loading tile draw assigns the cursor, source and destination before consuming them.","lifetime":"Each tile draw before gmc_bootstrap hands off to resident startup.","clobbers":"The same addresses transfer to the alternating player session after boot."}
 BOOT_CELL_X equ $02F4
 BOOT_CELL_Y equ $02F5
 BOOT_ROW    equ $02F6

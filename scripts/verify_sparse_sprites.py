@@ -137,6 +137,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--bank3", type=Path, default=BUILD / "ladybug-sparse-bank3.bin")
     parser.add_argument("--loader", type=Path, default=BUILD / "ladybug-sparse-loader.inc")
     parser.add_argument("--manifest", type=Path, default=BUILD / "ladybug-sparse-layout.json")
+    parser.add_argument("--two-player", type=Path)
     return parser.parse_args()
 
 
@@ -793,6 +794,9 @@ def main() -> None:
         "presentation_auxiliary": bytearray(len(aux_runtime_stage)),
         "phase_tile_patches": bytearray(len(tile_patches)),
     }
+    two_player = args.two_player.read_bytes() if args.two_player else b""
+    reconstructed["two_player_page_27"] = bytearray(len(two_player))
+    coverage["two_player_page_27"] = bytearray(len(two_player))
     source_coverage = {
         0: bytearray(CART_READABLE_BYTES),
         2: bytearray(CART_READABLE_BYTES),
@@ -909,6 +913,9 @@ def main() -> None:
         elif target == "enemy_helper_page34":
             target_page_base = 0x34
             target_address = 0xA8A0
+        elif target == "two_player_page_27":
+            target_page_base = 0x27
+            target_address = WINDOW_BASE
         elif target == "audio_runtime":
             target_page_base = 0x3D
             target_address = WINDOW_BASE
@@ -939,6 +946,11 @@ def main() -> None:
             raise SystemExit("sparse proof: target segment coverage overlaps")
         reconstructed[target][target_offset:destination_end] = source
         coverage[target][target_offset:destination_end] = b"\x01" * count
+
+    if (len(two_player) > 0x1800 or
+            reconstructed["two_player_page_27"] != two_player or
+            not all(coverage["two_player_page_27"])):
+        raise SystemExit("sparse proof: two-player helper differs")
 
     expected_streams = {
         "page39", "presentation_page_3a", "event_page_25", "event_page_26",

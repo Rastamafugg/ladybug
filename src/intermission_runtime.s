@@ -329,6 +329,7 @@ im_step_done
         lda     im_kind
         cmpa    #1
         beq     im_award_extra
+im_award_special
         ; SPECIAL arrival: award 100,000 BCD points when Lady Bug overlaps coin.
         lda     <SCORE_BCD
         adda    #$10
@@ -354,7 +355,7 @@ im_check_final_hud
         lda     im_kind
         cmpa    #1
         beq     im_final_extra
-        ; SPECIAL: update P1 score HUD and despawn the 16x16 coin at (80,16).
+        ; SPECIAL: update active player score HUD and despawn the 16x16 coin at (80,16).
         lda     #PRESENTATION_HUD_DRAW_PRIMARY
         clrb
         jsr     PRES_MAIN_SHARED_HUD

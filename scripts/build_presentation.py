@@ -954,7 +954,7 @@ def presentation_pen_map(
     if role == "attract":
         if 7 <= y <= 12 and 9 <= x <= 30 and 164 <= raw_code <= 197:
             return (BLACK, WHITE, LIGHT_BLUE, LIGHT_BLUE)
-        if (y == 15 and source_layer == "Attract Title and Prompts"
+        if (y in (15, 17, 19, 21) and source_layer == "Attract Title and Prompts"
                 and 0 <= raw_code <= 35):
             return (BLACK, PURPLE, PURPLE, PURPLE)
         if y == 18 and 13 <= x <= 26:
@@ -2351,7 +2351,7 @@ def emit_hud_layout_include(path: Path, hud_layout: dict[str, dict[str, object]]
             f"{prefix}_Y equ {y}",
             f"{prefix}_WIDTH equ {width}",
         ))
-    for name in ("P1_LABEL", "P1_SCORE"):
+    for name in ("P1_LABEL", "P1_SCORE", "P2_LABEL", "P2_SCORE"):
         field = hud_layout[name]
         prefix = f"PRESENTATION_HUD_{name}"
         lines.extend((

@@ -19,6 +19,184 @@
   ],
   "modules": [
     {
+      "id": "two-player-runtime",
+      "title": "Page-$27 alternating player controller",
+      "source": "src/two_player_runtime.s",
+      "listing": "ladybug-two-player.lst",
+      "map": "ladybug-two-player.map",
+      "binary": "ladybug-two-player.bin",
+      "routines": [
+        {
+          "name": "hud_player_scores",
+          "profile": "render",
+          "purpose": "Paint the score and rank label fields for the selected BACK surface.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-hud-player-scores"
+        },
+        {
+          "name": "hps_label",
+          "profile": "render",
+          "purpose": "Paint the three authored player rank glyphs.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-hps-label"
+        },
+        {
+          "name": "hps_blank_field",
+          "profile": "render",
+          "purpose": "Clear a player score field on the selected BACK stage surface.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-hps-blank-field"
+        },
+        {
+          "name": "tp_reset_enemies_impl",
+          "profile": "state",
+          "purpose": "Reset enemy lifecycle, perimeter timer and pursuit for a new life.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-reset-enemies-impl"
+        },
+        {
+          "name": "tp_new_session_impl",
+          "profile": "state",
+          "purpose": "Initialize player ownership and the unused player-two HUD record.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-new-session-impl"
+        },
+        {
+          "name": "tp_death_impl",
+          "profile": "state",
+          "purpose": "Record terminal retirement or save a player with a consumed reserve.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-death-impl"
+        },
+        {
+          "name": "tp_begin_turn_impl",
+          "profile": "state",
+          "purpose": "Restore an initialized player or prepare an independent fresh turn.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-begin-turn-impl"
+        },
+        {
+          "name": "tp_after_over_impl",
+          "profile": "state",
+          "purpose": "Select a survivor after the Game Over dwell.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-after-over-impl"
+        },
+        {
+          "name": "tp_name_next_impl",
+          "profile": "state",
+          "purpose": "Load the finished player score and stage in player order.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-name-next-impl"
+        },
+        {
+          "name": "tp_init_game_impl",
+          "profile": "state",
+          "purpose": "Initialize the complete-profile fresh gameplay record.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-init-game-impl"
+        },
+        {
+          "name": "tp_save",
+          "profile": "state",
+          "purpose": "Save the active player's live state to its snapshot.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-save"
+        },
+        {
+          "name": "tp_restore",
+          "profile": "state",
+          "purpose": "Restore the active player's complete snapshot to live state.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-restore"
+        },
+        {
+          "name": "tp_snapshot_addr",
+          "profile": "state",
+          "purpose": "Resolve a zero-based player index to its snapshot memory.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-snapshot-addr"
+        },
+        {
+          "name": "tp_copy_range",
+          "profile": "state",
+          "purpose": "Copy a bounded contiguous range of snapshot bytes.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-copy-range"
+        }
+      ],
+      "label_classifications": [
+        {
+          "name": "two_player_end",
+          "kind": "boundary",
+          "reason": "Exclusive controller image boundary before the snapshot slots."
+        },
+        {
+          "name": "tp_ranges",
+          "kind": "data",
+          "reason": "Ordered live address and length pairs for the 664-byte snapshot."
+        },
+        {
+          "name": "hps_second_glyphs",
+          "kind": "data",
+          "reason": "Shared-font codes for the second score label."
+        },
+        {
+          "name": "hps_first_glyphs",
+          "kind": "data",
+          "reason": "Shared-font codes for the first score label."
+        }
+      ],
+      "external_symbols": [
+        "PRES_MODULE_DRAW_SCORE",
+        "PRES_MAIN_SHARED_MASK",
+        "reload_box_timer",
+        "hud_snapshot_capture_player",
+        "reset_bonus_colour"
+      ],
+      "relocations": [
+        {
+          "id": "alternating-player-controller-page27",
+          "assembled": {
+            "address": "0x8000"
+          },
+          "runtime_destination": {
+            "address": "0x8000",
+            "physical_page": "0x27"
+          },
+          "length_source": "binary"
+        }
+      ]
+    },
+    {
       "id": "resident-runtime",
       "title": "Resident runtime",
       "source": "src/main.s",
@@ -26,6 +204,87 @@
       "map": "ladybug.map",
       "binary": "ladybug-runtime.rom",
       "routines": [
+        {
+          "name": "tp_hud_scores",
+          "profile": "render",
+          "purpose": "Draw player score fields through the banked painter while preserving PAR4.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-hud-scores"
+        },
+        {
+          "name": "tp_call",
+          "profile": "state",
+          "purpose": "Map page $27 for one controller callback and restore caller PAR4 and condition codes.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-call"
+        },
+        {
+          "name": "tp_new_session",
+          "profile": "state",
+          "purpose": "Reset alternating-session ownership for the selected player count.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-new-session"
+        },
+        {
+          "name": "tp_death",
+          "profile": "state",
+          "purpose": "Save the active player and schedule the next eligible turn.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-death"
+        },
+        {
+          "name": "tp_begin_turn",
+          "profile": "state",
+          "purpose": "Apply a pending handoff while preserving the framebuffer mapping.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-begin-turn"
+        },
+        {
+          "name": "tp_name_next",
+          "profile": "state",
+          "purpose": "Load the next finished player's ranking candidate.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-name-next"
+        },
+        {
+          "name": "tp_after_over",
+          "profile": "state",
+          "purpose": "Schedule the survivor after credits dwell on Game Over.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-after-over"
+        },
+        {
+          "name": "tp_gameplay_reentry",
+          "profile": "state",
+          "purpose": "Restore gameplay mapping and invalidate both framebuffer ledgers.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-tp-gameplay-reentry"
+        },
+        {
+          "name": "hud_active_stage",
+          "profile": "render",
+          "purpose": "Read the active stage or the authored Instructions preview stage.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-hud-active-stage"
+        },
         {
           "name": "add_bonus_score",
           "profile": "state",
@@ -2609,6 +2868,8 @@
         }
       ],
       "external_symbols": [
+        "TP_MAIN_NEW_SESSION",
+        "gameplay_reentry",
         "BLIT_TILE",
         "BOOT_LOADING_HYDRATE",
         "DEMO_RUNTIME_TICK",
@@ -4094,6 +4355,9 @@
       "map": "ladybug-highscore-helper.map",
       "binary": "ladybug-highscore-helper.bin",
       "external_symbols": [
+        "TP_MAIN_AFTER_OVER",
+        "TP_MAIN_NAME_NEXT",
+        "TP_MAIN_NEW_SESSION",
         "OPTIONS_PAINT_EXEC",
         "OPTIONS_CYCLE_EXEC",
         "AUDIO_INIT_BANKED",
@@ -4111,6 +4375,15 @@
         "PRES_MODULE_DRAW_SCORE"
       ],
       "routines": [
+        {
+          "name": "highscore_next_player",
+          "profile": "state",
+          "purpose": "Qualify the next finished player against the current table.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-highscore-next-player"
+        },
         {"name": "menu_sound_cycle", "profile": "presentation", "purpose": "Forward Sound sub-menu input from the High Score helper to the Options tail.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"},
         {
           "name": "highscore_commit_name",
@@ -4132,15 +4405,6 @@
           "purpose": "Stage panel char.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-stage-panel-char"
-        },
-        {
-          "name": "stage_panel_read_letters",
-          "profile": "copy",
-          "purpose": "Preserve IRQ and PAR4 around the resident copy of the three active letter variants; return U=$C2 and B=3.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "routines.html#routine-highscore-helper-stage-panel-read-letters"
         },
         {
           "name": "presentation_panel_slice",
@@ -4245,6 +4509,11 @@
         }
       ],
       "label_classifications": [
+        {
+          "name": "stage_player_text",
+          "kind": "data",
+          "reason": "Seven shared-font character codes for the player caption."
+        },
         {"name": "menu_sound_gate_end", "kind": "boundary", "reason": "Bounds the temporary unbanked stack copy."},
         {"name": "menu_sound_bits", "kind": "data", "reason": "Backend detection bits in ID order."},
         {"name": "menu_sound_label", "kind": "data", "reason": "SOUND label raw glyph codes."},
@@ -5468,6 +5737,15 @@
       ],
       "routines": [
         {
+          "name": "hesp_destination",
+          "profile": "render",
+          "purpose": "Select the active player's framebuffer field destination.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-hud-word-helper-hesp-destination"
+        },
+        {
           "name": "hud_word_paint",
           "profile": "render",
           "purpose": "Paint the selected SPECIAL/EXTRA row fully or repaint one changed letter column.",
@@ -5683,6 +5961,11 @@
         }
       ],
       "label_classifications": [
+        {
+          "name": "im_award_special",
+          "kind": "boundary",
+          "reason": "First instruction of the active-player SPECIAL arrival reward."
+        },
         {
           "name": "im_kind",
           "kind": "data",
@@ -6859,6 +7142,10 @@
       "audio-mode-pending",
       "audio-service-gateway",
       "audio-bank-guard",
+      "boot-loading-tile-scratch",
+      "two-player-controls",
+      "two-player-p1-snapshot",
+      "two-player-p2-snapshot",
       "hud-shared-snapshot"
     ]
   }

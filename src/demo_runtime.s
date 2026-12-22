@@ -1,3 +1,11 @@
+; DOC-002 source-contract mirror contract highscore_next_player profile=state: Qualify the next finished player against the current table.
+; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
+; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
+; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
+; DOC-002 source-contract mirror profile state Reads: Owned direct-page and page-$34 state needed for the operation
+; DOC-002 source-contract mirror profile state Writes: Only the owned state fields and render intents required by the operation
+; DOC-002 source-contract mirror profile state Side effects: May enqueue rendering work but does not publish FRONT
+; DOC-002 source-contract mirror profile state Invariants: Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned
 ; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND label at row 18 with the current Options selection colour.
 ; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Forward Sound sub-menu input from the High Score helper to the Options tail.
 ; DOC-002 source-contract mirror contract menu_sound_switch profile=presentation: Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.

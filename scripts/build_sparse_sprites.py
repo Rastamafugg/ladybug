@@ -258,6 +258,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--demo-runtime", type=Path, required=True)
     parser.add_argument("--highscore-runtime", type=Path, required=True)
     parser.add_argument("--highscore-helper", type=Path, required=True)
+    parser.add_argument("--two-player", type=Path)
     parser.add_argument("--intermission-stage", type=Path)
     parser.add_argument("--intermission-runtime", type=Path)
     parser.add_argument("--options-runtime", type=Path)
@@ -518,6 +519,7 @@ def pack_candidate_banks(
         death_payload: bytes = b"",
         keybinding_runtime: bytes = b"",
         hud_word_helper: bytes = b"",
+        two_player: bytes = b"",
         intermission_stage: bytes = b"",
         intermission_runtime: bytes = b"",
         options_runtime: bytes = b"",
@@ -769,6 +771,47 @@ def pack_candidate_banks(
                 source_offset=asset_cursor, details=details,
             ))
             asset_cursor += len(stored)
+
+    if two_player:
+        if len(two_player) > 0x1800:
+            raise ValueError("two-player helper exceeds its $8000-$97FF allocation")
+        # Fill free source intervals after the existing compressed streams
+        # and boot assets have been placed. Sparse records can cross gaps in
+        # ROM without requiring an extra indivisible compressed interval.
+        occupied = {bank: [] for bank in banks}
+        for segment in segments:
+            occupied[segment.bank].append(
+                (segment.source_offset, segment.source_offset + segment.count))
+        for stream in packed_streams:
+            occupied[stream.bank].append(
+                (stream.source_offset, stream.source_offset + len(stream.compressed)))
+        for asset in rom_assets:
+            occupied[asset.bank].append((asset.source_offset,
+                                         asset.source_offset + len(asset.stored)))
+        copied = 0
+        for interval in sources:
+            start = interval.start
+            for used_start, used_end in sorted(occupied[interval.bank] + [(interval.end, interval.end)]):
+                if used_end <= start:
+                    continue
+                if start >= interval.end:
+                    break
+                count = min(max(0, min(used_start, interval.end) - start),
+                            len(two_player) - copied)
+                if count:
+                    banks[interval.bank][start:start + count] = two_player[copied:copied + count]
+                    segments.append(CopySegment(
+                        interval.bank, start, 0x27, WINDOW_BASE + copied,
+                        count, "two_player_page_27", copied,
+                    ))
+                    copied += count
+                if copied == len(two_player):
+                    break
+                start = max(start, used_end)
+            if copied == len(two_player):
+                break
+        if copied != len(two_player):
+            raise ValueError("two-player controller exceeds remaining CPU-readable GMC capacity")
 
     for segment in segments:
         if segment.source_offset + segment.count > CART_READABLE_BYTES:
@@ -1089,6 +1132,7 @@ def main() -> None:
         death_payload=death_payload,
         keybinding_runtime=keybinding_runtime,
         hud_word_helper=hud_word_helper,
+        two_player=args.two_player.read_bytes() if args.two_player else b"",
         intermission_stage=intermission_stage,
         intermission_runtime=intermission_runtime,
         options_runtime=options_runtime,

@@ -818,6 +818,10 @@ if int(highscore_test):
 if int(complete):
     wanted.update({
         'name_late_turn': 'PRES_MAIN_NAME_LATE_TURN',
+        'tp_new_session': 'TP_MAIN_NEW_SESSION',
+        'tp_name_next': 'TP_MAIN_NAME_NEXT',
+        'tp_after_over': 'TP_MAIN_AFTER_OVER',
+        'tp_gameplay_reentry': 'TP_MAIN_GAMEPLAY_REENTRY',
         'presentation_dispatch': 'PRES_MAIN_STATIC_TEXT',
         'dynamic_dispatch': 'PRES_MAIN_DYNAMIC_TEXT',
         'shared_mask': 'PRES_MAIN_SHARED_MASK',
@@ -1328,6 +1332,34 @@ PY
             --intermission-runtime "$INTERMISSION_RUNTIME"
         )
     fi
+    local two_player_args=()
+    if [[ "$COMPLETE_PROFILE" == 1 ]]; then
+        python3 - "$MAP" "$BUILD_DIR/ladybug_two_player_symbols.inc" <<'PY'
+import re
+import sys
+wanted = set("""PRES_MODE HUD_P2_SCORE SCORE_BCD STAGE hud_snapshot_capture_player
+reload_box_timer ENEMY_NORMAL_CURSOR ENEMY_PENDING_TYPE ENEMY_CACHE_TYPE ENEMY_ANIM
+ENEMY_TIMER VEG_STATE ENEMY_DEATH_LATCH PLAYER_TICK_PENDING ENEMY_OLD_VALID
+ENEMY_CAPTURE_DIRTY ENEMY_OLD_FB BOX_INDEX ENEMY_ACTIVE FREEZE_TIMER
+ENEMY_NEST_DIRTY ENEMY_BG_RING ENEMY_TABLE AI_BFS_HEAD AI_FLOW_FIELD AI_FLOW_NODES
+HUD_P1_SCORE HUD_ENTRY_SCORE_PHASE HUD_ENTRY_SCORE_PENS FB_INIT_STATE
+RENDER_FLAGS RENDER_GATE_ID RENDER_GATE2_ID ENEMY_RENDER_FLAGS SPECIAL_BITS
+MENU_BONUS_LIFE NEXT_BONUS_BCD LIVES MAZE_DOT_COUNT DOTS_LEFT STAGE_PENDING
+PRES_INTERMISSION DEATH_TIMER DEATH_STATE INITIAL_ENTRY_STATE PLAYER_VISIBLE_ROWS
+PLAYER_ANIM PLAYER_ANIM_TIMER PICKUP_TIMER PICKUP_MULTIPLIER TURN_SNAP
+MULTIPLIER BOX_PHASE reset_bonus_colour FRAMES RNG_STATE ENTITY_CACHE_COLOR HUD_COLOR RF_STAGE""".split())
+entries = dict(re.findall(r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$",
+                          open(sys.argv[1]).read(), re.M))
+with open(sys.argv[2], "w") as output:
+    for name in sorted(wanted):
+        output.write(f"{name} equ ${entries[name]}\n")
+PY
+        lwasm -9 --format=raw -I "$BUILD_DIR" -I "$ROOT/src" \
+            --list="$BUILD_DIR/ladybug-two-player.lst" --symbols \
+            --map="$BUILD_DIR/ladybug-two-player.map" \
+            --output="$BUILD_DIR/ladybug-two-player.bin" "$ROOT/src/two_player_runtime.s"
+        two_player_args=(--two-player "$BUILD_DIR/ladybug-two-player.bin")
+    fi
     local loading_args=()
     if [[ "$COMPLETE_PROFILE" == 1 ]]; then
         python3 "$ROOT/scripts/build_loading.py" \
@@ -1335,7 +1367,7 @@ PY
             "$BUILD_DIR/ladybug-loading-spans.bin" "$BUILD_DIR/ladybug-loading-bootstrap.bin"
         loading_args=(--loading-spans "$BUILD_DIR/ladybug-loading-spans.bin")
     fi
-    python3 "$ROOT/scripts/build_sparse_sprites.py" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
+    python3 "$ROOT/scripts/build_sparse_sprites.py" "${two_player_args[@]}" "${adaptive_args[@]}" "${keybinding_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \
@@ -1370,7 +1402,7 @@ PY
         --loader-output "$SPARSE_LOADER" \
         --manifest-output "$SPARSE_MANIFEST"
 
-    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${adaptive_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
+    python3 "$ROOT/scripts/verify_sparse_sprites.py" "${two_player_args[@]}" "${adaptive_args[@]}" "${intermission_args[@]}" "${loading_args[@]}" "${options_args[@]}" \
         --event-art-input "$EVENT_ART_RAW" \
         --dinosaur-input "$DINOSAUR_ART_RAW" \
         --asset-manifest-input "$EVENT_ASSETS_MANIFEST" \

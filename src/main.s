@@ -1,3 +1,12 @@
+; DOC-002 source-contract mirror contract tp_hud_scores profile=render: Draw player score fields through the banked painter while preserving PAR4.
+; DOC-002 source-contract mirror contract tp_call profile=state: Map page $27 for one controller callback and restore caller PAR4 and condition codes.
+; DOC-002 source-contract mirror contract hud_active_stage profile=render: Read the active stage or the authored Instructions preview stage.
+; DOC-002 source-contract mirror contract tp_gameplay_reentry profile=state: Restore gameplay mapping and invalidate both framebuffer ledgers.
+; DOC-002 source-contract mirror contract tp_after_over profile=state: Schedule the survivor after credits dwell on Game Over.
+; DOC-002 source-contract mirror contract tp_name_next profile=state: Load the next finished player's ranking candidate.
+; DOC-002 source-contract mirror contract tp_begin_turn profile=state: Apply a pending handoff while preserving the framebuffer mapping.
+; DOC-002 source-contract mirror contract tp_death profile=state: Save the active player and schedule the next eligible turn.
+; DOC-002 source-contract mirror contract tp_new_session profile=state: Reset alternating-session ownership for the selected player count.
 ; DOC-002 source-contract mirror contract reset_bonus_colour profile=state: Initialize the existing collectible cycle red with thirty scheduled ticks and invalidate the existing entity colour cache at initial and next-stage boundaries.
 ; DOC-002 source-contract mirror contract presentation_key_service profile=input: Call the bounded physical key component, restore the caller bank mapping, and advance directional menu repeat after a scan.
 ; DOC-002 source-contract mirror contract menu_repeat profile=input: Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.
@@ -290,7 +299,7 @@ PRES_INTERMISSION equ $00A8     ; 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011)
 PRES_TMP_H equ $00C2
 PRES_HIGHSCORE_BASE equ $AF84
 ; FEAT-013 shared snapshot; boot streams have retired before initialization.
-; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all player-one bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; player two is reserved and zero while one-player mode is active.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper"]}
+; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all active-player bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; The inactive record retains its most recently captured HUD values.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper","two-player-runtime"]}
 ; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized before resident audio can run.","initialization":"Cartridge bootstrap, disk sound detection, or direct resident entry","clobbers":"Retains the boot-selected audio page."}
 ; @audit {"id":"disk-sound-inventory","kind":"scratch","symbol":"DISK_BUILD_FLAG","width":16,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Disk boot sound inventory","lifetime":"Retained after boot; the inventory fields are defined when the flag is $5A.","initialization":"Disk loader publishes the inventory after final DSKCON read; cartridge bootstrap clears the flag.","clobbers":"The foreground leaves this block intact."}
 HUD_SHARED_BASE equ $02A0
@@ -596,6 +605,9 @@ ERF_ZONE_ENTITY equ $80        ; transient resident request: overlay entities in
 ;==============================================================================
 ;  Cart ROM
 ;==============================================================================
+; @audit {"id":"two-player-controls","kind":"scratch","symbol":"PLAYER_COUNT","aliases":["ACTIVE_PLAYER","PLAYER_INIT","PLAYER_FINISHED","PLAYER_QUALIFY","PLAYER_NAME","TURN_STATE","TURN_TARGET"],"width":8,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Alternating player session","initialization":"tp_new_session after final bootstrap prepare","lifetime":"From resident startup through return to Attract and subsequent sessions.","clobbers":"Reuse of boot-only $02F4-$02FB after final loading-screen tile write.","reference_modules":["resident-runtime","presentation-runtime","two-player-runtime","hud-word-helper","highscore-runtime","highscore-helper"]}
+        include "two_player.inc"
+
         org     $C000
 
         fcc     "DK"            ; ROM-pack autostart magic; FIRQ -> $C002
@@ -780,6 +792,8 @@ startup_top_name
         bne     startup_score_row
         inc     PRES_HS_READY
         jsr     hud_snapshot_init
+        ldb     #1
+        lbsr    tp_new_session
         endc
         clr     PLAYER_BG_VALID
         clra
@@ -1164,6 +1178,10 @@ iet_enable_input
 ;==============================================================================
 init_game_state
         ifne COMPLETE_PROFILE
+        ldx     #TP_INIT_GAME
+        lbra    tp_call
+        else
+        ifne COMPLETE_PROFILE
         clr     HUD_PLAYER_VALID
         clr     HUD_ENTRY_SCORE_PHASE
         clr     HUD_ENTRY_SCORE_PENS
@@ -1217,6 +1235,7 @@ igs_defaults
         lbsr    reload_box_timer
         clr     BOX_INDEX
         clr     BOX_PHASE
+        endc
 ; DOC-002 source-contract mirror contract reset_bonus_colour profile=state: Initialize the level collectible cycle red for thirty scheduled ticks and invalidate its existing cache.
 reset_bonus_colour
         lda     #COLOR_RED
@@ -1497,7 +1516,7 @@ draw_multiplier_hud
         lda     PRES_SCREEN
         cmpa    #PRESENTATION_MAP_INSTRUCTIONS
         beq     dmh_instructions
-        lda     HUD_P1_MULTIPLIER
+        lda     MULTIPLIER
         bra     dmh_value_ready
 dmh_instructions
         lda     #1
@@ -1642,6 +1661,18 @@ dwph_extra_next
         rts
         endc
 
+        ifne COMPLETE_PROFILE
+hud_active_stage
+        lda     PRES_SCREEN
+        cmpa    #PRESENTATION_MAP_INSTRUCTIONS
+        beq     hud_instruction_stage
+        lda     STAGE
+        rts
+hud_instruction_stage
+        lda     #1
+        rts
+        endc
+
 draw_hud
         ifne COMPLETE_PROFILE
 ; A selects HUD groups. On Instructions, nonzero B selects its generated
@@ -1668,7 +1699,7 @@ draw_shared_hud equ draw_hud
         sta     HUD_Y
         lda     #TEXT_PART
         sta     HUD_COLOR
-        lda     HUD_P1_STAGE
+        lbsr    hud_active_stage
         jsr     asset_draw_part_value
         bsr     draw_vegetable_hud
 dhu_no_primary
@@ -1750,7 +1781,7 @@ dhu_stage_digit
 ; its four-digit 1000..9500 value at columns 36-39 on row 3.
 draw_vegetable_hud
         ifne COMPLETE_PROFILE
-        lda     HUD_P1_STAGE
+        lbsr    hud_active_stage
         else
         lda     STAGE
         endc
@@ -1954,7 +1985,10 @@ dl_marker
         lda     ENTITY_WORK
         jsr     life_marker_position
         lda     ENTITY_WORK
-        cmpa    HUD_P1_LIVES
+        ldb     PRES_SCREEN
+        cmpb    #PRESENTATION_MAP_INSTRUCTIONS
+        beq     dl_erase
+        cmpa    LIVES
         bhs     dl_erase
         bsr     draw_life_marker
         bra     dl_next
@@ -4654,6 +4688,12 @@ dt_finish_blank
         beq     dt_game_over
         deca
         sta     LIVES
+        ifne COMPLETE_PROFILE
+        clrb
+        lbsr    tp_death
+        tsta
+        bne     dt_game_over_pose
+        endc
         clr     PLAYER_BG_VALID
         clr     FB_META_A+FBM_PLAYER_VALID
         clr     FB_META_B+FBM_PLAYER_VALID
@@ -4673,6 +4713,11 @@ dt_entry_done
         clr     DEATH_STATE
         rts
 dt_game_over
+        ifne COMPLETE_PROFILE
+        ldb     #1
+        lbsr    tp_death
+        endc
+dt_game_over_pose
         lda     #4
         sta     DEATH_STATE
         lda     #DIR_NONE
@@ -5223,6 +5268,10 @@ irq_handler
 ; Cold enemy lifecycle reset lives in resident space so the frame-critical
 ; bank-3 module retains room for bounded compositor paths.
 reset_enemy_state
+        ifne COMPLETE_PROFILE
+        ldx     #TP_RESET_ENEMIES
+        bra     tp_call
+        else
         clr     ENEMY_NORMAL_CURSOR
         lda     #$FF
         sta     ENEMY_PENDING_TYPE
@@ -5267,6 +5316,46 @@ ai_reset_field
         decb
         bne     ai_reset_field
         rts
+        endc
+
+        ifne COMPLETE_PROFILE
+tp_new_session
+        ldx     #TP_NEW_SESSION
+        bra     tp_call
+tp_death
+        lda     PLAYER_COUNT
+        cmpa    #2
+        beq     tp_death_banked
+        clra
+        rts
+tp_death_banked
+        ldx     #TP_DEATH
+        bra     tp_call
+tp_begin_turn
+        ldx     #TP_BEGIN_TURN
+        bra     tp_call
+tp_name_next
+        ldx     #TP_NAME_NEXT
+        bra     tp_call
+tp_after_over
+        ldx     #TP_AFTER_OVER
+        bra     tp_call
+tp_hud_scores
+        ldx     #TP_HUD_SCORES
+tp_call
+        ; Vbord may remap BACK. Sampled audio FIRQ uses only unbanked state
+        ; and I/O, so keep it available during snapshot and HUD work.
+        pshs    cc
+        orcc    #$10
+        lda     PAR_EXEC+4
+        pshs    a
+        lda     #$27
+        sta     PAR_EXEC+4
+        jsr     ,x
+        puls    b
+        stb     PAR_EXEC+4
+        puls    cc,pc
+        endc
 
 reload_enemy_box_timer
         lbra    reload_box_timer
@@ -5568,21 +5657,55 @@ par_table
 
         ifne    COMPLETE_PROFILE
         include "ladybug_presentation.inc"
+tp_gameplay_reentry
+        lda     #$34            ; shared initializers write game-state through PAR_EXEC+5
+        sta     PAR_EXEC+5
+        lda     FB_BACK_ID         ; owner 0 -> $30; owner 1 -> $2C
+        nega
+        lsla
+        lsla
+        adda    #$30
+        ldx     #PAR_EXEC+1
+        ldb     #4
+tp_gameplay_reentry_map_page
+        sta     ,x+
+        inca
+        decb
+        bne     tp_gameplay_reentry_map_page
+        ldx     #FB_META_A      ; invalidate both 256-byte A/B ledgers
+        clra
+        clrb
+tp_gameplay_reentry_clear
+        std     ,x++
+        cmpx    #FB_META_B+$100
+        blo     tp_gameplay_reentry_clear
+        rts
+
 install_phase_tiles_for_screen
+        lbsr    tp_begin_turn
+        tsta
+        bne     tp_init_actors
         lbsr    init_game_state
         lbsr    init_maze_state
         lbsr    init_gate_state
         lbsr    init_entities
+tp_init_actors
         lbsr    init_player
         lbsr    init_enemy
-        inc     FB_INIT_STATE
+        lda     #1
+        sta     FB_INIT_STATE
         lda     #RF_STAGE
         sta     RENDER_FLAGS
         rts
 
-; Caller masks IRQ and maps PAR4=$34. Copy only the final three active
-; record variant fields to $C2-$C4; preserve mapping and entity state.
+; Copy the final three active record variants to $C2-$C4 through PAR4.
 read_stage_letter_variants
+        pshs    cc
+        orcc    #$10
+        lda     PAR_EXEC+4
+        pshs    a
+        lda     #$34
+        sta     PAR_EXEC+4
         ldx     #$8377
         ldb     <ENTITY_COUNT
         lslb
@@ -5595,7 +5718,9 @@ read_stage_letter_variants
         sta     <$C4
         ldu     #PRES_TMP_H
         ldb     #3
-        rts
+        puls    a
+        sta     PAR_EXEC+4
+        puls    cc,pc
 
 ; Return bridge for code executing from the page-$24 auxiliary through a
 ; resident routine that temporarily changes PAR5. The caller stores its
@@ -5840,7 +5965,12 @@ hst_copy
 
 ; Capture the current player-owned values before any gameplay HUD painter runs.
 hud_snapshot_capture_player
+        lda     ACTIVE_PLAYER
+        lsla
+        lsla
+        lsla
         ldx     #HUD_P1_SCORE
+        leax    a,x
         ldd     <SCORE_BCD
         std     ,x++
         lda     <SCORE_BCD+2

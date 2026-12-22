@@ -128,6 +128,12 @@ def verify_boot(build, manifest, xroar, gdb):
                 f"set {{unsigned char}}0xffa5 = {item['page']}",
                 f"dump binary memory {name}.bin 0xa000 {0xa000 + item['bytes']:#x}",
             ))
+        two_player = build / "ladybug-two-player.bin"
+        if two_player.is_file():
+            commands.extend((
+                "set {unsigned char}0xffa5 = 0x27",
+                f"dump binary memory two_player.bin 0xa000 {0xa000 + two_player.stat().st_size:#x}",
+            ))
         commands.extend((
             "set {unsigned char}0xffa5 = 0x34",
             f"tbreak *0x{attract:04x}", "continue",
@@ -174,6 +180,10 @@ def verify_boot(build, manifest, xroar, gdb):
         for name, item in {**manifest["audio"], "sound_panel": manifest["sound_panel"]}.items():
             require(digest((tmp / f"{name}.bin").read_bytes()) == item["sha256"],
                     f"physical page for {name} differs")
+        if two_player.is_file():
+            require((tmp / "two_player.bin").read_bytes() == two_player.read_bytes(),
+                    "physical page $27 differs from the assembled controller")
+            print(f"F24-01 disk page 27 PASS {two_player.stat().st_size} loaded bytes")
     elapsed = time.monotonic() - start
     require(elapsed <= DEADLINE, f"boot phase exceeded its deadline ({elapsed:.2f}s)")
     print(f"F21-02 PASS {elapsed:.2f}/{DEADLINE}s, C002 to Attract, "
