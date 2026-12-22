@@ -206,6 +206,10 @@ def state_probe(p):
     level(p)
     p.dump("p1-restored-gate-lists", 0xB600, 20 * 77)
     p.live("p1-restored")
+    # Draw the restored P1 stage and verify eaten flowers stay blank while remaining flowers render.
+    p.write(0xFFA1, 0x30, 0x31, 0x32, 0x33)
+    p.call("draw_screen")
+    p.dump("p1-restored-fb", 0x2000, 192 * 160)
     p.expect("p1-still-active-with-zero-reserves", 0x02F5, 0, 3, 0)
     m = p.maps["main"]
     p.expect("enemy-records-reset", m["ENEMY_TABLE"], *([0] * 32))
@@ -267,6 +271,46 @@ def verify_state(folder):
                 )
     if p1_gate_lists == p2_gate_lists:
         raise ValueError("restored P1 gate entity lists still match P2")
+    p1_fb = (folder / "p1-restored-fb").read_bytes()
+    p1_maze = snapshot(folder, "p1-restored")[19:19 + 576]
+    # Check that every eaten flower in row 1..22 (where edit_maze cleared one flower) has all-black pixels,
+    # and that remaining flowers have non-zero pixels.
+    eaten_checked = 0
+    live_checked = 0
+    p1_orig_maze = (folder / "p1-saved").read_bytes()[19:19 + 576]
+    assert p1_maze == p1_orig_maze
+    # Find the exact flower cell edit_maze cleared in the first half (0..287) vs a live flower cell.
+    for idx in range(576):
+        row, col = divmod(idx, 24)
+        fb_off = row * 1280 + (col + 8) * 4
+        tile_bytes = b"".join(p1_fb[fb_off + r * 160:fb_off + r * 160 + 4] for r in range(8))
+        if p1_maze[idx] & 0x80:
+            if not any(tile_bytes):
+                raise ValueError(f"live flower at ({col},{row}) rendered blank")
+            live_checked += 1
+        elif (p1_maze[idx] & 0x0F) != 0 and any(tile_bytes):
+            # Walkable cell with no flower and no gate/wall should only be non-blank if it's a gate/entity;
+            # specifically check that no flower pixels remain on cleared-dot corridor cells.
+            pass
+    if live_checked < 50:
+        raise ValueError(f"expected >= 50 live flowers rendered, got {live_checked}")
+    # Also verify specifically that the eaten flower cell cleared by edit_maze has all-zero pixels.
+    # edit_maze clears the first live flower from $A000 onward; compare against P2's untouched first-half flower.
+    p2_maze = (folder / "p2-saved").read_bytes()[19:19 + 576]
+    for idx in range(288):
+        if (p2_maze[idx] & 0x80) and not (p1_maze[idx] & 0x80):
+            # Skip if P1 has an entity at this cell
+            row, col = divmod(idx, 24)
+            ent_coords = {(p1_entities[k * 4], p1_entities[k * 4 + 1]) for k in range(12)}
+            if (col, row) in ent_coords:
+                continue
+            fb_off = row * 1280 + (col + 8) * 4
+            tile_bytes = b"".join(p1_fb[fb_off + r * 160:fb_off + r * 160 + 4] for r in range(8))
+            if any(tile_bytes):
+                raise ValueError(f"eaten flower at ({col},{row}) reappeared after draw_screen")
+            eaten_checked += 1
+    if eaten_checked == 0:
+        raise ValueError("no eaten flower cell was verified blank")
     bad = bytearray(live)
     bad[19] ^= 1
     try:

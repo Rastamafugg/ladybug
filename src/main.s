@@ -4164,6 +4164,10 @@ rgdd_draw
 ; Inputs: stage entity table and maze gate data. Returns: registers undefined.
 ; Side effects: builds all 20 bounded gate/entity association records.
 build_gate_entity_lists
+        ifne COMPLETE_PROFILE
+        ldx     #TP_BUILD_GATE_LISTS
+        lbra    tp_call
+        else
         clr     GATE_ID
 bgel_gate
         lda     GATE_ID
@@ -4282,6 +4286,7 @@ bgel_next
         cmpa    #MAZE_GATE_COUNT
         lblo    bgel_gate
         rts
+        endc
 
 ;==============================================================================
 ; draw_gate_entities
@@ -5143,6 +5148,8 @@ rp_row
 ;   Writes 960 8x8 tiles in row-major order to the framebuffer.
 ;==============================================================================
 draw_screen
+        ldy     #MAZE_STATE
+        sty     ENTITY_PTR
         leau    screen_map,pcr
         ldx     #FB_VIRT
         lda     #SCREEN_HEIGHT
@@ -5152,6 +5159,19 @@ ds_row
 ds_column
         pshs    a,x
         ldb     ,u+
+        cmpa    #32
+        bhi     ds_draw
+        cmpa    #8
+        bls     ds_draw
+        ldy     ENTITY_PTR
+        lda     ,y+
+        sty     ENTITY_PTR
+        tsta
+        bmi     ds_draw
+        cmpb    #MAZE_DOT_TILE
+        bne     ds_draw
+        ldb     #MAZE_CLEAN_TILE
+ds_draw
         ifne COMPLETE_PROFILE
         jsr gameplay_dispatch
         else

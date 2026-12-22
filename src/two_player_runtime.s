@@ -26,6 +26,7 @@
 ; DOC-002 source-contract mirror contract tp_death_impl profile=state: Record terminal retirement or save a player with a consumed reserve.
 ; DOC-002 source-contract mirror contract tp_new_session_impl profile=state: Initialize player ownership and the unused player-two HUD record.
 ; DOC-002 source-contract mirror contract tp_reset_enemies_impl profile=state: Reset enemy lifecycle, perimeter timer and pursuit for a new life.
+; DOC-002 source-contract mirror contract tp_build_gate_lists_impl profile=state: Build all twenty gate-entity replay records from the active stage entity table.
         pragma nodollarlocal,6809
         setdp $00
         include "two_player.inc"
@@ -43,6 +44,7 @@
         jmp     tp_after_over_impl
         jmp     tp_init_game_impl
         jmp     hud_player_scores
+        jmp     tp_build_gate_lists_impl
 
 ; @audit {"id":"two-player-p1-snapshot","kind":"scratch","symbol":"P1_SNAPSHOT","width":664,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 1 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
 P1_SNAPSHOT equ $9800
@@ -411,6 +413,123 @@ hps_first_glyphs
 hps_second_glyphs
         fcb     2,23,13
         include "ladybug_stage_glyphs.inc"
+
+tp_build_gate_lists_impl
+        clr     GATE_ID
+bgel_gate
+        lda     GATE_ID
+        ldb     #GATE_ENTITY_RECORD_SIZE
+        mul
+        addd    #GATE_ENTITY_LISTS
+        tfr     d,y
+        clr     ,y
+        lda     GATE_ID
+        ldb     #3
+        mul
+        ldx     #maze_gates
+        leax    d,x
+        lda     ,x
+        suba    #2
+        sta     GATE_START_X
+        lda     ,x
+        inca
+        sta     GATE_END_X
+        lda     1,x
+        suba    #2
+        sta     GATE_START_Y
+        lda     1,x
+        inca
+        sta     GATE_END_Y
+        ldx     #gate_redraw_neighbors
+        ldb     GATE_ID
+        lda     b,x
+        beq     bgel_scan
+        deca
+        ldb     #3
+        mul
+        ldx     #maze_gates
+        leax    d,x
+        lda     ,x
+        suba    #2
+        cmpa    GATE_START_X
+        bhs     bgel_neighbor_end_x
+        sta     GATE_START_X
+bgel_neighbor_end_x
+        lda     ,x
+        inca
+        cmpa    GATE_END_X
+        bls     bgel_neighbor_start_y
+        sta     GATE_END_X
+bgel_neighbor_start_y
+        lda     1,x
+        suba    #2
+        cmpa    GATE_START_Y
+        bhs     bgel_neighbor_end_y
+        sta     GATE_START_Y
+bgel_neighbor_end_y
+        lda     1,x
+        inca
+        cmpa    GATE_END_Y
+        bls     bgel_scan
+        sta     GATE_END_Y
+bgel_scan
+        ldd     GATE_START_X
+        std     ,y
+        ldd     GATE_END_X
+        std     2,y
+        clr     4,y
+        sty     OBJ_SOURCE
+        clr     GATE_COPY_COUNT
+        leay    5,y
+        ldx     #ENTITY_TABLE
+        lda     ENTITY_COUNT
+        sta     ENTITY_WORK
+        ldu     #ENTITY_GATE_CACHE
+bgel_entity
+        lda     ,x
+        cmpa    GATE_START_X
+        blo     bgel_next
+        deca
+        cmpa    GATE_END_X
+        bhi     bgel_next
+        lda     1,x
+        cmpa    GATE_START_Y
+        blo     bgel_next
+        deca
+        cmpa    GATE_END_Y
+        bhi     bgel_next
+        inc     GATE_COPY_COUNT
+        stx     ,y++
+        stu     ,y++
+        pshs    u
+        lda     1,x
+        deca
+        ldb     #5
+        mul
+        tfr     b,a
+        clrb
+        addd    #FB_VIRT
+        tfr     d,u
+        lda     ,x
+        adda    #7
+        lsla
+        lsla
+        leau    a,u
+        stu     ,y++
+        puls    u
+bgel_next
+        leau    128,u
+        leax    4,x
+        dec     ENTITY_WORK
+        bne     bgel_entity
+        ldy     OBJ_SOURCE
+        lda     GATE_COPY_COUNT
+        sta     4,y
+        inc     GATE_ID
+        lda     GATE_ID
+        cmpa    #MAZE_GATE_COUNT
+        lblo    bgel_gate
+        rts
 
 
 two_player_end
