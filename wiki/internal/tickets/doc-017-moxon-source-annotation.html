@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DOC-017 Moxon-Style Source Annotation &amp; Publishable Reference Site &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; documentation ticket</p>
+      <h1>DOC-017 Moxon-Style Source Annotation &amp; Publishable Reference Site <span class="wiki-badge">In Progress</span></h1>
+      <p class="wiki-meta">Annotate all 22 shipped 6809 modules in the style of Mark Moxon&rsquo;s C64 Elite repository, parse structured in-source headers directly in DOC-002 tooling, author reader-facing deep dives, and publish a static HTML reference site.</p>
+    </header>
+
+    <section>
+      <h2>Identity and ordering</h2>
+      <ul>
+        <li><strong>Status:</strong> In Progress (<code>Ready</code> contract certified 2026-12-26 on <code>docs/doc017-moxon-source-annotation</code>)</li>
+        <li><strong>Created / updated:</strong> 2026-12-26 / 2026-12-26</li>
+        <li><strong>Priority / order:</strong> P2 / active</li>
+        <li><strong>Roadmap or source:</strong> User request modeling Ladybug&rsquo;s source commentary and web reference on <code>markmoxon/elite-source-code-commodore-64</code>; extends <a href="doc-002-assembly-source-traceability.html">DOC-002</a> and <a href="doc-010-generated-ownership-audit.html">DOC-010</a>.</li>
+        <li><strong>Owner:</strong> Parent integration agent (<code>coding-architect</code> design by <code>gpt-6.2-sol</code> medium; implementation waves delegated to <code>gpt-6.2-sol</code> medium in isolated worktrees).</li>
+        <li><strong>Dependencies:</strong> <code>FEAT-024</code>, <code>FEAT-025</code>, <code>FEAT-026</code>, and <code>af76582f</code> merged into <code>main</code> (satisfied 2026-12-26).</li>
+        <li><strong>Certified baseline revision:</strong> <code>main</code> at <code>af76582f</code> (clean WSL disk+ROM build passed 2026-12-26 in 6m54s: ROM SHA-256 <code>8489598084fc7a4693338ca9a904c2e6c62f0f4d5d12c59bf0823ae1290891a8</code>, DSK SHA-256 <code>ded44bca570d3483308f1a863ef93d463512f0a9429704be8ba477cb939afdbc</code>, DOC-002 <code>22/433/9,016</code>, 9/9 mutations rejected, 24/24 audit tests passing).</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Approval brief</h2>
+      <h3>Objective and motivation</h3>
+      <p>Make Ladybug&rsquo;s 6809 assembly codebase readable end-to-end as a standalone software-archaeology style reference, modeled on <code>markmoxon/elite-source-code-commodore-64</code>: every routine, variable, workspace, data table, and instruction block is explained in place with full Moxon-style line-by-line commentary plus block-level narrative; structured in-source headers become the single source-adjacent contract parsed by DOC-002 tooling (retiring redundant top-of-file <code>DOC-002 source-contract mirror</code> lists); reader-facing architectural deep dives are cross-linked via <code>Deep dive:</code> tags; and the generated HTML source browser is upgraded into a self-contained static site ready for GitHub Pages hosting.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li>Current <code>main</code> baseline (<code>af76582f</code>, 2026-12-26): 22 assembled modules, 433 required routines, 9,016 classified global labels passing DOC-002/DOC-010.</li>
+        <li>Prior single observation across 34 shipped <code>src/*.s</code> and <code>src/*.inc</code> files (2026-12-22, pre-FEAT-025/026): 27,571 total lines, 2,259 comment-only lines (948 machine-parsed <code>DOC-002</code>/<code>@audit</code> lines + 1,311 prose/banner lines), 405 inline comments, and 23,976 uncommented code/directive lines (~98.3%).</li>
+        <li>Existing reusable infrastructure: <code>scripts/build_source_reference.py</code>, <code>scripts/verify_source_documentation.py</code>, <code>scripts/source_reference/</code>, and <code>wiki/release/reference/6809/</code>.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <p><strong>In:</strong></p>
+      <ul>
+        <li>Standardized Moxon-style in-source header block (<code>Name:</code>, <code>Type:</code>, <code>Category:</code>, <code>Summary:</code>, <code>Deep dive:</code>, <code>Arguments:</code>, <code>Returns:</code>, <code>Clobbers:</code>, <code>Reads:</code>, <code>Writes:</code>, <code>Side effects:</code>, <code>Invariants:</code>, <code>Other entry points:</code>) documented in <a href="../implementation/coding-conventions.html">coding-conventions.html</a>.</li>
+        <li>Option A tooling upgrade in <code>scripts/source_reference/</code> to parse structured in-source headers directly, enforce fail-closed routine/label/deep-dive coverage, and retire top-of-file <code>; DOC-002 source-contract mirror</code> lists while preserving <code>; @audit {...}</code> JSON records and DOC-010 ownership checks.</li>
+        <li>Full Moxon-style line-by-line commentary on nearly every instruction plus block-level narrative, section banners, and workspace/table annotations across all 22 shipped assembled modules.</li>
+        <li>Reader-facing deep-dive HTML articles cross-linked from source headers via <code>Deep dive:</code> tags.</li>
+        <li>Upgraded static HTML renderer in <code>scripts/source_reference/render.py</code> producing a self-contained GitHub Pages&ndash;compatible site (relative links valid locally and under a repository subpath) and updated <code>README.md</code>.</li>
+      </ul>
+      <p><strong>Out:</strong></p>
+      <ul>
+        <li>Any runtime behavior, opcode, memory-layout, or binary-output change (<code>build/ladybug.rom</code> and <code>build/ladybug.dsk</code> must remain byte-identical).</li>
+        <li>Renaming or reorganizing repository directories into Moxon&rsquo;s numbered <code>1-source-files/</code>..<code>5-disk-images/</code> scheme.</li>
+        <li>Annotating excluded diagnostic/benchmark sources (<code>diag_minimal.s</code>, <code>rom_probe.s</code>, <code>src/tester/</code>, <code>src/bench/</code>) or extending the deferred <code>web/</code> stack.</li>
+      </ul>
+
+      <h3>Scenarios and edge cases</h3>
+      <ul>
+        <li><strong>Golden path:</strong> Reader opens the published site index &rarr; selects a module or deep dive &rarr; reads a routine&rsquo;s formatted header card and narrative/inline-commented 6809 code &rarr; clicks a 6809 mnemonic to view the ISA page, a symbol to jump to its definition/ownership record, or a <code>Deep dive:</code> tag to read the companion article.</li>
+        <li><strong>Shared source files across multiple modules:</strong> Files included in multiple assembled units (e.g., <code>shared_text_*.inc</code>, <code>adaptive_*.s</code>) must resolve headers without duplicate-definition false failures.</li>
+        <li><strong>Generated assembly inputs:</strong> Python-generated assembly/includes (<code>build/adaptive_*.s</code>, <code>build/audio_*.inc</code>) must emit matching structured headers or remain explicitly classified in <code>source_reference*.json</code>.</li>
+        <li><strong>Conditional assembly and secondary entry points:</strong> <code>ifne</code>/<code>ifeq</code> branches and fall-through entry labels declared under <code>Other entry points:</code> must map cleanly to their owning routine.</li>
+        <li><strong>Audit coexistence:</strong> <code>; @audit {...}</code> JSON records must remain intact and machine-parseable by DOC-010.</li>
+        <li><strong>GitHub Pages relative links:</strong> Every generated link must use relative paths valid both on local file/HTTP previews and under a <code>/ladybug/</code> subpath.</li>
+      </ul>
+
+      <h3>Acceptance criteria</h3>
+      <ul>
+        <li>Clean complete+adaptive ROM (<code>build/ladybug.rom</code>) and DECB disk (<code>build/ladybug.dsk</code>) SHA-256 hashes match the pre-edit <code>main</code> baseline byte-for-byte.</li>
+        <li>All 22 shipped modules use the new in-source structured header format with zero remaining legacy top-of-file <code>DOC-002 source-contract mirror</code> blocks, and pass <code>verify_source_documentation.py --all</code>, <code>--fixture</code>, and <code>--mutation-suite</code>.</li>
+        <li>All reader-facing deep dives exist, are indexed, and every <code>Deep dive:</code> tag resolves cleanly.</li>
+        <li>The generated static site bundle passes automated internal/fragment link verification with zero broken links and zero absolute filesystem paths.</li>
+        <li>User manual review (<code>D17-04</code>) confirms commentary quality and browser navigation.</li>
+      </ul>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test cards &mdash; user approved 2026-12-22</h2>
+      <ul>
+        <li><strong><code>D17-01</code> (Byte-identical binary proof &mdash; build/oracle):</strong> Risk: comment edits alter assembled bytes or capacity. Oracle: clean complete+adaptive <code>build/ladybug.rom</code> and <code>build/ladybug.dsk</code> SHA-256 match the <code>main</code> baseline byte-for-byte. Negative control: adding a 1-byte <code>nop</code> changes the hash and fails.</li>
+        <li><strong><code>D17-02</code> (In-source header parser, DOC-002/DOC-010 coverage, &amp; mutation suite &mdash; unit/oracle):</strong> Risk: retired top-of-file mirrors leave undocumented routines, missing contract fields, or dangling <code>Deep dive:</code> tags. Oracle: <code>verify_source_documentation.py --all</code> passes 100% across all 22 modules, plus <code>--fixture</code> and <code>--mutation-suite</code> including new negative controls for missing in-source header, missing required header field, and dangling <code>Deep dive:</code> tag.</li>
+        <li><strong><code>D17-03</code> (Publishable static site &amp; link integrity &mdash; oracle):</strong> Risk: broken relative links, missing 6809 ISA/deep-dive targets, or broken GitHub Pages subpath hosting. Oracle: automated link check over the generated static-site bundle reports 0 broken internal/fragment links and 0 absolute filesystem paths.</li>
+        <li><strong><code>D17-04</code> (User-owned manual review &mdash; manual):</strong> Risk: mechanical/repetitive comments or poor browser readability. Procedure: user inspects sample annotated modules, deep dives, and the rendered static site in a browser. No imposed session deadline per DOC-014.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Architecture and assignment contract</h2>
+      <h3>1. In-source Moxon header grammar</h3>
+      <p>Headers are column-1 full-line comments opened by <code>; === Subroutine ===</code>, <code>; === Variable ===</code>, <code>; === Workspace ===</code>, or <code>; === Table ===</code> and closed by <code>; === End ===</code>. All four require <code>Name</code>, <code>Type</code>, <code>Category</code>, <code>Summary</code>, <code>Deep dive</code>, <code>Reads</code>, <code>Writes</code>, <code>Side effects</code>, and <code>Invariants</code>. <code>Subroutine</code> additionally requires <code>Arguments</code>, <code>Returns</code>, <code>Clobbers</code>, and <code>Other entry points</code>. Literal <code>None</code> denotes an empty applicable field. Prose continuations use <code>;   text</code> (three spaces after <code>;</code>). <code>Name:</code> binds to the first assembler statement after <code>; === End ===</code> in the same physical file and conditional arm (blank lines, prose comments, and <code>; @audit {...}</code> may intervene). <code>Other entry points:</code> uses <code>None</code> or one <code>label - entry contract</code> per line.</p>
+
+      <h3>2. Pipeline, generated assembly, and static site</h3>
+      <ul>
+        <li><strong><code>scripts/source_reference/</code>:</strong> Add typed header/secondary-entry records in <code>model.py</code>; parse per-file headers and listing definition rows (including label-only and <code>equ</code> rows) in <code>source_parser.py</code> and <code>listing_parser.py</code> to disambiguate conditional duplicates (e.g., <code>mainloop</code>, <code>load_done</code>); resolve contracts from active headers in <code>normalize.py</code> while preserving independent required-routine reasons; enforce complete headers and reject legacy <code>DOC-002 source-contract mirror</code> markers after cutover in <code>coverage.py</code> and <code>verify.py</code>; render formatted routine/data cards and publish-relative links in <code>render.py</code> and <code>links.py</code>; preserve <code>; @audit {...}</code> and receipt checks in <code>audit.py</code> and <code>provenance.py</code>.</li>
+        <li><strong>Generated assembly:</strong> Update <code>scripts/build_adaptive_runtime.py</code> to strip comments before scanning tokens for <code>adaptive_reference.inc</code>, partition mapped/banked code on exact statements (<code>adaptive_batch</code>, <code>adaptive_reduce</code>, <code>adaptive_end</code>) carrying headers with definitions, and drop mirror emission. Leave <code>scripts/build_audio.py</code> <code>compile_include()</code> byte-identical for <code>verify_audio_runtime.py</code>.</li>
+        <li><strong>Static site (<code>build/site/</code>):</strong> Retain <code>build/source-reference/</code> for local diagnostics. Add <code>--publish --output build/site</code> emitting <code>.nojekyll</code>, <code>index.html</code>, module/ownership pages, <code>reference/</code> (from <code>wiki/release/reference/</code> with remapped crossings), <code>deep-dives/</code> (from <code>wiki/release/deep-dives/</code>), and <code>shared/css/wiki.css</code>, omitting local build-machine paths. Add <code>verify_source_documentation.py --site-root build/site</code> verifying all internal/fragment links under both <code>file://</code> and <code>https://example.invalid/ladybug/</code>.</li>
+        <li><strong>Deep dives (8 articles under <code>wiki/release/deep-dives/</code>):</strong> <code>boot-and-bank-mapping</code>, <code>framebuffer-publication</code>, <code>adaptive-frame-scheduling</code>, <code>maze-gates-and-enemy-motion</code>, <code>screen-flow-and-intermissions</code>, <code>scores-turns-and-pause</code>, <code>audio-events-and-backends</code>, <code>generated-data-and-fixed-interfaces</code>.</li>
+      </ul>
+
+      <h3>3. Disjoint annotation batches (all 22 assembled modules)</h3>
+      <ul>
+        <li><strong>Batch A:</strong> <code>src/main.s</code>, <code>src/shared_text_runtime.inc</code></li>
+        <li><strong>Batch B:</strong> <code>src/enemy_runtime.s</code>, <code>src/enemy_helpers_page34.s</code>, <code>src/prototype_rate_page34.s</code>, <code>src/perimeter_reset_helper.s</code></li>
+        <li><strong>Batch C:</strong> <code>src/presentation_runtime.s</code>, <code>src/instruction_runtime.s</code>, <code>src/intermission_runtime.s</code>, <code>src/intermission_stage.s</code></li>
+        <li><strong>Batch D:</strong> <code>src/demo_runtime.s</code>, <code>src/shared_text_ranking.inc</code>, <code>src/shared_text_stage.inc</code>, <code>src/options_runtime.s</code>, <code>src/options_layout.inc</code>, <code>src/sound_panel.s</code>, <code>src/keybinding_runtime.s</code></li>
+        <li><strong>Batch E:</strong> <code>src/two_player_runtime.s</code>, <code>src/pause_runtime.inc</code>, <code>src/two_player.inc</code>, <code>src/hud_word_runtime.s</code>, <code>src/gmc_bootstrap.s</code>, <code>src/gmc_loading.inc</code>, <code>src/gmc_lzss_decode.inc</code></li>
+        <li><strong>Batch F:</strong> <code>src/audio_runtime.s</code>, <code>src/adaptive_audio_service.s</code>, <code>src/audio_hw_ay.inc</code>, <code>src/audio_hw_sampled.inc</code>, <code>src/audio_layout.inc</code></li>
+        <li><strong>Batch G:</strong> <code>src/adaptive_runtime.s</code>, <code>src/adaptive_active.s</code>, <code>src/adaptive_interface.inc</code></li>
+      </ul>
+
+      <h3>4. Required commands and branch</h3>
+      <ul>
+        <li><strong>Branch:</strong> <code>docs/doc017-moxon-source-annotation</code> off <code>main</code> (<code>af76582f</code>).</li>
+        <li><strong>D17-01:</strong> <code>timeout 600s env LADYBUG_PROFILE=complete LADYBUG_ADAPTIVE=1 LADYBUG_INPUT=keyboard LADYBUG_AUDIO=gmc LADYBUG_TARGET=disk bash scripts/build.sh build</code> + exact SHA-256 match against <code>af76582f</code> digests.</li>
+        <li><strong>D17-02:</strong> <code>verify_source_documentation.py --config build/source-reference-adaptive.json --wiki-root wiki --generated-root build/source-reference --all</code>, <code>--fixture ... --all --mutation-suite</code>, and <code>test_source_audit.py</code>.</li>
+        <li><strong>D17-03:</strong> <code>build_source_reference.py --config build/source-reference-adaptive.json --publish --output build/site</code> and <code>verify_source_documentation.py --site-root build/site</code>.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Verification and completion</h2>
+      <p>Baseline certified 2026-12-26 at <code>af76582f</code>. Implementation in progress.</p>
+    </section>
+
+    <section>
+      <h2>Decision log</h2>
+      <ul>
+        <li>2026-12-22 &mdash; User selected Option A (in-source header parsing retiring top-of-file DOC-002 mirrors), full Moxon-style line-by-line commentary plus block-level narrative, GitHub Pages static publication, and targeting <code>main</code> after <code>FEAT-024</code> merge; approved <code>DOC-017</code> scope and test cards <code>D17-01</code>&ndash;<code>D17-04</code>.</li>
+        <li>2026-12-26 &mdash; Created canonical ticket in <code>Approved</code> status on merged <code>main</code> (<code>af76582f</code>) and completed read-only <code>coding-architect</code> design via <code>gpt-6.2-sol</code> (medium).</li>
+        <li>2026-12-26 &mdash; Certified clean <code>af76582f</code> baseline (ROM <code>84895980...</code>, DSK <code>ded44bca...</code>, DOC-002 <code>22/433/9,016</code>, 9/9 mutations, 24/24 audit tests in 6m54s), transitioned to <code>Ready</code> &rarr; <code>In Progress</code> on branch <code>docs/doc017-moxon-source-annotation</code>, and began Wave 1 delegation.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+</body>
+</html>
