@@ -70,7 +70,7 @@ class Probe:
         for index, (addr, length) in enumerate(FIELDS):
             self.dump(f"{name}-{index}", addr, 7 * 160 + length)
 
-    def execute(self, directory, xroar, gdb, deadline, *, xroar_args=()):
+    def execute(self, directory, xroar, gdb, deadline, *, xroar_args=(), boot_args=None):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -85,8 +85,8 @@ class Probe:
         with (directory / "emulator.log").open("w") as log:
             process = subprocess.Popen([
                 xroar, "-machine", "coco3", "-ram", "512", "-ui", "null", "-ao", "null",
-                "-no-ratelimit", "-cart-type", "gmc", "-cart-rom",
-                str(self.build / "ladybug.rom"), "-cart-autorun", "-gdb",
+                "-no-ratelimit", *(boot_args if boot_args is not None else (
+                    "-cart-type", "gmc", "-cart-rom", str(self.build / "ladybug.rom"), "-cart-autorun")), "-gdb",
                 "-gdb-ip", "127.0.0.1", "-gdb-port", str(port), *xroar_args,
             ], cwd=directory, stdout=log, stderr=log)
             try:
@@ -95,8 +95,17 @@ class Probe:
                     cwd=directory, capture_output=True, text=True,
                     timeout=max(1, deadline - time.monotonic() - 2),
                 )
+                (directory / 'gdb.log').write_text(result.stdout + result.stderr)
                 if result.returncode:
                     raise ValueError(result.stdout[-1500:] + result.stderr[-1500:])
+            except subprocess.TimeoutExpired as error:
+                output = error.stdout or b''
+                errors = error.stderr or b''
+                (directory/'gdb.log').write_text(
+                    output.decode(errors='replace') if isinstance(output,bytes) else output)
+                with (directory/'gdb.log').open('a') as log_output:
+                    log_output.write(errors.decode(errors='replace') if isinstance(errors,bytes) else errors)
+                raise
             finally:
                 if process.poll() is None:
                     process.kill()

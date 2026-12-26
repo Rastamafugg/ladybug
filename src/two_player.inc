@@ -29,3 +29,12 @@ FBM_SKULL_PENDING equ 195
 FBM_SKULL_COUNT equ 196
 TP_SKULL_TICK equ $801B
 TP_SKULL_DOT equ $801E
+
+; Retired bootstrap proof, segment count and box cursor; runtime only.
+; @audit {"id":"pause-retired-bootstrap-state","kind":"scratch","symbol":"PAUSE_FLAG","aliases":["PAUSE_BREAK","PAUSE_DISPLAY"],"width":3,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Page-$27 pause controller and dedicated VBLANK IRQ","initialization":"startup_gmc_entry clears all three bytes after bootstrap retirement","lifetime":"Runtime session after bootstrap proof and segment scratch retires","clobbers":"Pause flag, physical BREAK history and private display request only","reference_modules":["resident-runtime","two-player-runtime"],"modules":["resident-runtime"]}
+PAUSE_FLAG equ $02F1
+PAUSE_BREAK equ $02F2
+PAUSE_DISPLAY equ $02F3
+TP_MENU_REPEAT equ $8021
+TP_PAUSE_CHECK equ $8024
+TP_PAUSE_IRQ equ $8027

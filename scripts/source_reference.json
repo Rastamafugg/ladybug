@@ -26,10 +26,42 @@
       "map": "ladybug-two-player.map",
       "binary": "ladybug-two-player.bin",
       "routines": [
-        {"name": "tp_skull_dot_impl", "profile": "state", "purpose": "Queue the skull overlay again if a keyed dot update touches its footprint.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-dot-impl"},
-        {"name": "tp_skull_tick_impl", "profile": "state", "purpose": "Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-tick-impl"},
-        {"name": "skull_gate_intersects", "profile": "state", "purpose": "Test the entity footprint against the stored gate bounds.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-skull-gate-intersects"},
-        {"name": "gate_entity_tuple", "profile": "state", "purpose": "Append the entity pointer, cache pointer, and framebuffer address to a gate record.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-gate-entity-tuple"},
+        {
+          "name": "tp_skull_dot_impl",
+          "profile": "state",
+          "purpose": "Queue the skull overlay again if a keyed dot update touches its footprint.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-dot-impl"
+        },
+        {
+          "name": "tp_skull_tick_impl",
+          "profile": "state",
+          "purpose": "Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-tick-impl"
+        },
+        {
+          "name": "skull_gate_intersects",
+          "profile": "state",
+          "purpose": "Test the entity footprint against the stored gate bounds.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-skull-gate-intersects"
+        },
+        {
+          "name": "gate_entity_tuple",
+          "profile": "state",
+          "purpose": "Append the entity pointer, cache pointer, and framebuffer address to a gate record.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-gate-entity-tuple"
+        },
         {
           "name": "tp_build_gate_lists_impl",
           "profile": "state",
@@ -164,23 +196,223 @@
             "called"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-copy-range"
+        },
+        {
+          "name": "pause_check",
+          "profile": "pause",
+          "purpose": "Track BREAK through every phase and enter the menu only on an eligible live rising edge.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-check"
+        },
+        {
+          "name": "pause_run",
+          "profile": "pause",
+          "purpose": "Freeze after pending publication, run the private pause loop and return a direct QUIT result.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-run"
+        },
+        {
+          "name": "pause_publish",
+          "profile": "pause",
+          "purpose": "Wait for the dedicated VBLANK handler to consume a private display request.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-publish"
+        },
+        {
+          "name": "pause_irq",
+          "profile": "pause",
+          "purpose": "Acknowledge VBLANK and service pause scanout or selection without advancing gameplay time.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-irq"
+        },
+        {
+          "name": "pause_copy_front",
+          "profile": "pause",
+          "purpose": "Copy exactly 30720 visible FRONT bytes into compatibility surface C without changing A/B.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-copy-front"
+        },
+        {
+          "name": "pause_paint",
+          "profile": "pause",
+          "purpose": "Clear the full menu rectangle and paint its six authored green border masks and shared-font text.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-paint"
+        },
+        {
+          "name": "pause_paint_options",
+          "profile": "pause",
+          "purpose": "Repaint the two option labels on C using yellow selection and white unselected text.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-paint-options"
+        },
+        {
+          "name": "pause_text",
+          "profile": "pause",
+          "purpose": "Paint shared-font glyphs on C while preserving HUD scratch and borrowed mappings.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-text"
+        },
+        {
+          "name": "pause_scan",
+          "profile": "pause",
+          "purpose": "Sample physical keyboard columns and fixed pause keys without admitting ACTION edges.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-scan"
+        },
+        {
+          "name": "pause_key_down",
+          "profile": "pause",
+          "purpose": "Test a physical switch in the private sampled keyboard rows while preserving indexes.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-key-down"
+        },
+        {
+          "name": "pause_prime",
+          "profile": "pause",
+          "purpose": "Prime held gameplay and menu histories from live physical keys before releasing the pause.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-prime"
+        },
+        {
+          "name": "pause_audio_suspend",
+          "profile": "pause",
+          "purpose": "Save oscillator state and mute the selected backend without clearing semantic slots or queues.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-audio-suspend"
+        },
+        {
+          "name": "pause_audio_resume",
+          "profile": "pause",
+          "purpose": "Reinitialize sampled hardware, restore oscillator state and output retained slots without ticking.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-audio-resume"
+        },
+        {
+          "name": "pause_audio_abort",
+          "profile": "pause",
+          "purpose": "Initialize the selected backend, remap its page after the initializer returns to gameplay mapping, and mute to abort all cues while retaining sound preferences.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-audio-abort"
+        },
+        {
+          "name": "pause_audio_copy",
+          "profile": "pause",
+          "purpose": "Copy the six sampled oscillator bytes under caller-owned FIRQ exclusion.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-audio-copy"
+        },
+        {
+          "name": "pause_menu_repeat",
+          "profile": "pause",
+          "purpose": "Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-pause-menu-repeat"
         }
       ],
       "label_classifications": [
-        {"name": "sdo_slot", "kind": "boundary", "reason": "Inspect one of the six leading slots for rectangular overlap."},
-        {"name": "sdo_owner", "kind": "boundary", "reason": "Resolve the selected owner ledger before the dot overlap scan."},
-        {"name": "sdo_next", "kind": "boundary", "reason": "Advance the six-bit pending-slot scan."},
-        {"name": "sdo_done", "kind": "boundary", "reason": "Return with any intersecting skull queued on BACK."},
-        {"name": "tst_request", "kind": "boundary", "reason": "Inspect the pending request after updating safe departure."},
-        {"name": "tst_scan", "kind": "boundary", "reason": "Search live records for occupancy and the first never-spent slot."},
-        {"name": "tst_occupied", "kind": "boundary", "reason": "Test a live record against the player cell."},
-        {"name": "tst_next", "kind": "boundary", "reason": "Advance to the next entity record."},
-        {"name": "tst_gate", "kind": "boundary", "reason": "Test one precomputed gate record during placement."},
-        {"name": "tst_gate_next", "kind": "boundary", "reason": "Advance to the next gate record."},
-        {"name": "tst_done", "kind": "boundary", "reason": "Return after a completed or deferred drop."},
-        {"name": "tst_blocked", "kind": "boundary", "reason": "Restore the reserved-slot pointer scratch for an occupied cell."},
-        {"name": "sgi_no", "kind": "boundary", "reason": "Return carry clear when the footprint misses the gate bounds."},
-        {"name": "skull_slot_bits", "kind": "data", "reason": "Six owner-ledger bits in skull slot order."},
+        {
+          "name": "sdo_slot",
+          "kind": "boundary",
+          "reason": "Inspect one of the six leading slots for rectangular overlap."
+        },
+        {
+          "name": "sdo_owner",
+          "kind": "boundary",
+          "reason": "Resolve the selected owner ledger before the dot overlap scan."
+        },
+        {
+          "name": "sdo_next",
+          "kind": "boundary",
+          "reason": "Advance the six-bit pending-slot scan."
+        },
+        {
+          "name": "sdo_done",
+          "kind": "boundary",
+          "reason": "Return with any intersecting skull queued on BACK."
+        },
+        {
+          "name": "tst_request",
+          "kind": "boundary",
+          "reason": "Inspect the pending request after updating safe departure."
+        },
+        {
+          "name": "tst_scan",
+          "kind": "boundary",
+          "reason": "Search live records for occupancy and the first never-spent slot."
+        },
+        {
+          "name": "tst_occupied",
+          "kind": "boundary",
+          "reason": "Test a live record against the player cell."
+        },
+        {
+          "name": "tst_next",
+          "kind": "boundary",
+          "reason": "Advance to the next entity record."
+        },
+        {
+          "name": "tst_gate",
+          "kind": "boundary",
+          "reason": "Test one precomputed gate record during placement."
+        },
+        {
+          "name": "tst_gate_next",
+          "kind": "boundary",
+          "reason": "Advance to the next gate record."
+        },
+        {
+          "name": "tst_done",
+          "kind": "boundary",
+          "reason": "Return after a completed or deferred drop."
+        },
+        {
+          "name": "tst_blocked",
+          "kind": "boundary",
+          "reason": "Restore the reserved-slot pointer scratch for an occupied cell."
+        },
+        {
+          "name": "sgi_no",
+          "kind": "boundary",
+          "reason": "Return carry clear when the footprint misses the gate bounds."
+        },
+        {
+          "name": "skull_slot_bits",
+          "kind": "data",
+          "reason": "Six owner-ledger bits in skull slot order."
+        },
         {
           "name": "two_player_end",
           "kind": "boundary",
@@ -200,6 +432,76 @@
           "name": "hps_first_glyphs",
           "kind": "data",
           "reason": "Shared-font codes for the first score label."
+        },
+        {
+          "name": "pause_selection",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_previous",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_result",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_oscillator",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_switches",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_key_bits",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_bits",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_blank",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_text_paused",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_text_resume",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_text_quit",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_border_masks",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_border_cells",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
+        },
+        {
+          "name": "pause_menu_repeat_delays",
+          "kind": "data",
+          "reason": "Private pause controller state or immutable authored pause rendering/input data."
         }
       ],
       "external_symbols": [
@@ -208,7 +510,9 @@
         "reload_box_timer",
         "hud_snapshot_capture_player",
         "reset_bonus_colour",
-        "test_cell_offset"
+        "test_cell_offset",
+        "AUDIO_INIT_BANKED",
+        "AUDIO_MUTE_BANKED"
       ],
       "relocations": [
         {
@@ -222,6 +526,13 @@
           },
           "length_source": "binary"
         }
+      ],
+      "basic_blocks": [
+        {
+          "name": "pause_irq_scanout",
+          "routine": null,
+          "purpose": "FEAT-026 bounded verification boundary for the pause scanout or foreground dispatch."
+        }
       ]
     },
     {
@@ -232,12 +543,60 @@
       "map": "ladybug.map",
       "binary": "ladybug-runtime.rom",
       "routines": [
-        {"name": "skull_tick", "profile": "state", "purpose": "Dispatch an aligned pending drop or safe departure check through the page-$27 controller.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-tick"},
-        {"name": "skull_render_back", "profile": "render", "purpose": "Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-render-back"},
-        {"name": "draw_entity_record", "profile": "render", "purpose": "Load an entity record into draw scratch and draw its native mask.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-entity-record"},
-        {"name": "entity_framebuffer", "profile": "copy", "purpose": "Resolve the current entity coordinate to its native framebuffer origin.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-entity-framebuffer"},
-        {"name": "ceo_preserve", "profile": "render", "purpose": "Close the cached run and advance past one transparent framebuffer byte.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ceo-preserve"},
-        {"name": "init_entities_live", "profile": "state", "purpose": "Initialize stage entities using the selected live skull rule.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-init-entities-live"},
+        {
+          "name": "skull_tick",
+          "profile": "state",
+          "purpose": "Dispatch an aligned pending drop or safe departure check through the page-$27 controller.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-tick"
+        },
+        {
+          "name": "skull_render_back",
+          "profile": "render",
+          "purpose": "Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-render-back"
+        },
+        {
+          "name": "draw_entity_record",
+          "profile": "render",
+          "purpose": "Load an entity record into draw scratch and draw its native mask.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-entity-record"
+        },
+        {
+          "name": "entity_framebuffer",
+          "profile": "copy",
+          "purpose": "Resolve the current entity coordinate to its native framebuffer origin.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-entity-framebuffer"
+        },
+        {
+          "name": "ceo_preserve",
+          "profile": "render",
+          "purpose": "Close the cached run and advance past one transparent framebuffer byte.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ceo-preserve"
+        },
+        {
+          "name": "init_entities_live",
+          "profile": "state",
+          "purpose": "Initialize stage entities using the selected live skull rule.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-init-entities-live"
+        },
         {
           "name": "tp_hud_scores",
           "profile": "render",
@@ -799,7 +1158,9 @@
           "name": "startup_gmc_entry",
           "profile": "root",
           "purpose": "Initialize resident state after GMC loading video is active and arm the temporary IRQ to delegate framebuffer commits.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-startup-gmc-entry"
         },
         {
@@ -880,7 +1241,9 @@
           "name": "resident_enemy_player_contact",
           "profile": "actor-contact",
           "purpose": "Test the arcade eight-pixel player-enemy hitbox using the current sprite origins.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-resident-enemy-player-contact"
         },
         {
@@ -1049,14 +1412,18 @@
           "name": "draw_entry_score_flash",
           "profile": "entry-score-flash",
           "purpose": "Advance the credited entry flash and repaint the selected BACK score and label.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-entry-score-flash"
         },
         {
           "name": "HUD_ENTRY_SCORE_EXEC",
           "profile": "entry-score-flash",
           "purpose": "Generated page-$3D address of the entry score painter with the selected pen in B.",
-          "reasons": ["called"],
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-hud-entry-score-exec"
         },
         {
@@ -1081,14 +1448,19 @@
           "name": "check_bonus_life",
           "profile": "score-bonus-life",
           "purpose": "Award every reached score threshold during credited, living gameplay.",
-          "reasons": ["called"],
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-check-bonus-life"
         },
         {
           "name": "check_special_bonus_life",
           "profile": "score-bonus-life",
           "purpose": "Award reached thresholds after the live SPECIAL route and Cue 11 finish, including thresholds crossed before six-digit rollover.",
-          "reasons": ["called", "exported"],
+          "reasons": [
+            "called",
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-check-special-bonus-life"
         },
         {
@@ -1257,8 +1629,10 @@
         {
           "name": "menu_repeat",
           "profile": "input",
-          "purpose": "Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.",
-          "reasons": ["called"],
+          "purpose": "Call the relocated page-$27 directional repeat controller while preserving PAR4.",
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-menu-repeat"
         },
         {
@@ -1387,31 +1761,120 @@
         "HUD_ENTRY_SCORE_EXEC",
         "PRES_MODULE_DRAW_SCORE",
         "PRES_MODULE_DRAW_SCORE_SHORT",
-        "SHARED_COLD_PTR"
+        "SHARED_COLD_PTR",
+        "TP_PAUSE_IRQ"
       ],
       "label_classifications": [
-        {"name": "ceo_empty_byte", "kind": "boundary", "reason": "Skip both transparent nibbles and close the current sparse run."},
-        {"name": "ceo_byte_done", "kind": "boundary", "reason": "Advance the source-byte count after a cached or transparent mask byte."},
-        {"name": "ie_setup", "kind": "boundary", "reason": "Initialize the stage inventory mode before quota selection."},
-        {"name": "ie_quota", "kind": "boundary", "reason": "Resolve the stage skull quota against increasing thresholds."},
-        {"name": "ie_reserve", "kind": "boundary", "reason": "Clear the leading unspent skull records."},
-        {"name": "ie_arcade", "kind": "boundary", "reason": "Place the original randomized skull records."},
-        {"name": "ie_hearts", "kind": "boundary", "reason": "Continue with the shared six hearts and letters."},
-        {"name": "eef_next", "kind": "boundary", "reason": "Continue the footprint pass after a placed or reserved record."},
-        {"name": "cep_arcade_skull", "kind": "boundary", "reason": "Clear the stage skulls under the original collision rule."},
-        {"name": "cep_start_death", "kind": "boundary", "reason": "Begin the player death sequence after resolving the skull rule."},
-        {"name": "skull_tick_done", "kind": "boundary", "reason": "Return with no aligned drop or safe departure work."},
-        {"name": "skull_render_owner", "kind": "boundary", "reason": "Resolve the selected ledger after the owner offset."},
-        {"name": "skull_render_pending", "kind": "boundary", "reason": "Read pending skull slots on the selected ledger."},
-        {"name": "skull_render_slot", "kind": "boundary", "reason": "Project one pending skull slot in index order."},
-        {"name": "skull_render_build", "kind": "boundary", "reason": "Build the shared sparse cache on the first owner paint."},
-        {"name": "skull_render_overlap", "kind": "boundary", "reason": "Mark intersecting roaming enemies for background recapture."},
-        {"name": "skull_render_next", "kind": "boundary", "reason": "Advance the pending-slot walk."},
-        {"name": "skull_render_hud", "kind": "boundary", "reason": "Reconcile inventory pixels with the selected owner count."},
-        {"name": "skull_hud_add", "kind": "boundary", "reason": "Add one icon after full stage composition."},
-        {"name": "skull_hud_glyph", "kind": "boundary", "reason": "Draw the selected skull or blank glyph at the adjusted HUD column."},
-        {"name": "skull_render_done", "kind": "boundary", "reason": "Return with the selected skull inventory current."},
-        {"name": "ie_skull_thresholds", "kind": "data", "reason": "Four first-stage thresholds for the next skull quota."},
+        {
+          "name": "ceo_empty_byte",
+          "kind": "boundary",
+          "reason": "Skip both transparent nibbles and close the current sparse run."
+        },
+        {
+          "name": "ceo_byte_done",
+          "kind": "boundary",
+          "reason": "Advance the source-byte count after a cached or transparent mask byte."
+        },
+        {
+          "name": "ie_setup",
+          "kind": "boundary",
+          "reason": "Initialize the stage inventory mode before quota selection."
+        },
+        {
+          "name": "ie_quota",
+          "kind": "boundary",
+          "reason": "Resolve the stage skull quota against increasing thresholds."
+        },
+        {
+          "name": "ie_reserve",
+          "kind": "boundary",
+          "reason": "Clear the leading unspent skull records."
+        },
+        {
+          "name": "ie_arcade",
+          "kind": "boundary",
+          "reason": "Place the original randomized skull records."
+        },
+        {
+          "name": "ie_hearts",
+          "kind": "boundary",
+          "reason": "Continue with the shared six hearts and letters."
+        },
+        {
+          "name": "eef_next",
+          "kind": "boundary",
+          "reason": "Continue the footprint pass after a placed or reserved record."
+        },
+        {
+          "name": "cep_arcade_skull",
+          "kind": "boundary",
+          "reason": "Clear the stage skulls under the original collision rule."
+        },
+        {
+          "name": "cep_start_death",
+          "kind": "boundary",
+          "reason": "Begin the player death sequence after resolving the skull rule."
+        },
+        {
+          "name": "skull_tick_done",
+          "kind": "boundary",
+          "reason": "Return with no aligned drop or safe departure work."
+        },
+        {
+          "name": "skull_render_owner",
+          "kind": "boundary",
+          "reason": "Resolve the selected ledger after the owner offset."
+        },
+        {
+          "name": "skull_render_pending",
+          "kind": "boundary",
+          "reason": "Read pending skull slots on the selected ledger."
+        },
+        {
+          "name": "skull_render_slot",
+          "kind": "boundary",
+          "reason": "Project one pending skull slot in index order."
+        },
+        {
+          "name": "skull_render_build",
+          "kind": "boundary",
+          "reason": "Build the shared sparse cache on the first owner paint."
+        },
+        {
+          "name": "skull_render_overlap",
+          "kind": "boundary",
+          "reason": "Mark intersecting roaming enemies for background recapture."
+        },
+        {
+          "name": "skull_render_next",
+          "kind": "boundary",
+          "reason": "Advance the pending-slot walk."
+        },
+        {
+          "name": "skull_render_hud",
+          "kind": "boundary",
+          "reason": "Reconcile inventory pixels with the selected owner count."
+        },
+        {
+          "name": "skull_hud_add",
+          "kind": "boundary",
+          "reason": "Add one icon after full stage composition."
+        },
+        {
+          "name": "skull_hud_glyph",
+          "kind": "boundary",
+          "reason": "Draw the selected skull or blank glyph at the adjusted HUD column."
+        },
+        {
+          "name": "skull_render_done",
+          "kind": "boundary",
+          "reason": "Return with the selected skull inventory current."
+        },
+        {
+          "name": "ie_skull_thresholds",
+          "kind": "data",
+          "reason": "Four first-stage thresholds for the next skull quota."
+        },
         {
           "name": "ai_edges",
           "kind": "data",
@@ -1421,11 +1884,6 @@
           "name": "ai_edges_end",
           "kind": "boundary",
           "reason": "Exclusive cardinal pursuit record limit for the bounded neighbor scan."
-        },
-        {
-          "name": "menu_repeat_delays",
-          "kind": "data",
-          "reason": "Successive scan intervals for held-direction repeat, ending at the three-scan floor."
         },
         {
           "name": "asset_end",
@@ -1594,10 +2052,26 @@
         }
       ],
       "basic_blocks": [
-        {"name": "repc_bound", "routine": "resident_enemy_player_contact", "purpose": "Reject address separations beyond the last contact window, then bias toward its lower edge."},
-        {"name": "repc_row", "routine": "resident_enemy_player_contact", "purpose": "Test the current two-pixel vertical offset and advance to the next window without accepting an unsigned underflow."},
-        {"name": "repc_done", "routine": "resident_enemy_player_contact", "purpose": "Return the carry result from the window test or either miss path."},
-        {"name": "rj_gameplay_request", "routine": "read_joystick", "purpose": "Continue normal player input only when the wake-only sampling flag is clear."},
+        {
+          "name": "repc_bound",
+          "routine": "resident_enemy_player_contact",
+          "purpose": "Reject address separations beyond the last contact window, then bias toward its lower edge."
+        },
+        {
+          "name": "repc_row",
+          "routine": "resident_enemy_player_contact",
+          "purpose": "Test the current two-pixel vertical offset and advance to the next window without accepting an unsigned underflow."
+        },
+        {
+          "name": "repc_done",
+          "routine": "resident_enemy_player_contact",
+          "purpose": "Return the carry result from the window test or either miss path."
+        },
+        {
+          "name": "rj_gameplay_request",
+          "routine": "read_joystick",
+          "purpose": "Continue normal player input only when the wake-only sampling flag is clear."
+        },
         {
           "name": "ads_copy_high",
           "routine": null,
@@ -2706,7 +3180,9 @@
           "name": "menu_runtime_dispatch",
           "profile": "presentation",
           "purpose": "Call the page-$24 menu updater for fresh input or pending Attract repaint work, restore PAR5 to $34, and return to the caller.",
-          "reasons": ["called"],
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "routines.html#routine-presentation-runtime-menu-runtime-dispatch"
         },
         {
@@ -2761,7 +3237,9 @@
           "name": "PRES_MAIN_DYNAMIC_TEXT",
           "profile": "render",
           "purpose": "Render one dynamic glyph or graphic descriptor at the supplied destination, routing glyphs to the shared mask-font renderer and graphics to the presentation blitter.",
-          "reasons": ["called"],
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-pres-main-dynamic-text"
         },
         {
@@ -2848,7 +3326,9 @@
           "name": "load_done_publish",
           "profile": "presentation",
           "purpose": "Queue the completed BACK for VBORD and enter the mode associated with the loaded screen.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-load-done-publish"
         },
         {
@@ -2957,10 +3437,15 @@
         "PRES_MAIN_PAGE24_RESUME",
         "PRESENTATION_INTERMISSION_STAGE_ENTRY",
         "HUD_P1_STAGE",
-        "HUD_PLAYER_VALID"
+        "HUD_PLAYER_VALID",
+        "PRES_MAIN_TP_CALL"
       ],
       "label_classifications": [
-        {"name": "PRES_CONTEXT_DEMO_HIGH_SCORE", "kind": "constant", "reason": "Demo-origin marker retained through the High Score presentation."},
+        {
+          "name": "PRES_CONTEXT_DEMO_HIGH_SCORE",
+          "kind": "constant",
+          "reason": "Demo-origin marker retained through the High Score presentation."
+        },
         {
           "name": "instruction_phase_colors",
           "kind": "data",
@@ -3071,6 +3556,11 @@
           "name": "normal_intermission",
           "routine": null,
           "purpose": "Stage/intermission handoff target entered from normal_tick when PRES_INTERMISSION is nonzero, bypassing the audio completion guard once restored player pixels publish."
+        },
+        {
+          "name": "pft_pause_check",
+          "routine": null,
+          "purpose": "FEAT-026 bounded verification boundary for the pause scanout or foreground dispatch."
         }
       ],
       "entrypoints": []
@@ -3474,20 +3964,29 @@
           "name": "boot_loading_video",
           "profile": "boot",
           "purpose": "Clear framebuffer A while blanked, copy the Bank 0 logo and LOADING spans, install the temporary IRQ, and unblank at VBORD before relocating the loader.",
-          "reasons": ["called", "hardware-touching"],
+          "reasons": [
+            "called",
+            "hardware-touching"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-gmc-bootstrap-boot-loading-video"
         },
         {
           "name": "boot_loading_irq",
           "profile": "boot",
           "purpose": "Acknowledge VBORD before framebuffer initialization, then delegate publication and animate dots until B becomes FRONT.",
-          "reasons": ["exported", "hardware-touching"]
+          "reasons": [
+            "exported",
+            "hardware-touching"
+          ]
         },
         {
           "name": "boot_loading_hydrate",
           "profile": "boot",
           "purpose": "Request the first Attract commit on B, then restore the normal vector after rendering Attract on A.",
-          "reasons": ["exported", "hardware-touching"]
+          "reasons": [
+            "exported",
+            "hardware-touching"
+          ]
         },
         {
           "name": "decompress_attract_surfaces",
@@ -3553,28 +4052,130 @@
             "called"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-gmc-bootstrap-copy-sparse-payload"
+        },
+        {
+          "name": "boot_loading_decode",
+          "profile": "boot",
+          "purpose": "Expand the Loading span asset into temporary page $21 using the bounded existing LZSS decoder before resident staging.",
+          "reasons": [
+            "called"
+          ]
+        },
+        {
+          "name": "dgs_flags",
+          "profile": "boot",
+          "purpose": "Decode the exact bounded LZSS stream using the current source and destination endpoints, then consume the existing completion descriptor.",
+          "reasons": [
+            "called"
+          ]
         }
       ],
       "label_classifications": [
-        {"name": "boot_image_end", "kind": "boundary", "reason": "Bank-0 boot image capacity guard, including the loading code, dot bytes, and palette."},
-        {"name": "boot_runtime_handoff", "kind": "boundary", "reason": "Final relocated-loader jump into the resident startup that preserves Loading."},
-        {"name": "boot_loading_scanout", "kind": "boundary", "reason": "Initial scanout selects physical framebuffer A."},
-        {"name": "boot_loading_unblank", "kind": "boundary", "reason": "Initial native unblank follows the observed vertical-blank status."},
-        {"name": "boot_loading_dot_store", "kind": "boundary", "reason": "Upper raster-row dot store in the relocated IRQ."},
-        {"name": "boot_loading_dot_store_bottom", "kind": "boundary", "reason": "Lower raster-row dot store in the relocated IRQ."},
-        {"name": "boot_loading_dot_clear_bottom", "kind": "boundary", "reason": "Lower raster-row clear store in the relocated IRQ."},
-        {"name": "boot_loading_irq_save_pars", "kind": "boundary", "reason": "Read the interrupted PAR2/PAR3 mapping before dot writes."},
-        {"name": "boot_loading_irq_restore_pars", "kind": "boundary", "reason": "Restore the interrupted PAR2/PAR3 mapping after dot writes."},
-        {"name": "boot_loading_dot", "kind": "data", "reason": "Two packed dot bytes for the two painted raster rows."},
-        {"name": "boot_loading_palette", "kind": "data", "reason": "Runtime palette shared by Loading and Attract."},
-        {"name": "boot_loading_data_end", "kind": "boundary", "reason": "End of the bootstrap dot and palette data."},
-        {"name": "boot_loading_irq_end", "kind": "boundary", "reason": "End of the code copied to forced RAM."},
-        {"name": "GMC_RUNTIME_ENTRY", "kind": "generated", "reason": "Imported resident startup_gmc_entry address from the final runtime map."},
-        {"name": "GMC_RUNTIME_IRQ", "kind": "generated", "reason": "Imported resident irq_handler address from the final runtime map."},
-        {"name": "GMC_ATTRACT_RESTART", "kind": "generated", "reason": "Imported start_screen_no_instruction_install address from the final presentation map."},
-        {"name": "GMC_ATTRACT_PUBLISH", "kind": "generated", "reason": "Imported load_done_publish address from the final presentation map."},
-        {"name": "GMC_LOADING_SPANS", "kind": "generated", "reason": "Raw loading span address from the Bank 0 ROM asset manifest via ladybug-loading-symbols.inc."},
-        {"name": "AUDIO_RUNTIME_PAGE", "kind": "generated", "reason": "Cartridge audio and shared service page number emitted by build.sh in ladybug_audio_symbols.inc."},
+        {
+          "name": "boot_image_end",
+          "kind": "boundary",
+          "reason": "Bank-0 boot image capacity guard, including the loading code, dot bytes, and palette."
+        },
+        {
+          "name": "boot_runtime_handoff",
+          "kind": "boundary",
+          "reason": "Final relocated-loader jump into the resident startup that preserves Loading."
+        },
+        {
+          "name": "boot_loading_scanout",
+          "kind": "boundary",
+          "reason": "Initial scanout selects physical framebuffer A."
+        },
+        {
+          "name": "boot_loading_unblank",
+          "kind": "boundary",
+          "reason": "Initial native unblank follows the observed vertical-blank status."
+        },
+        {
+          "name": "boot_loading_dot_store",
+          "kind": "boundary",
+          "reason": "Upper raster-row dot store in the relocated IRQ."
+        },
+        {
+          "name": "boot_loading_dot_store_bottom",
+          "kind": "boundary",
+          "reason": "Lower raster-row dot store in the relocated IRQ."
+        },
+        {
+          "name": "boot_loading_dot_clear_bottom",
+          "kind": "boundary",
+          "reason": "Lower raster-row clear store in the relocated IRQ."
+        },
+        {
+          "name": "boot_loading_irq_save_pars",
+          "kind": "boundary",
+          "reason": "Read the interrupted PAR2/PAR3 mapping before dot writes."
+        },
+        {
+          "name": "boot_loading_irq_restore_pars",
+          "kind": "boundary",
+          "reason": "Restore the interrupted PAR2/PAR3 mapping after dot writes."
+        },
+        {
+          "name": "boot_loading_dot",
+          "kind": "data",
+          "reason": "Two packed dot bytes for the two painted raster rows."
+        },
+        {
+          "name": "boot_loading_palette",
+          "kind": "data",
+          "reason": "Runtime palette shared by Loading and Attract."
+        },
+        {
+          "name": "boot_loading_data_end",
+          "kind": "boundary",
+          "reason": "End of the bootstrap dot and palette data."
+        },
+        {
+          "name": "boot_loading_irq_end",
+          "kind": "boundary",
+          "reason": "End of the code copied to forced RAM."
+        },
+        {
+          "name": "GMC_RUNTIME_ENTRY",
+          "kind": "generated",
+          "reason": "Imported resident startup_gmc_entry address from the final runtime map."
+        },
+        {
+          "name": "GMC_RUNTIME_IRQ",
+          "kind": "generated",
+          "reason": "Imported resident irq_handler address from the final runtime map."
+        },
+        {
+          "name": "GMC_ATTRACT_RESTART",
+          "kind": "generated",
+          "reason": "Imported start_screen_no_instruction_install address from the final presentation map."
+        },
+        {
+          "name": "GMC_ATTRACT_PUBLISH",
+          "kind": "generated",
+          "reason": "Imported load_done_publish address from the final presentation map."
+        },
+        {
+          "name": "GMC_LOADING_SPANS",
+          "kind": "generated",
+          "reason": "Compressed Loading span source address from the Bank 0 ROM asset manifest via ladybug-loading-symbols.inc."
+        },
+        {
+          "name": "GMC_LOADING_SOURCE_END",
+          "kind": "generated",
+          "reason": "Exclusive compressed Loading source endpoint from the Bank 0 asset manifest via ladybug-loading-symbols.inc."
+        },
+        {
+          "name": "GMC_LOADING_DEST_END",
+          "kind": "generated",
+          "reason": "Exclusive expanded Loading endpoint in temporary page $21, derived from the manifest raw byte count."
+        },
+        {
+          "name": "AUDIO_RUNTIME_PAGE",
+          "kind": "generated",
+          "reason": "Cartridge audio and shared service page number emitted by build.sh in ladybug_audio_symbols.inc."
+        },
         {
           "name": "loader_end",
           "kind": "boundary",
@@ -3714,10 +4315,20 @@
           "name": "audio_install_page",
           "profile": "audio",
           "purpose": "Select AUDIO_ACTIVE_PAGE, copy its engine to low RAM, and tail-enter initialization.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-install-page"
         },
-        {"name": "audio_init_entry", "profile": "audio", "purpose": "Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.", "reasons": ["exported"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-init-entry"},
+        {
+          "name": "audio_init_entry",
+          "profile": "audio",
+          "purpose": "Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.",
+          "reasons": [
+            "exported"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-init-entry"
+        },
         {
           "name": "audio_publish_status",
           "profile": "audio",
@@ -4443,7 +5054,15 @@
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-highscore-next-player"
         },
-        {"name": "menu_sound_cycle", "profile": "presentation", "purpose": "Forward Sound sub-menu input from the High Score helper to the Options tail.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"},
+        {
+          "name": "menu_sound_cycle",
+          "profile": "presentation",
+          "purpose": "Forward Sound sub-menu input from the High Score helper to the Options tail.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-menu-sound-cycle"
+        },
         {
           "name": "highscore_commit_name",
           "profile": "presentation",
@@ -4568,23 +5187,71 @@
         }
       ],
       "label_classifications": [
-        {"name": "menu_toggle_skulls", "kind": "boundary", "reason": "Select the skull rule byte for the common toggle."},
-        {"name": "menu_toggle_rule", "kind": "boundary", "reason": "Toggle the selected binary rule."},
-        {"name": "menu_back_glyphs", "kind": "data", "reason": "Four generated BACK glyphs shared by the Options and Credits screens."},
+        {
+          "name": "menu_toggle_skulls",
+          "kind": "boundary",
+          "reason": "Select the skull rule byte for the common toggle."
+        },
+        {
+          "name": "menu_toggle_rule",
+          "kind": "boundary",
+          "reason": "Toggle the selected binary rule."
+        },
+        {
+          "name": "menu_back_glyphs",
+          "kind": "data",
+          "reason": "Four generated BACK glyphs shared by the Options and Credits screens."
+        },
         {
           "name": "stage_player_text",
           "kind": "data",
           "reason": "Seven shared-font character codes for the player caption."
         },
-        {"name": "menu_sound_gate_end", "kind": "boundary", "reason": "Bounds the temporary unbanked stack copy."},
-        {"name": "menu_sound_bits", "kind": "data", "reason": "Backend detection bits in ID order."},
-        {"name": "menu_sound_label", "kind": "data", "reason": "SOUND label raw glyph codes."},
-        {"name": "menu_sound_values", "kind": "data", "reason": "Seven length-prefixed eleven-cell padded backend values; code 45 is the runtime dash."},
-        {"name": "PRES_MAGIC", "kind": "constant", "reason": "Presentation initialization marker used to suppress startup wake."},
-        {"name": "PRES_CONTEXT", "kind": "constant", "reason": "Presentation context used to distinguish automatic and live routes."},
-        {"name": "PRES_CONTEXT_DEMO_HIGH_SCORE", "kind": "constant", "reason": "Demo-origin High Score context value."},
-        {"name": "KB_WAKE", "kind": "constant", "reason": "Foreground-owned packed wake and joystick history state."},
-        {"name": "INPUT_JOYSTICK", "kind": "constant", "reason": "Build-time input compatibility flag."},
+        {
+          "name": "menu_sound_gate_end",
+          "kind": "boundary",
+          "reason": "Bounds the temporary unbanked stack copy."
+        },
+        {
+          "name": "menu_sound_bits",
+          "kind": "data",
+          "reason": "Backend detection bits in ID order."
+        },
+        {
+          "name": "menu_sound_label",
+          "kind": "data",
+          "reason": "SOUND label raw glyph codes."
+        },
+        {
+          "name": "menu_sound_values",
+          "kind": "data",
+          "reason": "Seven length-prefixed eleven-cell padded backend values; code 45 is the runtime dash."
+        },
+        {
+          "name": "PRES_MAGIC",
+          "kind": "constant",
+          "reason": "Presentation initialization marker used to suppress startup wake."
+        },
+        {
+          "name": "PRES_CONTEXT",
+          "kind": "constant",
+          "reason": "Presentation context used to distinguish automatic and live routes."
+        },
+        {
+          "name": "PRES_CONTEXT_DEMO_HIGH_SCORE",
+          "kind": "constant",
+          "reason": "Demo-origin High Score context value."
+        },
+        {
+          "name": "KB_WAKE",
+          "kind": "constant",
+          "reason": "Foreground-owned packed wake and joystick history state."
+        },
+        {
+          "name": "INPUT_JOYSTICK",
+          "kind": "constant",
+          "reason": "Build-time input compatibility flag."
+        },
         {
           "name": "highscore_default_name_data",
           "kind": "data",
@@ -4717,25 +5384,89 @@
         }
       ],
       "basic_blocks": [
-        {"name": "menu_last_disk_ready", "purpose": "Restore the candidate menu index after choosing the disk or cartridge item count."},
-        {"name": "menu_enter_cart_back", "purpose": "Retain the cartridge BACK item at index five."},
-        {"name": "menu_label_select", "purpose": "Select label colour after translating disk BACK to index six."},
-        {"name": "menu_sound_colour", "purpose": "Apply selected or unselected SOUND label colour."},
-        {"name": "menu_sound_value_copy", "purpose": "Copy eleven padded value cells to the temporary stack buffer."},
-        {"name": "menu_sound_value_paint", "purpose": "Paint the complete SOUND value field, clearing preceding longer labels."},
-        {"name": "menu_sound_next", "purpose": "Advance the requested direction through the seven candidate IDs."},
-        {"name": "menu_sound_previous", "purpose": "Wrap a left move from GMC to Tandy SSC."},
-        {"name": "menu_sound_candidate", "purpose": "Filter the candidate by the retained boot detection mask."},
-        {"name": "menu_sound_gate_copy", "purpose": "Copy the position-independent helper before any bank change."},
-        {"name": "menu_sound_reject", "purpose": "Return without side effects for a rejected backend."},
-        {"name": "menu_sound_gate_init", "purpose": "Initialize the new mapped page after any MPI SCS update."},
-        {"name": "menu_wake_joy_code", "routine": "menu_scan", "purpose": "Encode the current joystick direction for edge comparison."},
-        {"name": "menu_wake_joy_same", "routine": "menu_scan", "purpose": "Restore the autonomous direction and retire wake-only sampling."},
-        {"name": "menu_wake_demo_high_score", "routine": "menu_scan", "purpose": "Restrict High Score wake to the demo-origin presentation."},
-        {"name": "menu_wake_auto", "routine": "menu_scan", "purpose": "Defer an automatic wake until loading and publication are safe."},
-        {"name": "menu_wake_ready", "routine": "menu_scan", "purpose": "Consume the wake edge and select the Attract return."},
-        {"name": "menu_wake_clear", "routine": "menu_scan", "purpose": "Discard a wake edge on excluded local or live routes."},
-        {"name": "menu_wake_done", "routine": "menu_scan", "purpose": "Return to the existing presentation dispatcher."},
+        {
+          "name": "menu_last_disk_ready",
+          "purpose": "Restore the candidate menu index after choosing the disk or cartridge item count."
+        },
+        {
+          "name": "menu_enter_cart_back",
+          "purpose": "Retain the cartridge BACK item at index five."
+        },
+        {
+          "name": "menu_label_select",
+          "purpose": "Select label colour after translating disk BACK to index six."
+        },
+        {
+          "name": "menu_sound_colour",
+          "purpose": "Apply selected or unselected SOUND label colour."
+        },
+        {
+          "name": "menu_sound_value_copy",
+          "purpose": "Copy eleven padded value cells to the temporary stack buffer."
+        },
+        {
+          "name": "menu_sound_value_paint",
+          "purpose": "Paint the complete SOUND value field, clearing preceding longer labels."
+        },
+        {
+          "name": "menu_sound_next",
+          "purpose": "Advance the requested direction through the seven candidate IDs."
+        },
+        {
+          "name": "menu_sound_previous",
+          "purpose": "Wrap a left move from GMC to Tandy SSC."
+        },
+        {
+          "name": "menu_sound_candidate",
+          "purpose": "Filter the candidate by the retained boot detection mask."
+        },
+        {
+          "name": "menu_sound_gate_copy",
+          "purpose": "Copy the position-independent helper before any bank change."
+        },
+        {
+          "name": "menu_sound_reject",
+          "purpose": "Return without side effects for a rejected backend."
+        },
+        {
+          "name": "menu_sound_gate_init",
+          "purpose": "Initialize the new mapped page after any MPI SCS update."
+        },
+        {
+          "name": "menu_wake_joy_code",
+          "routine": "menu_scan",
+          "purpose": "Encode the current joystick direction for edge comparison."
+        },
+        {
+          "name": "menu_wake_joy_same",
+          "routine": "menu_scan",
+          "purpose": "Restore the autonomous direction and retire wake-only sampling."
+        },
+        {
+          "name": "menu_wake_demo_high_score",
+          "routine": "menu_scan",
+          "purpose": "Restrict High Score wake to the demo-origin presentation."
+        },
+        {
+          "name": "menu_wake_auto",
+          "routine": "menu_scan",
+          "purpose": "Defer an automatic wake until loading and publication are safe."
+        },
+        {
+          "name": "menu_wake_ready",
+          "routine": "menu_scan",
+          "purpose": "Consume the wake edge and select the Attract return."
+        },
+        {
+          "name": "menu_wake_clear",
+          "routine": "menu_scan",
+          "purpose": "Discard a wake edge on excluded local or live routes."
+        },
+        {
+          "name": "menu_wake_done",
+          "routine": "menu_scan",
+          "purpose": "Return to the existing presentation dispatcher."
+        },
         {
           "name": "highscore_after_highscore_start",
           "routine": null,
@@ -5016,7 +5747,15 @@
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-paint-sound"
         },
-        {"name": "menu_sound_visible", "profile": "presentation", "purpose": "Test the supplied Sound row bit against the current provider mask while preserving B and X.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-sound-visible"},
+        {
+          "name": "menu_sound_visible",
+          "profile": "presentation",
+          "purpose": "Test the supplied Sound row bit against the current provider mask while preserving B and X.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-options-runtime-menu-sound-visible"
+        },
         {
           "name": "menu_sound_switch",
           "profile": "presentation",
@@ -5145,9 +5884,21 @@
         }
       ],
       "label_classifications": [
-        {"name": "menu_skulls_text", "kind": "boundary", "reason": "Select the ARCADE or DROP Options value."},
-        {"name": "menu_rule_text", "kind": "boundary", "reason": "Choose the common fixed-width rule value."},
-        {"name": "menu_arcade_text", "kind": "boundary", "reason": "Select the shared six-character ARCADE value."},
+        {
+          "name": "menu_skulls_text",
+          "kind": "boundary",
+          "reason": "Select the ARCADE or DROP Options value."
+        },
+        {
+          "name": "menu_rule_text",
+          "kind": "boundary",
+          "reason": "Choose the common fixed-width rule value."
+        },
+        {
+          "name": "menu_arcade_text",
+          "kind": "boundary",
+          "reason": "Select the shared six-character ARCADE value."
+        },
         {
           "name": "menu_sound_bits",
           "kind": "data",
@@ -5168,8 +5919,16 @@
           "kind": "data",
           "reason": "Selection ID to visibility-bit lookup."
         },
-        {"name": "menu_sound_row_masks", "kind": "data", "reason": "Provider visibility masks."},
-        {"name": "menu_sound_blank", "kind": "data", "reason": "Four blank BACK glyphs."},
+        {
+          "name": "menu_sound_row_masks",
+          "kind": "data",
+          "reason": "Provider visibility masks."
+        },
+        {
+          "name": "menu_sound_blank",
+          "kind": "data",
+          "reason": "Four blank BACK glyphs."
+        },
         {
           "name": "options_phase_end",
           "kind": "boundary",
@@ -5189,26 +5948,100 @@
       "listing": "ladybug-sound-panel.lst",
       "map": "ladybug-sound-panel.map",
       "binary": "ladybug-sound-panel.bin",
-      "external_symbols": ["stage_panel_char"],
+      "external_symbols": [
+        "stage_panel_char"
+      ],
       "routines": [
-        {"name": "sound_panel_paint", "profile": "presentation", "purpose": "Paint compact provider-specific Sound rows into prepared BACK below the PAR4 window, using the caller-supplied visibility mask.", "reasons": ["exported"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-sound-panel-paint"},
-        {"name": "menu_sound_text", "profile": "presentation", "purpose": "Render one packed Sound label or value through the page-24 glyph interface.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-menu-sound-text"}
+        {
+          "name": "sound_panel_paint",
+          "profile": "presentation",
+          "purpose": "Paint compact provider-specific Sound rows into prepared BACK below the PAR4 window, using the caller-supplied visibility mask.",
+          "reasons": [
+            "exported"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-sound-panel-paint"
+        },
+        {
+          "name": "menu_sound_text",
+          "profile": "presentation",
+          "purpose": "Render one packed Sound label or value through the page-24 glyph interface.",
+          "reasons": [
+            "called"
+          ],
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-sound-panel-menu-sound-text"
+        }
       ],
       "label_classifications": [
-        {"name": "menu_sound_panel_bits", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_sound_clear_rows", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_sound_rows", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_wave_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_octave_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_mix_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_source_values", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_source_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_wave_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_octave_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_mix_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "menu_back_text", "kind": "data", "reason": "Sound panel row layout or packed glyph data."},
-        {"name": "sound_panel_end", "kind": "boundary", "reason": "Guarded physical page allocation end."},
-        {"name": "menu_sound_clear_end", "kind": "boundary", "reason": "Exclusive end of the clear-row destination table."}
+        {
+          "name": "menu_sound_panel_bits",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_sound_clear_rows",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_sound_rows",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_wave_values",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_octave_values",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_mix_values",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_source_values",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_source_text",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_wave_text",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_octave_text",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_mix_text",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "menu_back_text",
+          "kind": "data",
+          "reason": "Sound panel row layout or packed glyph data."
+        },
+        {
+          "name": "sound_panel_end",
+          "kind": "boundary",
+          "reason": "Guarded physical page allocation end."
+        },
+        {
+          "name": "menu_sound_clear_end",
+          "kind": "boundary",
+          "reason": "Exclusive end of the clear-row destination table."
+        }
       ]
     },
     {
@@ -5507,7 +6340,11 @@
         }
       ],
       "label_classifications": [
-        {"name": "KB_WAKE", "kind": "constant", "reason": "Foreground-owned packed wake and joystick history state."},
+        {
+          "name": "KB_WAKE",
+          "kind": "constant",
+          "reason": "Foreground-owned packed wake and joystick history state."
+        },
         {
           "name": "KB_BIND",
           "kind": "constant",
@@ -5700,8 +6537,16 @@
         }
       ],
       "basic_blocks": [
-        {"name": "ki_wake_rows", "routine": "key_init", "purpose": "Initialize all physical-column history before the first scan."},
-        {"name": "ks_wake_next", "routine": "key_scan", "purpose": "Store the sampled column after preserving any fresh wake edge."},
+        {
+          "name": "ki_wake_rows",
+          "routine": "key_init",
+          "purpose": "Initialize all physical-column history before the first scan."
+        },
+        {
+          "name": "ks_wake_next",
+          "routine": "key_scan",
+          "purpose": "Store the sampled column after preserving any fresh wake edge."
+        },
         {
           "name": "kc_unique",
           "routine": "key_capture",
@@ -5833,14 +6678,18 @@
           "name": "hud_entry_score_paint",
           "profile": "render",
           "purpose": "Recolor the selected BACK player label and score using the ink pen in B.",
-          "reasons": ["exported"],
+          "reasons": [
+            "exported"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-hud-word-helper-hud-entry-score-paint"
         },
         {
           "name": "repaint_entry_score_rows",
           "profile": "render",
           "purpose": "Set the ink pen in eight rows of a BACK HUD field while preserving its glyph pixels.",
-          "reasons": ["called"],
+          "reasons": [
+            "called"
+          ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-hud-word-helper-repaint-entry-score-rows"
         }
       ],
@@ -7169,6 +8018,15 @@
       "writes": "TEST_X/Y and GATE_ID/X/Y probe scratch only; never GATE_STATE, GATE_ANIM_STYLE, GATE_ANIM_ID, GATE_COMPOSE_MODE, actor records, or render surfaces",
       "side_effects": "Classifies a move and any endpoint rotation action without committing a gate or queueing a redraw",
       "invariants": "A=0 means ordinary/no-action admission; A=1..4 encodes new gate state A-1 and B carries the requested style; authoritative world and visible rendering remain unchanged"
+    },
+    "pause": {
+      "inputs": "PAR4 maps page $27; BREAK history, current foreground phase, selected FRONT and backend identify the bounded pause transaction.",
+      "outputs": "A returns one for QUIT or zero for continued gameplay; surface C shows the private menu only while paused.",
+      "clobbers": "A, B, D, X, Y, U and condition codes; caller mapping and interrupt mask are restored by tp_call.",
+      "reads": "Physical keyboard, immutable shared font, visible FRONT, selected audio page and authoritative gameplay phase.",
+      "writes": "Pause state, physical input histories, surface C, audio hardware and explicitly retired requests on QUIT.",
+      "side_effects": "Temporarily maps FRONT and C pages; suspends audio output and publishes only private scanout requests at VBLANK.",
+      "invariants": "A/B pixels, framebuffer owners, save-unders, ledgers, FRAMES and adaptive debt remain unchanged through pause and resume; all borrowed mappings and shared HUD scratch are restored."
     }
   },
   "ownership_audit": {

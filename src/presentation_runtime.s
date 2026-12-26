@@ -177,6 +177,18 @@ pft_helper_ready
         endc
         ifeq    HIGHSCORE_TEST_PROFILE
         lbsr    scan_keys
+        ifne COMPLETE_PROFILE
+pft_pause_check
+        ldx     #$8024           ; TP_PAUSE_CHECK, page-$27 controller
+        jsr     PRES_MAIN_TP_CALL
+        tsta
+        beq     pft_pause_done
+        clra                    ; QUIT goes directly to Attract
+        lbsr    start_screen
+        lda     #1
+        rts
+pft_pause_done
+        endc
         endc
         lda     <PRES_MAGIC
         cmpa    #$A5

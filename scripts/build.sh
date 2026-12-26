@@ -818,6 +818,7 @@ if int(highscore_test):
 if int(complete):
     wanted.update({
         'name_late_turn': 'PRES_MAIN_NAME_LATE_TURN',
+        'tp_call': 'PRES_MAIN_TP_CALL',
         'tp_new_session': 'TP_MAIN_NEW_SESSION',
         'tp_name_next': 'TP_MAIN_NAME_NEXT',
         'tp_after_over': 'TP_MAIN_AFTER_OVER',
@@ -1334,6 +1335,7 @@ PY
     fi
     local two_player_args=()
     if [[ "$COMPLETE_PROFILE" == 1 ]]; then
+        python3 "$ROOT/scripts/build_pause.py" "$ROOT/tiled/coco-screen.tmx" "$ROOT/assets/arcade/chars.json" "$BUILD_DIR/ladybug_pause.inc"
         python3 - "$MAP" "$BUILD_DIR/ladybug_two_player_symbols.inc" <<'PY'
 import re
 import sys
@@ -1352,7 +1354,8 @@ GATE_ID GATE_ENTITY_RECORD_SIZE GATE_ENTITY_LISTS maze_gates GATE_START_X GATE_E
 GATE_START_Y GATE_END_Y gate_redraw_neighbors OBJ_SOURCE GATE_COPY_COUNT ENTITY_TABLE
 ENTITY_COUNT ENTITY_WORK ENTITY_GATE_CACHE FB_VIRT MAZE_GATE_COUNT
 PLAYER_CELL_X PLAYER_CELL_Y TEST_X FB_BACK_ID test_cell_offset maze_gate_owner maze_nav ENTITY_SKULL OBJECT_SKULL
-FB_META_A FB_META_B""".split())
+FB_META_A FB_META_B FB_FRONT_ID FB_RENDER_PENDING HUD_BYTE MENU_REPEAT_DIR MENU_HELD MENU_EVENT
+KB_STATE PRES_SCREEN PRESENTATION_MAP_OPTIONS PRESENTATION_MAP_KEYBIND_OPTIONS""".split())
 entries = dict(re.findall(r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$",
                           open(sys.argv[1]).read(), re.M))
 with open(sys.argv[2], "w") as output:
@@ -1480,9 +1483,11 @@ symbols = {
 }
 assets = json.loads(manifest_path.read_text(encoding="ascii"))["gmc"]["rom_assets"]
 loading = [asset for asset in assets if asset["name"] == "loading_spans"]
-if len(loading) != 1 or loading[0]["bank"] != 0 or loading[0]["codec"] != "raw":
-    raise SystemExit("build: expected one raw Bank 0 loading span asset")
-lines = [f"GMC_LOADING_SPANS equ ${loading[0]['source_address']:04X}\n"]
+if len(loading) != 1 or loading[0]["bank"] != 0 or loading[0]["codec"] != "gmc-lzss-12-4-lsb":
+    raise SystemExit("build: expected one LZSS Bank 0 loading span asset")
+lines = [f"GMC_LOADING_SPANS equ ${loading[0]['source_address']:04X}\n",
+         f"GMC_LOADING_SOURCE_END equ ${loading[0]['source_address'] + loading[0]['stored_bytes']:04X}\n",
+         f"GMC_LOADING_DEST_END equ ${0xA000 + loading[0]['raw_bytes']:04X}\n"]
 for path, aliases in symbols.items():
     listing = path.read_text(encoding="ascii")
     for name, alias in aliases.items():

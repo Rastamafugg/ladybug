@@ -15,7 +15,7 @@
 ; DOC-002 source-contract mirror contract tp_new_session profile=state: Reset alternating-session ownership for the selected player count.
 ; DOC-002 source-contract mirror contract reset_bonus_colour profile=state: Initialize the existing collectible cycle red with thirty scheduled ticks and invalidate the existing entity colour cache at initial and next-stage boundaries.
 ; DOC-002 source-contract mirror contract presentation_key_service profile=input: Call the bounded physical key component, restore the caller bank mapping, and advance directional menu repeat after a scan.
-; DOC-002 source-contract mirror contract menu_repeat profile=input: Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.
+; DOC-002 source-contract mirror contract menu_repeat profile=input: Call the relocated page-$27 directional repeat controller while preserving PAR4.
 ; DOC-002 source-contract mirror contract KEY_SERVICE_EXEC profile=input: Generated page-$3D entry address for key_service, placed after the audio runtime with $BA00 as the minimum.
 ; DOC-002 source-contract mirror contract asset_draw_hud_digit profile=render: Draw one shared-font HUD digit.
 ; DOC-002 source-contract mirror contract asset_draw_two_digits profile=render: Draw a two-digit HUD value with a leading zero.
@@ -288,7 +288,7 @@ MODE_DEMO     equ 4              ; autonomous demo owns joystick direction
 MENU_DIFFICULTY equ $029B
 ; @audit {"id":"menu-bonus-life","kind":"scratch","symbol":"MENU_BONUS_LIFE","reference_modules":["resident-runtime","highscore-helper"],"width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Options bonus-life selection","initialization":"Cold boot clears to Off","lifetime":"Boot session, including stage changes and new games","clobbers":"Options Left and Right step between Off (0) and 10000 through 50000 (1 through 5)."}
 MENU_BONUS_LIFE equ $02D5
-; @audit {"id":"menu-direction-repeat","kind":"scratch","symbol":"MENU_REPEAT_DIR","width":3,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident menu direction repeat","initialization":"Startup clears the direction byte; arming a direction writes its countdown and interval step.","lifetime":"The direction is cleared on screen changes, capture, release and directional chords. Countdown and interval step are live only for a nonzero direction.","clobbers":"Resident repeat owns the three bytes; presentation start_screen also clears the direction.","reference_modules":["resident-runtime","presentation-runtime"]}
+; @audit {"id":"menu-direction-repeat","kind":"scratch","symbol":"MENU_REPEAT_DIR","width":3,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident menu direction repeat","initialization":"Startup clears the direction byte; arming a direction writes its countdown and interval step.","lifetime":"The direction is cleared on screen changes, capture, release and directional chords. Countdown and interval step are live only for a nonzero direction.","clobbers":"Resident repeat owns the three bytes; presentation start_screen also clears the direction.","reference_modules":["resident-runtime","presentation-runtime","two-player-runtime"]}
 MENU_REPEAT_DIR equ $02D6
 MENU_HELD equ $DF
 MENU_EVENT equ $D0
@@ -306,8 +306,8 @@ PRES_TMP_H equ $00C2
 PRES_HIGHSCORE_BASE equ $AF84
 ; FEAT-013 shared snapshot; boot streams have retired before initialization.
 ; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all active-player bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; The inactive record retains its most recently captured HUD values.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper","two-player-runtime"]}
-; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized before resident audio can run.","initialization":"Cartridge bootstrap, disk sound detection, or direct resident entry","clobbers":"Retains the boot-selected audio page."}
-; @audit {"id":"disk-sound-inventory","kind":"scratch","symbol":"DISK_BUILD_FLAG","width":16,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Disk boot sound inventory","lifetime":"Retained after boot; the inventory fields are defined when the flag is $5A.","initialization":"Disk loader publishes the inventory after final DSKCON read; cartridge bootstrap clears the flag.","clobbers":"The foreground leaves this block intact."}
+; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized before resident audio can run.","initialization":"Cartridge bootstrap, disk sound detection, or direct resident entry","clobbers":"Retains the boot-selected audio page.","reference_modules":["resident-runtime","two-player-runtime"]}
+; @audit {"id":"disk-sound-inventory","kind":"scratch","symbol":"DISK_BUILD_FLAG","width":16,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Disk boot sound inventory","lifetime":"Retained after boot; the inventory fields are defined when the flag is $5A.","initialization":"Disk loader publishes the inventory after final DSKCON read; cartridge bootstrap clears the flag.","clobbers":"The foreground leaves this block intact.","reference_modules":["resident-runtime","two-player-runtime"]}
 HUD_SHARED_BASE equ $02A0
 HUD_P1_SCORE equ HUD_SHARED_BASE
 HUD_P1_STAGE equ HUD_SHARED_BASE+3
@@ -753,6 +753,9 @@ startup_gmc_entry
         ; enters the first level or demo.
         lbsr    init_joystick
         ifne COMPLETE_PROFILE
+        clr     PAUSE_FLAG
+        clr     PAUSE_BREAK
+        clr     PAUSE_DISPLAY
         clr     MENU_REPEAT_DIR
         ldb     #3
         lbsr    presentation_key_service
@@ -2437,7 +2440,7 @@ sync_entity_cache_colour
         cmpa    BONUS_COLOR
         beq     secc_done
 ; Negative replay owns replicated colour and Y for its complete cache pass.
-; @audit {"id": "cache-rebind-colour", "kind": "scratch", "symbol": "OBJ_VALUE", "width": 1, "mapping": "unbanked-direct-page", "phases": ["foreground"], "owner": "negative cache replay", "lifetime": "After colour replication through the complete negative replay pass; mode-exclusive with positive primary replay.", "initialization": "BONUS_COLOR replicated into both nibbles before de_normal", "clobbers": "Negative replay preserves OBJ_VALUE and Y; IRQ does not use this scratch and restores Y. Positive replay initializes OBJ_VALUE independently.", "alias_group": "foreground-obj-value", "alias_reason": "Sequential foreground render phases; each initializes OBJ_VALUE before use, no nesting or retained consumer, IRQ does not touch it."}
+; @audit {"id":"cache-rebind-colour","kind":"scratch","symbol":"OBJ_VALUE","width":1,"mapping":"unbanked-direct-page","phases":["foreground"],"owner":"negative cache replay","lifetime":"After colour replication through the complete negative replay pass; mode-exclusive with positive primary replay.","initialization":"BONUS_COLOR replicated into both nibbles before de_normal","clobbers":"Negative replay preserves OBJ_VALUE and Y; IRQ does not use this scratch and restores Y. Positive replay initializes OBJ_VALUE independently.","alias_group":"foreground-obj-value","alias_reason":"Sequential foreground render phases; each initializes OBJ_VALUE before use, no nesting or retained consumer, IRQ does not touch it."}
         lda     BONUS_COLOR
         sta     OBJ_VALUE
         lsla
@@ -2960,7 +2963,7 @@ pbc_top_left
 
 ; Redraw an authored perimeter tile, replacing White pixels only.  Pink inner
 ; borders and Black separators remain unchanged.
-; @audit {"id": "perimeter-colour", "kind": "scratch", "symbol": "OBJ_VALUE", "width": 1, "mapping": "unbanked-direct-page", "phases": ["foreground"], "owner": "perimeter tile renderer", "lifetime": "After prepare_cell_tile returns until draw_perimeter_box returns; high-nibble replacement colour, including zero-match tiles. No caller retains it.", "initialization": "HUD_COLOR shifted four times before the row loop", "clobbers": "No nested calls in the loop; framebuffer IRQ does not use OBJ_VALUE or HUD_COLOR. Other render operations initialize their own scratch after return.", "alias_group": "foreground-obj-value", "alias_reason": "Sequential foreground render phases; each initializes OBJ_VALUE before use, no nesting or retained consumer, IRQ does not touch it."}
+; @audit {"id":"perimeter-colour","kind":"scratch","symbol":"OBJ_VALUE","width":1,"mapping":"unbanked-direct-page","phases":["foreground"],"owner":"perimeter tile renderer","lifetime":"After prepare_cell_tile returns until draw_perimeter_box returns; high-nibble replacement colour, including zero-match tiles. No caller retains it.","initialization":"HUD_COLOR shifted four times before the row loop","clobbers":"No nested calls in the loop; framebuffer IRQ does not use OBJ_VALUE or HUD_COLOR. Other render operations initialize their own scratch after return.","alias_group":"foreground-obj-value","alias_reason":"Sequential foreground render phases; each initializes OBJ_VALUE before use, no nesting or retained consumer, IRQ does not touch it."}
 draw_perimeter_box
         lda     TEST_Y
         ldb     #40
@@ -5322,6 +5325,13 @@ btt_next_row
 ; irq_handler — Vbord (60 Hz)
 ;==============================================================================
 irq_handler
+        ifne COMPLETE_PROFILE
+        tst     PAUSE_FLAG
+        beq     irq_gameplay
+        jsr     TP_PAUSE_IRQ
+        rti
+irq_gameplay
+        endc
         jsr     FB_MODULE_IRQ
         rti
 
@@ -5412,6 +5422,10 @@ tp_name_next
 tp_after_over
         ldx     #TP_AFTER_OVER
         bra     tp_call
+menu_repeat
+        ldx     #TP_MENU_REPEAT
+        bra     tp_call
+
 tp_hud_scores
         ldx     #TP_HUD_SCORES
 tp_call
@@ -5892,55 +5906,9 @@ presentation_key_service
         puls    a
         sta     PAR_EXEC+5
         tst     ,s+
-        beq     menu_repeat
+        lbeq    menu_repeat
         rts
 
-menu_repeat
-        tst     KB_STATE
-        bne     menu_repeat_reset
-        lda     PRES_SCREEN
-        beq     menu_repeat_screen ; Attract map ID is zero.
-        cmpa    #PRESENTATION_MAP_OPTIONS
-        beq     menu_repeat_screen
-        cmpa    #PRESENTATION_MAP_KEYBIND_OPTIONS
-        bne     menu_repeat_reset
-menu_repeat_screen
-        lda     MENU_HELD
-        anda    #$0F
-        beq     menu_repeat_reset
-        ; A single set bit satisfies A & (A - 1) == 0.
-        pshs    a
-        deca
-        bita    ,s
-        puls    a
-        bne     menu_repeat_reset
-        ldx     #MENU_REPEAT_DIR
-        cmpa    ,x
-        bne     menu_repeat_arm
-        dec     1,x
-        bne     menu_repeat_done
-        ora     MENU_EVENT
-        sta     MENU_EVENT
-        ldu     #menu_repeat_delays
-        lda     2,x
-        lda     a,u
-        sta     1,x
-        cmpa    #3
-        beq     menu_repeat_done
-        inc     2,x
-menu_repeat_done
-        rts
-menu_repeat_arm
-        sta     ,x
-        lda     #26
-        sta     1,x
-        clr     2,x
-        rts
-menu_repeat_reset
-        clr     MENU_REPEAT_DIR
-        rts
-menu_repeat_delays
-        fcb     18,13,9,6,4,3
         endc
 
         ifne    HIGHSCORE_TEST_PROFILE
@@ -6274,7 +6242,7 @@ sprite_score_blue_pairs
 
 ; Immutable primary-mask lookup; reachable indexes are value & $33.
 ; @audit-producer {"id": "primary-mask-constants", "symbols": ["primary_preserve_table"], "description": "Authored immutable table: for index i, ($F0 if i&$30 is zero else 0) OR ($0F if i&3 is zero else 0)."}
-; @audit {"id": "primary-mask-table", "kind": "index", "symbol": "primary_preserve_table", "producer": "primary-mask-constants", "domain": "Cached value AND $33, sixteen reachable offsets in 52 bytes", "encoding": "One-byte extra preserve mask; high absent -> $F0, low absent -> $0F. render_entity_colour and sync_entity_cache_colour initialize Y once for positive and negative replay respectively. Both loops preserve Y; IRQ restores Y. Positive OBJ_VALUE retains source byte; negative OBJ_VALUE retains replicated colour.", "bounds": [57344, 64972]}
+; @audit {"id":"primary-mask-table","kind":"index","symbol":"primary_preserve_table","producer":"primary-mask-constants","domain":"Cached value AND $33, sixteen reachable offsets in 52 bytes","encoding":"One-byte extra preserve mask; high absent -> $F0, low absent -> $0F. render_entity_colour and sync_entity_cache_colour initialize Y once for positive and negative replay respectively. Both loops preserve Y; IRQ restores Y. Positive OBJ_VALUE retains source byte; negative OBJ_VALUE retains replicated colour.","bounds":[57344,64972]}
 primary_preserve_table
         fcb     $FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00
 ; PERF-008 immutable helpers share the existing upper-ROM code region.

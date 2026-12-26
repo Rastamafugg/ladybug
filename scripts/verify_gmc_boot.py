@@ -26,7 +26,7 @@ from build_presentation import (
     parse_attract_actors, title_framebuffer,
 )
 from build_screen import PALETTE
-from gmc_lzss import decompress as lzss_decompress
+from gmc_lzss import compress as lzss_compress, decompress as lzss_decompress
 from read_snapshot import find_ram
 
 
@@ -353,14 +353,15 @@ def verify_first_loading_frame(xroar: str, rom: Path, image: bytes,
         raise SystemExit("gmc loading proof: missing loading span asset in the Bank 0 manifest")
     start = asset["source_offset"]
     end = start + asset["stored_bytes"]
-    stream = image[start:end]
+    stored = image[start:end]
+    stream = lzss_decompress(stored, asset["raw_bytes"])
     spans = list(loading_spans(stream))
     address = int(map_symbol(boot_map, "GMC_LOADING_SPANS"), 16)
-    if (asset["bank"] != 0 or asset["codec"] != "raw" or
+    if (asset["bank"] != 0 or asset["codec"] != "gmc-lzss-12-4-lsb" or
             asset["source_address"] != address or address != start + 0xC000 or
-            len(stream) != asset["stored_bytes"] or
+            len(stored) != asset["stored_bytes"] or
             len(spans) != asset["details"]["span_count"] or
-            hashlib.sha256(stream).hexdigest() != asset["stored_sha256"]):
+            hashlib.sha256(stored).hexdigest() != asset["stored_sha256"]):
         raise SystemExit("gmc loading proof: packed span stream differs from the Bank 0 manifest")
 
     deadline = time.monotonic() + timeout
@@ -375,9 +376,20 @@ def verify_first_loading_frame(xroar: str, rom: Path, image: bytes,
     # Keep span framing and the white word intact. Only zero the logo's pixel words.
     logo_end = 11 * 8 * 160
     blanked_rom = bytearray(image)
+    blanked_stream = bytearray(stream)
     for destination, pixels, stop in spans:
         if destination - 0x2000 < logo_end:
-            blanked_rom[start + pixels:start + stop] = bytes(stop - pixels)
+            blanked_stream[pixels:stop] = bytes(stop - pixels)
+    packed_control = lzss_compress(bytes(blanked_stream))
+    if len(packed_control) > len(stored):
+        raise SystemExit("gmc loading proof: compressed negative control exceeds its source interval")
+    blanked_rom[start:end] = packed_control.ljust(len(stored), b"\0")
+    wrapper = int(map_symbol(boot_map, "boot_loading_decode"), 16) - 0xC000
+    operand = b"\xCC" + (0xC000 + end).to_bytes(2, "big")
+    at = image.find(operand, wrapper, wrapper + 60)
+    if at < 0:
+        raise SystemExit("gmc loading proof: early wrapper source-end operand is absent")
+    blanked_rom[at + 1:at + 3] = (address + len(packed_control)).to_bytes(2, "big")
     with tempfile.TemporaryDirectory(prefix="ladybug-loading-control-") as temp:
         control_rom = Path(temp) / "logo-blanked.rom"
         control_rom.write_bytes(blanked_rom)
@@ -408,7 +420,18 @@ def verify_loading_buffers(xroar: str, gdb: str, rom: Path, timeout: int) -> Non
             expected[target:target + 8] = surfaces[source:source + 8]
     # Cold hydration uses the authored base logo and the nine phase-zero
     # actors. The normal Attract ticker starts logo animation after handoff.
-    for row, start, end, colour in ((15, 15, 25, 10), (17, 15, 22, 7), (19, 15, 22, 7)):
+    # FEAT-024 authored 1 PLAYER / 2 PLAYER / OPTIONS / CREDITS rows.
+    # Derive full text extents from TMX rather than the earlier three-row menu.
+    import xml.etree.ElementTree as ET
+    from build_screen import parse_csv
+    title_layer = next(layer for layer in ET.parse(tmx).getroot().findall("layer")
+                       if layer.get("name") == "Attract Title and Prompts")
+    title_cells = parse_csv(title_layer.find("data"), "Attract Title and Prompts")
+    menu_fields = []
+    for row in (15, 17, 19, 21):
+        columns = [col for col in range(40) if title_cells[row * 40 + col] not in (0, 8)]
+        menu_fields.append((row, min(columns), max(columns) + 1, 10 if row == 15 else 7))
+    for row, start, end, colour in menu_fields:
         pens = bytes(((colour << 4 if b & 0xF0 else 0) |
                       (colour if b & 0x0F else 0)) for b in range(256))
         for raster in range(row * 8, row * 8 + 8):
@@ -416,45 +439,38 @@ def verify_loading_buffers(xroar: str, gdb: str, rom: Path, timeout: int) -> Non
             expected[first:last] = expected[first:last].translate(pens)
     expected_hash = hashlib.sha256(expected).hexdigest()
 
-    port = free_local_port()
-    process = start_xroar(
-        [xroar, "-ui", "null", "-ao", "null", "-machine", "coco3",
-         "-machine-cpu", "6809", "-ram", "512", "-ram-init", "random",
-         "-cart-type", "gmc", "-cart-rom", str(rom), "-cart-autorun",
-         "-gdb", "-gdb-ip", "127.0.0.1", "-gdb-port", str(port)],
-    )
+    # Native traps survive bootstrap writes and avoid racing the GDB
+    # attachment against this one-shot hydration boundary. Read physical
+    # RAM from the same snapshot format used by first-Loading verification.
     deadline = time.monotonic() + timeout
     try:
-        time.sleep(0.25)
         with tempfile.TemporaryDirectory(prefix="ladybug-loading-") as temp:
-            a, b = Path(temp) / "a.bin", Path(temp) / "b.bin"
-            commands = ["set pagination off", "set confirm off", "set remote supported-packets-packet off",
-                        f"target remote :{port}", "break *0xfe60"]
-            for dump in (b, a):
-                commands.extend([
-                    "continue",
-                    'printf "LOADING_ACTIVE %d %d %d\\n", *(unsigned char*)0x008f, '
-                    '*(unsigned char*)0x0090, *(unsigned short*)0x00aa',
-                    f"dump binary memory {dump} 0x2000 0x9800",
-                ])
-            commands.extend(("detach", "quit"))
-            result = subprocess.run([gdb, "-q"], input="\n".join(commands) + "\n",
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                    text=True, timeout=max(0, deadline - time.monotonic()))
-            if re.findall(r"LOADING_ACTIVE (\d) (\d) (\d+)", result.stdout) != [
-                    ("0", "1", "960"), ("1", "0", "960")]:
-                raise SystemExit(f"gmc loading proof: missing distinct hydration owners\n{result.stdout}")
-            hashes = [hashlib.sha256(dump.read_bytes()).hexdigest() for dump in (b, a) if dump.exists()]
-            if hashes != [expected_hash, expected_hash]:
-                raise SystemExit(
-                    f"gmc loading proof: initial Attract pixels differ: {hashes}, expected {expected_hash}"
-                )
+            for ordinal, (front, back) in enumerate(((0, 1), (1, 0)), 1):
+                snapshot = Path(temp) / f"hydration-{ordinal}.sna"
+                result = subprocess.run([
+                    xroar, "-ui", "null", "-ao", "null", "-machine", "coco3",
+                    "-machine-cpu", "6809", "-ram", "512", "-ram-init", "random",
+                    "-cart-type", "gmc", "-cart-rom", str(rom), "-cart-autorun",
+                    "-no-ratelimit", "-trap", "pc=0xfe60", "-trap-range", str(ordinal),
+                    "-trap-snap", str(snapshot), "-trap-timeout", "0"],
+                    capture_output=True, text=True,
+                    timeout=max(0, deadline-time.monotonic()))
+                if result.returncode or not snapshot.is_file():
+                    raise SystemExit(f"gmc loading proof: missing hydration snapshot {ordinal}\n{result.stdout}{result.stderr}")
+                ram = find_ram(snapshot.read_bytes())
+                dp = ram[0x38*8192:0x38*8192+256]
+                if (dp[0x8F],dp[0x90],int.from_bytes(dp[0xAA:0xAC],'big')) != (front,back,960):
+                    raise SystemExit(f"gmc loading proof: unexpected hydration owner/cell boundary {ordinal}")
+                at = (0x30-back*4)*8192
+                actual = ram[at:at+30720]
+                if actual != expected:
+                    raise SystemExit(
+                        f"gmc loading proof: initial Attract pixels differ on BACK={back}: "
+                        f"{hashlib.sha256(actual).hexdigest()}, expected {expected_hash}; "
+                        f"first differences {[(i//160,i%160,want,got) for i,(want,got) in enumerate(zip(expected,actual)) if want!=got][:24]}")
     except subprocess.TimeoutExpired as exc:
         activity = (exc.stdout or b"").decode(errors="replace")
         raise SystemExit(f"gmc loading proof: timed out observing cold Attract buffers\n{activity}") from exc
-    finally:
-        stop_process(process)
-        process.wait()
     print(f"gmc loading proof: both 960-cell Attract buffers are pixel-exact ({expected_hash})")
 
 

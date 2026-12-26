@@ -1,3 +1,5 @@
+; DOC-002 source-contract mirror contract dgs_flags profile=boot: Decode the exact bounded LZSS stream using the current source and destination endpoints, then consume the existing completion descriptor.
+; DOC-002 source-contract mirror contract boot_loading_decode profile=boot: Expand the Loading span asset into temporary page $21 using the bounded existing LZSS decoder before resident staging.
 ; DOC-002 source-contract mirror contract decompress_presentation_atlas profile=boot: Decompress the presentation atlas for its runtime destination.
 ; DOC-002 source-contract mirror contract decompress_gmc_streams profile=boot: Decompress gmc streams.
 ; DOC-002 source-contract mirror contract decompress_staged_audio profile=boot: Decompress staged audio.
@@ -926,7 +928,8 @@ boot_loading_clear
         std     ,x++
         cmpx    #$9800
         blo     boot_loading_clear
-        ldx     #GMC_LOADING_SPANS
+        lbsr    boot_loading_decode
+        ldx     #$A000
 boot_loading_span
         lda     ,x+             ; word count, then destination and pixel words
         beq     boot_loading_install_irq
@@ -1054,6 +1057,30 @@ boot_loading_irq_end
         ifgt (boot_loading_irq_end-boot_loading_irq)-(BOOT_LOADING_READY-BOOT_LOADING_IRQ)
         error "loading IRQ or hydration code overlaps loading state"
         endc
+
+; Early reuse of the existing ROM decoder before the loader is relocated.
+; A one-stream completion points at the existing $FF terminator and returns.
+boot_loading_decode
+        lda     #2
+        tfr     a,dp
+        setdp   $02
+        lda     #$21
+        sta     PAR_EXEC+5
+        ldu     #GMC_LOADING_SPANS
+        ldd     #GMC_LOADING_SOURCE_END
+        std     BOOT_SRC_END
+        ldy     #$A000
+        ldd     #GMC_LOADING_DEST_END
+        std     BOOT_DEST_END
+        ldx     #gmc_lzss_stream_end
+        stx     BOOT_DESC_PTR
+        lda     #1
+        sta     BOOT_STREAMS
+        jsr     dgs_flags
+        clra
+        tfr     a,dp
+        setdp   $00
+        rts
 
 boot_loading_dot
         includebin "ladybug-loading-bootstrap.bin"

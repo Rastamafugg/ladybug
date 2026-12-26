@@ -1,3 +1,27 @@
+; @audit {"id": "pause-controller-private-state", "kind": "scratch", "symbol": "pause_selection", "aliases": ["pause_previous", "pause_result", "pause_oscillator"], "width": 9, "mapping": "physical-page-27", "phases": ["foreground"], "owner": "Pause controller", "initialization": "Opening the menu sets selection and previous key state; audio suspend writes all oscillator bytes before resume reads them", "lifetime": "One pause transaction", "clobbers": "Only private pause routines access this storage"}
+; DOC-002 source-contract mirror contract pause_check profile=pause: Track BREAK through every phase and enter the menu only on an eligible live rising edge.
+; DOC-002 source-contract mirror contract pause_run profile=pause: Freeze after pending publication, run the private pause loop and return a direct QUIT result.
+; DOC-002 source-contract mirror contract pause_publish profile=pause: Wait for the dedicated VBLANK handler to consume a private display request.
+; DOC-002 source-contract mirror contract pause_irq profile=pause: Acknowledge VBLANK and service pause scanout or selection without advancing gameplay time.
+; DOC-002 source-contract mirror contract pause_copy_front profile=pause: Copy exactly 30720 visible FRONT bytes into compatibility surface C without changing A/B.
+; DOC-002 source-contract mirror contract pause_paint profile=pause: Clear the full menu rectangle and paint its six authored green border masks and shared-font text.
+; DOC-002 source-contract mirror contract pause_paint_options profile=pause: Repaint the two option labels on C using yellow selection and white unselected text.
+; DOC-002 source-contract mirror contract pause_text profile=pause: Paint shared-font glyphs on C while preserving HUD scratch and borrowed mappings.
+; DOC-002 source-contract mirror contract pause_scan profile=pause: Sample physical keyboard columns and fixed pause keys without admitting ACTION edges.
+; DOC-002 source-contract mirror contract pause_key_down profile=pause: Test a physical switch in the private sampled keyboard rows while preserving indexes.
+; DOC-002 source-contract mirror contract pause_prime profile=pause: Prime held gameplay and menu histories from live physical keys before releasing the pause.
+; DOC-002 source-contract mirror contract pause_audio_suspend profile=pause: Save oscillator state and mute the selected backend without clearing semantic slots or queues.
+; DOC-002 source-contract mirror contract pause_audio_resume profile=pause: Reinitialize sampled hardware, restore oscillator state and output retained slots without ticking.
+; DOC-002 source-contract mirror contract pause_audio_abort profile=pause: Initialize the selected backend, remap its page after the initializer returns to gameplay mapping, and mute to abort all cues while retaining sound preferences.
+; DOC-002 source-contract mirror contract pause_audio_copy profile=pause: Copy the six sampled oscillator bytes under caller-owned FIRQ exclusion.
+; DOC-002 source-contract mirror contract pause_menu_repeat profile=pause: Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.
+; DOC-002 source-contract mirror profile pause Inputs: PAR4 maps page $27; BREAK history, current foreground phase, selected FRONT and backend identify the bounded pause transaction.
+; DOC-002 source-contract mirror profile pause Outputs: A returns one for QUIT or zero for continued gameplay; surface C shows the private menu only while paused.
+; DOC-002 source-contract mirror profile pause Clobbers: A, B, D, X, Y, U and condition codes; caller mapping and interrupt mask are restored by tp_call.
+; DOC-002 source-contract mirror profile pause Reads: Physical keyboard, immutable shared font, visible FRONT, selected audio page and authoritative gameplay phase.
+; DOC-002 source-contract mirror profile pause Writes: Pause state, physical input histories, surface C, audio hardware and explicitly retired requests on QUIT.
+; DOC-002 source-contract mirror profile pause Side effects: Temporarily maps FRONT and C pages; suspends audio output and publishes only private scanout requests at VBLANK.
+; DOC-002 source-contract mirror profile pause Invariants: A/B pixels, framebuffer owners, save-unders, ledgers, FRAMES and adaptive debt remain unchanged through pause and resume; all borrowed mappings and shared HUD scratch are restored.
 ; DOC-002 source-contract mirror contract tp_skull_dot_impl profile=state: Queue the skull overlay again if a keyed dot update touches its footprint.
 ; DOC-002 source-contract mirror contract tp_skull_tick_impl profile=state: Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.
 ; DOC-002 source-contract mirror contract skull_gate_intersects profile=state: Test the entity footprint against the stored gate bounds.
@@ -51,6 +75,9 @@
         jmp     tp_build_gate_lists_impl
         jmp     tp_skull_tick_impl
         jmp     tp_skull_dot_impl
+        jmp     pause_menu_repeat
+        jmp     pause_check
+        jmp     pause_irq
 
 ; @audit {"id":"two-player-p1-snapshot","kind":"scratch","symbol":"P1_SNAPSHOT","width":665,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 1 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
 P1_SNAPSHOT equ $9800
@@ -711,6 +738,7 @@ sdo_next
 sdo_done
         rts
 
+        include "pause_runtime.inc"
 two_player_end
         ifgt two_player_end-$9800
         error "Two-player controller overlaps snapshots"

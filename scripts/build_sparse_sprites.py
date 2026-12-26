@@ -1016,7 +1016,7 @@ def main() -> None:
     if args.loading_spans is not None:
         spans = args.loading_spans.read_bytes()
         span_count = sum(1 for _ in loading_spans(spans))
-        asset_inputs.append(("loading_spans", spans, "raw", {"span_count": span_count}))
+        asset_inputs.append(("loading_spans", spans, "gmc-lzss-12-4-lsb", {"span_count": span_count}))
     enemy_frames = compile_enemy_sprites(args.sprites)
     enemy_frames.extend(compile_attract_extra_enemy_sprites(args.sprites))
     player_frames = compile_player_sprites(args.sprites)

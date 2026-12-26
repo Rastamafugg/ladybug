@@ -1064,7 +1064,7 @@ def main() -> None:
     if args.loading_spans is not None:
         spans = args.loading_spans.read_bytes()
         expected_rom_assets["loading_spans"] = (
-            spans, "raw", {"span_count": sum(1 for _ in loading_spans(spans))},
+            spans, "gmc-lzss-12-4-lsb", {"span_count": sum(1 for _ in loading_spans(spans))},
         )
     rom_assets = manifest["gmc"].get("rom_assets", [])
     if [item.get("name") for item in rom_assets] != list(expected_rom_assets):
