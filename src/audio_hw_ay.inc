@@ -1,157 +1,337 @@
 ; The AY compiler uses the same tone command shape as GMC, with a period
 ; scaled to the selected chip clock. The SSC exposes the AY through its
 ; cartridge firmware's $AF direct-register command rather than a raw bus.
+; === Variable ===
+; Name: AUDIO_AY_ADDRESS
+; Type: Variable
+; Category: AY and SSC output
+; Summary: Direct AY register-number port.
+; Deep dive: audio-events-and-backends
+; Reads: None
+; Writes: audio_ay_register for driver 5
+; Side effects: None
+; Invariants: Register address must precede the data byte.
+; === End ===
 AUDIO_AY_ADDRESS equ $FF5C
+; === Variable ===
+; Name: AUDIO_AY_DATA
+; Type: Variable
+; Category: AY and SSC output
+; Summary: Direct AY register-value port.
+; Deep dive: audio-events-and-backends
+; Reads: None
+; Writes: audio_ay_register for driver 5
+; Side effects: None
+; Invariants: Applies to the last selected register.
+; === End ===
 AUDIO_AY_DATA    equ $FF5D
+; === Variable ===
+; Name: SSC_RESET
+; Type: Variable
+; Category: AY and SSC output
+; Summary: Speech/Sound Cartridge reset port.
+; Deep dive: audio-events-and-backends
+; Reads: None
+; Writes: audio_ssc_reset
+; Side effects: None
+; Invariants: Pulsed high then low.
+; === End ===
 SSC_RESET        equ $FF7D
+; === Variable ===
+; Name: SSC_COMMAND
+; Type: Variable
+; Category: AY and SSC output
+; Summary: Speech/Sound Cartridge ready and command port.
+; Deep dive: audio-events-and-backends
+; Reads: SSC ready polling
+; Writes: audio_ssc_send
+; Side effects: None
+; Invariants: Bit 7 is polled before transmitting each byte.
+; === End ===
 SSC_COMMAND      equ $FF7E
 
+; === Subroutine ===
+; Name: audio_driver_init
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Initialize AY output and reset the SSC transport if selected.
+; Deep dive: audio-events-and-backends
+; Arguments: Active backend mapped
+; Returns: None
+; Clobbers: A, B, X, Y, CC
+; Reads: Install flag, output mix and optional SSC readiness
+; Writes: Mix, AY shadow and hardware; SSC mode on driver 6
+; Side effects: Falls through to the normal mute/publication path.
+; Invariants: Driver 5 addresses AY directly; driver 6 uses SSC commands.
+; Other entry points: None
+; === End ===
 audio_driver_init
         ifeq AUDIO_DRIVER-6
-        jsr     audio_ssc_reset
+        jsr     audio_ssc_reset      ; Reset SSC mode so the next publication replays registers
         endc
+; === Subroutine ===
+; Name: audio_driver_mute
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Clear the mix and send the resulting silence to AY.
+; Deep dive: audio-events-and-backends
+; Arguments: Active backend mapped
+; Returns: None
+; Clobbers: A, B, X, Y, CC
+; Reads: Install flag and AY shadow
+; Writes: Mix, AY or SSC ports and register shadow
+; Side effects: Uses the ordinary AY publication path.
+; Invariants: Cue queues and voice records survive.
+; Other entry points: None
+; === End ===
 audio_driver_mute
-        jsr     audio_mix_clear
+        jsr     audio_mix_clear      ; Start with a silent output snapshot
+; === Subroutine ===
+; Name: audio_hw_publish
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Map three tones and optional noise onto AY registers and amplitudes.
+; Deep dive: audio-events-and-backends
+; Arguments: Active backend mapped
+; Returns: Carry set on SSC failure; clear on successful publication
+; Clobbers: A, B, X, Y, CC
+; Reads: Mix periods, attenuation, noise, shadow and optional SSC mode
+; Writes: AY or SSC hardware, shadow and SSC mode
+; Side effects: Enables cartridge select for the transaction and restores normal INIT0 on exit.
+; Invariants: Noise borrows channel C only when its tone amplitude is silent.
+; Other entry points: None
+; === End ===
 audio_hw_publish
-        lda     #$6C
-        sta     GIME_INIT0
-        jsr     audio_select_analog_cart
+        lda     #$6C                 ; Select the cartridge I/O window
+        sta     GIME_INIT0           ; Enable cartridge select in INIT0
+        jsr     audio_select_analog_cart ; Enable the analog cartridge path
         ifeq AUDIO_DRIVER-6
-        tst     audio_ssc_mode
-        bne     audio_ay_ready
-        lda     #$AF
-        lbsr    audio_ssc_send
-        lbcs    audio_ay_finish
-        inc     audio_ssc_mode
+        tst     audio_ssc_mode       ; Check whether SSC is already in raw register mode
+        bne     audio_ay_ready       ; Skip mode entry on an already configured SSC
+        lda     #$AF                 ; Load the SSC direct-register command
+        lbsr    audio_ssc_send       ; Wait for readiness and send the mode command
+        lbcs    audio_ay_finish      ; Abort this publication if SSC never became ready
+        inc     audio_ssc_mode       ; Mark raw mode entered; full register replay is still pending
 audio_ay_ready
         endc
-        ldx     #audio_mix_periods
-        ldy     #audio_mix_shadow
-        clrb
+        ldx     #audio_mix_periods   ; Point X at the start of the mixed tone pairs
+        ldy     #audio_mix_shadow    ; Point Y at the register shadow base
+        clrb                         ; Start with AY register zero, tone A low byte
+; The mix word order matches the AY register pairs, so six sequential writes cover tones A through C.
 audio_ay_tones
-        lda     ,x+
-        bsr     audio_ay_register
-        bcs     audio_ay_finish
-        incb
-        cmpb    #6
-        blo     audio_ay_tones
-        ldx     #audio_mix_atten
-        lda     audio_mix_noise+1
-        cmpa    #15
-        bhs     audio_ay_mix_tones
-        lda     2,x
-        cmpa    #15
-        blo     audio_ay_mix_tones
-        lda     audio_mix_noise
-        bsr     audio_ay_register
-        bcs     audio_ay_finish
-        lda     audio_mix_noise+1
-        bra     audio_ay_mix_noise
+        lda     ,x+                  ; Get the next low or high tone byte
+        bsr     audio_ay_register    ; Write the tone register or reuse its shadow
+        bcs     audio_ay_finish      ; Exit on a failed SSC transfer
+        incb                         ; Select the next tone register
+        cmpb    #6                   ; Test whether all three register pairs were sent
+        blo     audio_ay_tones       ; Continue through AY register 5
+        ldx     #audio_mix_atten     ; Point X at the three output attenuation bytes
+        lda     audio_mix_noise+1    ; Read the requested noise attenuation
+        cmpa    #15                  ; Check whether noise is muted
+        bhs     audio_ay_mix_tones   ; Keep the three tone channels when noise is silent
+        lda     2,x                  ; Inspect the channel C tone attenuation
+        cmpa    #15                  ; Check whether channel C is available for noise
+        blo     audio_ay_mix_tones   ; Keep its tone if it is already audible
+        lda     audio_mix_noise      ; Fetch the noise period byte for register 6
+        bsr     audio_ay_register    ; Send the noise period
+        bcs     audio_ay_finish      ; Stop publication if SSC reports a failure
+        lda     audio_mix_noise+1    ; Recover the requested noise attenuation
+        bra     audio_ay_mix_noise   ; Select the channel C noise path
 audio_ay_mix_tones
-        lda     #$38
-        bra     audio_ay_mix_register
+        lda     #$38                 ; Enable all three tones and disable all noise inputs
+        bra     audio_ay_mix_register ; Use the common mixer-register writer
 audio_ay_mix_noise
         ; AY has three amplitude registers. Noise uses C when that tone
         ; channel is available.
-        lda     #$1C
+        lda     #$1C                 ; Disable tone C and enable noise on C; retain tones A and B
+; Program the channel-enable mask before converting attenuation to amplitude.
 audio_ay_mix_register
-        ldb     #7
-        bsr     audio_ay_register
-        bcs     audio_ay_finish
-        ldb     #8
+        ldb     #7                   ; Select AY register 7, the tone/noise enable mask
+        bsr     audio_ay_register    ; Apply the selected routing mask
+        bcs     audio_ay_finish      ; Stop on transport failure
+        ldb     #8                   ; Start amplitudes at AY register 8
+; AY uses larger values for louder sound. Invert the common attenuation scale.
 audio_ay_volume
-        lda     #15
-        suba    ,x+
-        cmpb    #10
-        bne     audio_ay_volume_write
-        pshs    a
-        lda     7,y
-        cmpa    #$1C
-        puls    a
-        bne     audio_ay_volume_write
-        lda     #15
-        suba    audio_mix_noise+1
+        lda     #15                  ; Start at maximum AY amplitude
+        suba    ,x+                  ; Convert the next tone attenuation and advance X
+        cmpb    #10                  ; Check for the channel C register
+        bne     audio_ay_volume_write ; Only channel C can be repurposed for noise
+        pshs    a                    ; Save the candidate tone amplitude
+        lda     7,y                  ; Read the mixer routing mask from the shadow
+        cmpa    #$1C                 ; Check for noise routed on C
+        puls    a                    ; Restore the amplitude without changing the routing comparison
+        bne     audio_ay_volume_write ; Keep the tone amplitude unless noise owns C
+        lda     #15                  ; Start the channel C amplitude conversion
+        suba    audio_mix_noise+1    ; Use noise attenuation to set amplitude when noise owns C
 audio_ay_volume_write
-        bsr     audio_ay_register
-        bcs     audio_ay_finish
-        incb
-        cmpb    #11
-        blo     audio_ay_volume
+        bsr     audio_ay_register    ; Send the selected channel amplitude
+        bcs     audio_ay_finish      ; Exit on a failed transport
+        incb                         ; Increment the AY amplitude register index
+        cmpb    #11                  ; Test against the first register after the three amplitudes
+        blo     audio_ay_volume      ; Write channels through register 10
 audio_ay_finish
         ifeq AUDIO_DRIVER-6
-        bcs     audio_ay_leave
-        lda     #2
-        sta     audio_ssc_mode
+        bcs     audio_ay_leave       ; Keep the existing SSC mode when publication failed
+        lda     #2                   ; Mark the SSC shadow complete after a successful pass
+        sta     audio_ssc_mode       ; Allow subsequent equal-value writes to be skipped
 audio_ay_leave
         endc
-        lda     #$68
-        sta     GIME_INIT0
-        rts
+        lda     #$68                 ; Restore the base GIME mapping controls
+        sta     GIME_INIT0           ; Disable the cartridge-select window
+        rts                          ; Return with the publication carry result
 
 ; A = value, B = register, Y = shadow. Preserve A/B/X/Y and return carry
 ; on transport failure so a partially sent SSC pair cannot advance the loop.
+; === Subroutine ===
+; Name: audio_ay_register
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Publish one AY register by raw bus or SSC command pair.
+; Deep dive: audio-events-and-backends
+; Arguments: A = register value, B = register index, Y = shadow base
+; Returns: Carry set on SSC failure, clear on success or shadow hit
+; Clobbers: CC and A on SSC failure
+; Reads: Register shadow and, for SSC, transport status
+; Writes: AY register, shadow and SSC mode on reset
+; Side effects: Transport failure resets SSC and forces replay on next publication.
+; Invariants: Shadow updates only after successful writes.
+; Other entry points: None
+; === End ===
 audio_ay_register
         ifeq AUDIO_DRIVER-6
-        pshs    a
-        lda     audio_ssc_mode
-        cmpa    #2
-        puls    a
-        bne     audio_ay_register_write
+        pshs    a                    ; Save the intended AY value
+        lda     audio_ssc_mode       ; Read the SSC shadow validity state
+        cmpa    #2                   ; Only state two permits skipping an unchanged value
+        puls    a                    ; Restore the value without changing the comparison result
+        bne     audio_ay_register_write ; Force a physical register write during initial replay
         endc
-        cmpa    b,y
-        beq     audio_ay_register_done
+        cmpa    b,y                  ; Compare against the last published value for register B
+        beq     audio_ay_register_done ; Skip an identical value when the shadow is valid
+; Commit the register shadow only after both bytes of an SSC pair have been accepted.
 audio_ay_register_write
         ifeq AUDIO_DRIVER-6
-        pshs    d
-        tfr     b,a
-        bsr     audio_ssc_send
-        bcs     audio_ssc_failed
-        lda     ,s
-        bsr     audio_ssc_send
-        bcs     audio_ssc_failed
-        puls    d
+        pshs    d                    ; Save the original value and register index before sending
+        tfr     b,a                  ; Put the register index in A for SSC
+        bsr     audio_ssc_send       ; Send the register index first
+        bcs     audio_ssc_failed     ; Unwind and reset if the address byte failed
+        lda     ,s                   ; Reload the saved register value from the stack
+        bsr     audio_ssc_send       ; Send the value as the second byte of the pair
+        bcs     audio_ssc_failed     ; Unwind and reset if the value byte failed
+        puls    d                    ; Restore the register index and value for shadow update
         else
-        stb     AUDIO_AY_ADDRESS
-        sta     AUDIO_AY_DATA
+        stb     AUDIO_AY_ADDRESS     ; Select the register on the raw AY address port
+        sta     AUDIO_AY_DATA        ; Send the value to the raw AY data port
         endc
-        sta     b,y
+        sta     b,y                  ; Commit the new shadow for register B
 audio_ay_register_done
-        andcc   #$FE
+        andcc   #$FE                 ; Clear carry for the successful or unchanged result
         rts
 
         ifeq AUDIO_DRIVER-6
+; === Subroutine ===
+; Name: audio_ssc_failed
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Recover from a failed register/value pair.
+; Deep dive: audio-events-and-backends
+; Arguments: One saved D word on S from audio_ay_register
+; Returns: Carry set
+; Clobbers: A, B, CC
+; Reads: Saved D word
+; Writes: SSC reset port and mode byte
+; Side effects: Unwinds the register pair before resetting transport.
+; Invariants: This recovery path returns to the publisher's caller of audio_ay_register.
+; Other entry points: None
+; === End ===
 audio_ssc_failed
-        puls    d
-        bsr     audio_ssc_reset
+        puls    d                    ; Unwind the saved register/value pair before resetting SSC
+        bsr     audio_ssc_reset      ; Reset SSC mode so the next publication replays registers
         ; Re-send all PSG values on the next complete publication.
-        orcc    #1
+        orcc    #1                   ; Set carry to report dirty state or transport failure
         rts
+; === Subroutine ===
+; Name: audio_ssc_reset
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Reset the Speech/Sound Cartridge transport to its initial state.
+; Deep dive: audio-events-and-backends
+; Arguments: None
+; Returns: None
+; Clobbers: A, CC
+; Reads: None
+; Writes: SSC_RESET and audio_ssc_mode
+; Side effects: Pulses reset and invalidates completed-publication state.
+; Invariants: Next publication must enter direct-register mode again.
+; Other entry points: None
+; === End ===
 audio_ssc_reset
-        lda     #1
-        sta     SSC_RESET
-        clr     SSC_RESET
-        clr     audio_ssc_mode
-        rts
+        lda     #1                   ; Prepare an asserted reset control value
+        sta     SSC_RESET            ; Assert the SSC reset line
+        clr     SSC_RESET            ; Release reset after the pulse
+        clr     audio_ssc_mode       ; Invalidate raw mode and the output shadow
+        rts                          ; Return with the transport ready for mode re-entry
+; === Subroutine ===
+; Name: audio_ssc_send
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Write one command byte once the SSC goes ready.
+; Deep dive: audio-events-and-backends
+; Arguments: A = byte to send
+; Returns: Carry clear if sent, set on timeout
+; Clobbers: B, CC
+; Reads: SSC_COMMAND ready bit
+; Writes: SSC_COMMAND on success
+; Side effects: Polls for at most 256 reads.
+; Invariants: A survives the send.
+; Other entry points: None
+; === End ===
 audio_ssc_send
-        ldb     #0
+        ldb     #0                   ; Read 0 into B
+; B starts at zero and wraps through $FF, giving the ready bit 256 polls before timeout.
 audio_ssc_wait
-        tst     SSC_COMMAND
-        bmi     audio_ssc_write
-        decb
-        bne     audio_ssc_wait
-        orcc    #1
-        rts
+        tst     SSC_COMMAND          ; Sample the command port; bit 7 becomes N
+        bmi     audio_ssc_write      ; Send when the ready bit is set
+        decb                         ; Count down unsuccessful polls with byte wrap
+        bne     audio_ssc_wait       ; Poll again while the counter is nonzero
+        orcc    #1                   ; Set carry to report timeout
+        rts                          ; Return without sending the byte
 audio_ssc_write
-        sta     SSC_COMMAND
-        andcc   #$FE
+        sta     SSC_COMMAND          ; Write A to the SSC ready/command port
+        andcc   #$FE                 ; Clear carry for the successful or unchanged result
         rts
+; === Variable ===
+; Name: audio_ssc_mode
+; Type: Variable
+; Category: AY and SSC output
+; Summary: Transport mode and shadow validity for the SSC backend.
+; Deep dive: audio-events-and-backends
+; Reads: AY publisher and register sender
+; Writes: Reset and successful SSC publication
+; Side effects: None
+; Invariants: Zero means reset, one means direct mode with replay pending, two permits shadow skips.
+; === End ===
 audio_ssc_mode fcb 0
         endc
 
+; === Subroutine ===
+; Name: audio_select_analog_cart
+; Type: Subroutine
+; Category: AY and SSC output
+; Summary: Route the CoCo analog selector to cartridge audio.
+; Deep dive: audio-events-and-backends
+; Arguments: None
+; Returns: None
+; Clobbers: A, CC
+; Reads: None
+; Writes: PIA1_CRA, PIA1_CRB and PIA2_CRB
+; Side effects: Enables the shared analog path.
+; Invariants: Both selector lines are configured before enabling output.
+; Other entry points: None
+; === End ===
 audio_select_analog_cart
-        lda     #$34
-        sta     PIA1_CRA
-        lda     #$3C
-        sta     PIA1_CRB
-        sta     PIA2_CRB
+        lda     #$34                 ; Prepare the first control value for the cartridge analog route
+        sta     PIA1_CRA             ; Write A to the first analog selector line
+        lda     #$3C                 ; Prepare the second selector and analog enable value
+        sta     PIA1_CRB             ; Write A to the second analog selector line
+        sta     PIA2_CRB             ; Write A to the analog sound enable control
         rts
