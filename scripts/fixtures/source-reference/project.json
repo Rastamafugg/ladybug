@@ -3,17 +3,6 @@
   "revision": "fixture-1",
   "instruction_reference": null,
   "exclusions": [],
-  "contract_profiles": {
-    "fixture": {
-      "inputs": "Fixture caller state",
-      "outputs": "Fixture result state",
-      "clobbers": "A and condition codes",
-      "reads": "Fixture source bytes",
-      "writes": "Fixture destination bytes",
-      "side_effects": "Fixture-only state change",
-      "invariants": "Returns with a balanced stack"
-    }
-  },
   "modules": [
     {
       "id": "module-a",
@@ -21,14 +10,28 @@
       "source": "module_a.s",
       "listing": "module_a.lst",
       "map": "module_a.map",
-      "external_symbols": ["worker"],
+      "external_symbols": [
+        "worker"
+      ],
       "routines": [
         {
           "name": "entry",
           "semantic_id": "https://example.invalid/docs#fixture-entry",
-          "profile": "fixture",
-          "purpose": "Enter fixture module A",
-          "reasons": ["exported"]
+          "reasons": [
+            "exported"
+          ]
+        },
+        {
+          "name": "choose",
+          "reasons": [
+            "exported"
+          ]
+        },
+        {
+          "name": "resume",
+          "reasons": [
+            "exported"
+          ]
         }
       ],
       "basic_blocks": [
@@ -49,18 +52,31 @@
         {
           "name": "worker",
           "semantic_id": "https://example.invalid/docs#fixture-worker",
-          "profile": "fixture",
-          "purpose": "Execute the copied fixture worker",
-          "reasons": ["exported"]
+          "reasons": [
+            "exported"
+          ]
+        },
+        {
+          "name": "choose",
+          "reasons": [
+            "exported"
+          ]
         }
       ],
       "relocations": [
         {
           "id": "module-b-copy",
           "length": 1,
-          "assembled": {"address": "0x2000"},
-          "cartridge_staged": {"address": "0xC100"},
-          "runtime_destination": {"address": "0x3000", "physical_page": "0x21"}
+          "assembled": {
+            "address": "0x2000"
+          },
+          "cartridge_staged": {
+            "address": "0xC100"
+          },
+          "runtime_destination": {
+            "address": "0x3000",
+            "physical_page": "0x21"
+          }
         }
       ]
     }
@@ -68,13 +84,21 @@
   "coverage": {
     "label_rules": [
       {
-        "pattern": "FIXTURE_CONST",
+        "pattern": "FIXTURE_CONST|FIXTURE_MODE|CHOOSE|worker",
         "kind": "constant",
         "reason": "Assembly-time fixture constant with no runtime storage"
       }
     ],
-    "required_routines": ["entry", "worker"],
-    "required_symbols": ["entry", "worker"],
+    "required_routines": [
+      "entry",
+      "worker",
+      "choose",
+      "resume"
+    ],
+    "required_symbols": [
+      "entry",
+      "worker"
+    ],
     "required_evidence": [
       "structural",
       "representation",
@@ -88,10 +112,14 @@
         "id": "fixture-record",
         "owner": "module-a",
         "semantic_id": "https://example.invalid/docs#fixture-record",
-        "symbols": ["data_record"]
+        "symbols": [
+          "data_record"
+        ]
       }
     ],
-    "required_scenarios": ["fixture-copy"],
+    "required_scenarios": [
+      "fixture-copy"
+    ],
     "scenarios": [
       {
         "id": "fixture-copy",
@@ -100,19 +128,65 @@
         "state": "fixture execution",
         "module": "module-a",
         "routine": "entry",
-        "memory": ["fixture-record"],
-        "source": [{"module": "module-a", "file": "module_a.s", "line": 4}],
+        "memory": [
+          "fixture-record"
+        ],
+        "source": [
+          {
+            "module": "module-a",
+            "file": "module_a.s",
+            "line": 25
+          }
+        ],
         "verifier": "fixture generation and mutation suite",
-        "evidence": ["fixture-delivery"]
+        "evidence": [
+          "fixture-delivery"
+        ]
       }
     ]
   },
   "evidence": [
-    {"id": "fixture-structural", "dimension": "structural", "state": "pass", "artifact": "module_a.s", "sha256": "auto"},
-    {"id": "fixture-representation", "dimension": "representation", "state": "pass", "artifact": "module_a.lst", "sha256": "auto"},
-    {"id": "fixture-delivery", "dimension": "delivery", "state": "pass", "artifact": "module_b.s", "sha256": "auto"},
-    {"id": "fixture-runtime", "dimension": "runtime-reachability", "state": "pass", "artifact": "module_b.map", "sha256": "auto"},
-    {"id": "fixture-visible", "dimension": "visible-output", "state": "pass", "artifact": "module_a.s", "sha256": "auto"},
-    {"id": "fixture-timing", "dimension": "timing", "state": "pass", "artifact": "module_b.s", "sha256": "auto"}
+    {
+      "id": "fixture-structural",
+      "dimension": "structural",
+      "state": "pass",
+      "artifact": "module_a.s",
+      "sha256": "auto"
+    },
+    {
+      "id": "fixture-representation",
+      "dimension": "representation",
+      "state": "pass",
+      "artifact": "module_a.lst",
+      "sha256": "auto"
+    },
+    {
+      "id": "fixture-delivery",
+      "dimension": "delivery",
+      "state": "pass",
+      "artifact": "module_b.s",
+      "sha256": "auto"
+    },
+    {
+      "id": "fixture-runtime",
+      "dimension": "runtime-reachability",
+      "state": "pass",
+      "artifact": "module_b.map",
+      "sha256": "auto"
+    },
+    {
+      "id": "fixture-visible",
+      "dimension": "visible-output",
+      "state": "pass",
+      "artifact": "module_a.s",
+      "sha256": "auto"
+    },
+    {
+      "id": "fixture-timing",
+      "dimension": "timing",
+      "state": "pass",
+      "artifact": "module_b.s",
+      "sha256": "auto"
+    }
   ]
 }

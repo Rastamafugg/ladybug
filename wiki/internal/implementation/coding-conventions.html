@@ -98,37 +98,73 @@
     </section>
 
     <section>
-      <h2>5. Routine header contract</h2>
-      <p>
-        Every non-trivial routine starts with a banner block stating
-        <code>Inputs:</code> and <code>Returns:</code> for every register
-        and significant memory location it reads or writes. No prose
-        paragraphs in the header.
-      </p>
-      <p>DoD example, lifted verbatim from <code>COMCRE.ASM:58-65</code>:</p>
-<pre><code>;  CFIND: Find a creature based on position
-;
-;  Inputs:
-;       A - Row
-;       B - Column
-;  Returns:
-;       X - Pointer to CCB
-;       Z - condition code set if search fails
+      <h2 id="moxon-headers">5. Moxon source headers</h2>
+      <p>Use a column-one full-line comment to open each structured header.
+        The four exact openers are <code>; === Subroutine ===</code>,
+        <code>; === Variable ===</code>, <code>; === Workspace ===</code>,
+        and <code>; === Table ===</code>. Close every block with
+        <code>; === End ===</code> in column one.</p>
+      <p>Write each field once as <code>; Field: value</code>. Every header
+        requires <code>Name</code>, <code>Type</code>, <code>Category</code>,
+        <code>Summary</code>, <code>Deep dive</code>, <code>Reads</code>,
+        <code>Writes</code>, <code>Side effects</code>, and <code>Invariants</code>.
+        A <code>Subroutine</code> also requires <code>Arguments</code>,
+        <code>Returns</code>, <code>Clobbers</code>, and <code>Other entry points</code>.
+        The <code>Type</code> value matches the opener exactly. Use lowercase
+        slug components separated by hyphens for <code>Category</code> and
+        deep-dive names. Separate multiple deep-dive slugs with commas.
+        Each slug refers to a same-named HTML article in the release deep dives.</p>
+      <p>Write the exact value <code>None</code> for an empty applicable field.
+        Begin each continuation with a semicolon and exactly three spaces.
+        For <code>Other entry points</code>, put one
+        <code>label - entry contract</code> on each value line. A secondary entry
+        belongs to the enclosing subroutine and inherits the common contract.
+        Describe any caller-state and return differences in its entry contract.</p>
+      <p>The <code>Name</code> value must match the label on the first assembler
+        statement after the block, in the same physical file and conditional
+        arm. Blank lines, standalone prose, and <code>; @audit {...}</code>
+        comments can appear before that statement. Use separate headers for
+        separately authored conditional definitions. The assembled listing and
+        symbol map determine the active definition for each module.</p>
+<pre><code>; === Subroutine ===
+; Name: check_ready
+; Type: Subroutine
+; Category: screen-flow
+; Summary: Read the current readiness flag.
+; Deep dive: None
+; Arguments: DP addresses the runtime state.
+; Returns: Z is set when READY_FLAG is zero.
+; Clobbers: N, Z, V condition flags.
+; Reads: READY_FLAG.
+; Writes: None
+; Side effects: None
+; Invariants: The caller retains the current memory mapping.
+; Other entry points: None
+; === End ===
+check_ready
+        tst READY_FLAG       ; Test readiness before entering the next phase.
+        rts                  ; Return the test result in the condition codes.
 </code></pre>
-      <p>
-        For Ladybug: same format. Title line, blank, <code>Inputs:</code>,
-        list, blank, <code>Returns:</code>, list. Side effects on memory or
-        DP variables go under a third heading <code>Side effects:</code> if
-        present.
-      </p>
+      <p>The source-reference parser reports missing, blank, unknown, and
+        repeated fields, malformed blocks, and detached names with the physical
+        file and line number. Use the structured header as the source-adjacent
+        contract. Preserve existing <code>; @audit</code> declarations and remove
+        obsolete <code>DOC-002 source-contract mirror</code> comments.
+        See <a href="../tickets/doc-017-moxon-source-annotation.html">DOC-017</a>.</p>
     </section>
 
     <section>
-      <h2>6. Comment style</h2>
+      <h2 id="inline-comments">6. Narrative and inline comments</h2>
       <ul>
-        <li>Section banners use a row of <code>;!</code> or <code>;</code> — DoD uses <code>;!!!!!!!!!!!</code> for top-of-file titles (<code>DAGGORATH.ASM:1-3</code>).</li>
-        <li>Inline comments aligned to a fixed column. Don't restate the opcode — annotate the <em>intent</em>.</li>
-        <li>Tag temporary scaffolding with <code>;TODO:</code> or <code>;FIXME:</code> plus a short reason.</li>
+        <li>Introduce each substantial block with full-line prose that explains
+          its purpose, entry assumptions, and relationship to surrounding code.</li>
+        <li>Align inline semicolons in a consistent column where practical.
+          Explain what the instruction or directive contributes to the block.
+          Identify the state being tested, the reason for an ordering dependency,
+          or the meaning of the emitted data.</li>
+        <li>Keep directives and operands readable. Put longer explanations on
+          their own comment lines. Use <code>;TODO:</code> or <code>;FIXME:</code>
+          with a short reason for temporary scaffolding.</li>
       </ul>
     </section>
 

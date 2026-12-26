@@ -9,7 +9,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from .listing_parser import parse_listing
+from .listing_parser import active_definitions, parse_listing
+from .links import routine_id
 from .map_parser import parse_map
 from .model import (
     AddressIdentity,
@@ -21,6 +22,7 @@ from .model import (
     Exclusion,
     EvidenceDimension,
     EvidenceState,
+    HeaderKind,
     LabelClassification,
     LabelKind,
     MemoryReference,
@@ -29,12 +31,11 @@ from .model import (
     Relocation,
     Routine,
 )
-from .source_parser import read_source_tree
+from .source_parser import SourceParseError, label_name, parse_headers, read_source_tree, statement
 
 
-LABEL_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_.]*)(?:\s+.*)?$", re.IGNORECASE)
 CALL_RE = re.compile(
-    r"^\s*(?:[A-Za-z_][A-Za-z0-9_.]*\s+)?(jsr|bsr|lbsr|jmp)\s+([A-Za-z_][A-Za-z0-9_.]*)\b",
+    r"^\s*(?:[A-Za-z_][A-Za-z0-9_.]*:?\s+)?(jsr|bsr|lbsr|jmp)\s+([A-Za-z_][A-Za-z0-9_.]*)\b",
     re.IGNORECASE,
 )
 BRANCH_RE = re.compile(
@@ -110,24 +111,49 @@ def _relocations(module_id: str, items: list[dict[str, Any]]) -> tuple[Relocatio
 def _labels(source_lines: tuple) -> dict[str, tuple[str, int]]:
     labels: dict[str, tuple[str, int]] = {}
     for line in source_lines:
-        code = line.text.split(";", 1)[0].rstrip()
-        if not code or code[0].isspace():
-            continue
-        match = LABEL_RE.match(code)
-        if match:
-            labels.setdefault(match.group(1), (line.file, line.number))
+        name = label_name(statement(line.text)[0])
+        if name:
+            labels.setdefault(name, (line.file, line.number))
     return labels
+
+
+def _header_contracts(headers, definitions):
+    active_headers = tuple(
+        header for header in headers
+        if (row := definitions.get(header.name)) and
+        (row.file, row.line) == (header.file, header.definition)
+    )
+    contracts = {}
+    for header in active_headers:
+        if header.kind is not HeaderKind.SUBROUTINE:
+            continue
+        contracts[header.name] = (header, None)
+        for entry in header.secondary_entries:
+            row = definitions.get(entry.name)
+            # A secondary label must be inside this routine, before the next
+            # typed definition in the same physical file.
+            enclosing = max(
+                (candidate for candidate in active_headers
+                 if row and candidate.file == row.file and candidate.definition <= row.line),
+                key=lambda candidate: candidate.definition, default=None,
+            )
+            if enclosing != header or entry.name in contracts or entry.contract == "None":
+                raise SourceParseError(
+                    f"{header.file}:{header.start}: secondary entry {entry.name} "
+                    f"does not resolve to its parent {header.name} with a complete contract"
+                )
+            contracts[entry.name] = (header, entry)
+    return active_headers, contracts
 
 
 def _calls(module_id: str, source_lines: tuple, declared: list[dict[str, Any]]) -> tuple[CallEdge, ...]:
     extracted: list[CallEdge] = []
     current_by_file: dict[str, str] = {}
     for line in source_lines:
-        code = line.text.split(";", 1)[0].rstrip()
-        if code and not code[0].isspace():
-            label = LABEL_RE.match(code)
-            if label:
-                current_by_file[line.file] = label.group(1)
+        code = statement(line.text)[0].rstrip()
+        name = label_name(code)
+        if name:
+            current_by_file[line.file] = name
         match = CALL_RE.match(code)
         if not match:
             continue
@@ -240,7 +266,8 @@ def _evidence(items: list[dict[str, Any]], source_root: Path) -> tuple[Evidence,
 
 
 def build_project_reference(
-    config: dict[str, Any], source_root: Path, artifact_root: Path
+    config: dict[str, Any], source_root: Path, artifact_root: Path,
+    *, wiki_root: Path | None = None, strict: bool = True,
 ) -> ProjectReference:
     """Build the immutable project model from explicit inputs."""
 
@@ -257,7 +284,7 @@ def build_project_reference(
                 config = json.loads(registry.read_text(encoding="utf-8"))
         receipt = validate(source_root, artifact_root, config)
     modules: list[ModuleReference] = []
-    contract_profiles = config.get("contract_profiles", {})
+    wiki_root = wiki_root or source_root / "wiki"
     routine_catalog = config.get("routine_catalog")
     label_rules = config.get("coverage", {}).get("label_rules", [])
     memory_structures = config.get("coverage", {}).get("memory_structures", [])
@@ -280,15 +307,24 @@ def build_project_reference(
         source_files, source_lines = read_source_tree(
             source, source_root, artifact_root, include_dirs
         )
-        spans = parse_listing(listing, module_id, source_files) if listing else ()
-        labels = _labels(source_lines)
-        authored_label_names.update(labels)
+        headers = parse_headers(source_lines, strict=strict)
+        for header in headers:
+            for slug in header.deep_dives:
+                if not (wiki_root / "release" / "deep-dives" / f"{slug}.html").is_file():
+                    raise SourceParseError(f"{header.file}:{header.start}: missing Deep dive target {slug}")
+        spans, definitions = parse_listing(listing, module_id, source_files, source_lines) if listing else ((), ())
+        authored_labels = _labels(source_lines)
+        authored_label_names.update(authored_labels)
+        map_symbols = parse_map(map_file, module_id) if map_file else ()
+        selected = active_definitions(map_symbols, definitions)
+        labels = {name: (row.file, row.line) for name, row in selected.items()}
+        active_headers, contracts = _header_contracts(headers, selected)
         symbols = tuple(
             replace(symbol, file=labels.get(symbol.name, (None, None))[0], line=labels.get(symbol.name, (None, None))[1])
-            for symbol in (parse_map(map_file, module_id) if map_file else ())
+            for symbol in map_symbols
         )
         calls = _calls(module_id, source_lines, item.get("declared_calls", []))
-        if 'ownership_audit' in config:
+        if listing:
             active = {(s.file, s.line) for s in spans}
             calls = tuple(c for c in calls if (c.source_file, c.source_line) in active or c.kind in (CallKind.FIXED_JUMP, CallKind.INDIRECT))
         routine_config = {str(record["name"]): record for record in item.get("routines", [])}
@@ -306,12 +342,17 @@ def build_project_reference(
         routines: list[Routine] = []
         for name in sorted(required):
             record = routine_config.get(name, {})
-            profile = contract_profiles.get(record.get("profile"), {})
             symbol = symbol_by_name.get(name)
             location = labels.get(name, (None, None))
-            semantic_id = record.get("semantic_id")
-            if not semantic_id and record and routine_catalog:
-                semantic_id = f"{routine_catalog}#routine-{_slug(module_id)}-{_slug(name)}"
+            header, entry = contracts.get(name, (None, None))
+            fields = dict(header.fields) if header else {}
+            semantic_id = None
+            if header:
+                if record and routine_catalog:
+                    fallback = f"{routine_catalog}#routine-{_slug(module_id)}-{_slug(name)}"
+                else:
+                    fallback = f"routines.html#{routine_id(module_id, name)}"
+                semantic_id = record.get("semantic_id") or fallback
             routines.append(
                 Routine(
                     module=module_id,
@@ -320,16 +361,16 @@ def build_project_reference(
                     line=location[1],
                     assembled_address=symbol.assembled_address if symbol else None,
                     semantic_id=semantic_id,
-                    profile=str(record["profile"]) if record.get("profile") else None,
+                    profile=None,
                     required_reasons=tuple(sorted(required[name])),
-                    purpose=record.get("purpose"),
-                    inputs=record.get("inputs", profile.get("inputs")),
-                    outputs=record.get("outputs", profile.get("outputs")),
-                    clobbers=record.get("clobbers", profile.get("clobbers")),
-                    reads=record.get("reads", profile.get("reads")),
-                    writes=record.get("writes", profile.get("writes")),
-                    side_effects=record.get("side_effects", profile.get("side_effects")),
-                    invariants=record.get("invariants", profile.get("invariants")),
+                    purpose=entry.contract if entry else fields.get("Summary"),
+                    inputs=fields.get("Arguments"),
+                    outputs=fields.get("Returns"),
+                    clobbers=fields.get("Clobbers"),
+                    reads=fields.get("Reads"),
+                    writes=fields.get("Writes"),
+                    side_effects=fields.get("Side effects"),
+                    invariants=fields.get("Invariants"),
                 )
             )
         configured_blocks = {str(record["name"]): record for record in item.get("basic_blocks", [])}
@@ -396,7 +437,7 @@ def build_project_reference(
             ModuleReference(
                 id=module_id,
                 title=str(item.get("title", module_id)),
-                source=str(item["source"]),
+                source=next(file.path for file in source_files if file.absolute_path == str(source)),
                 listing=str(listing) if listing else None,
                 map_file=str(map_file) if map_file else None,
                 binary=str(binary) if binary else None,
@@ -416,6 +457,9 @@ def build_project_reference(
                 calls=calls,
                 relocations=_relocations(module_id, relocation_items),
                 artifact_hashes=tuple(artifact_hashes),
+                headers=headers,
+                active_headers=active_headers,
+                definitions=tuple(selected.values()),
             )
         )
     unknown_externals = sorted(

@@ -10,11 +10,21 @@ import shutil
 import tempfile
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote, unquote, urljoin, urlsplit
 
 from .coverage import evaluate_coverage
+from .links import (
+    DRIVE_RE,
+    document_urls,
+    module_page,
+    routine_id as _routine_id,
+    source_line_id as _line_id,
+    symbol_id as _symbol_id,
+)
 from .model import EvidenceDimension, EvidenceState, ProjectReference
 from .normalize import build_project_reference
 from .render import render_project
@@ -33,6 +43,9 @@ class _HTMLInventory(HTMLParser):
     def __init__(self) -> None:
         super().__init__()
         self.ids: set[str] = set()
+        self.duplicate_ids: set[str] = set()
+        self.urls: list[tuple[int, str]] = []
+        self.base_lines: list[int] = []
         self.hrefs: list[str] = []
         self.rows: dict[str, tuple[str, ...]] = {}
         self.row_hrefs: dict[str, tuple[str, ...]] = {}
@@ -43,8 +56,13 @@ class _HTMLInventory(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = dict(attrs)
-        if values.get("id"):
-            self.ids.add(str(values["id"]))
+        if (identifier := values.get("id")) is not None:
+            if identifier in self.ids:
+                self.duplicate_ids.add(identifier)
+            self.ids.add(identifier)
+        self.urls.extend((self.getpos()[0], url) for url in document_urls(tag, attrs))
+        if tag == "base" and "href" in values:
+            self.base_lines.append(self.getpos()[0])
         if tag == "tr":
             self._row_id = str(values.get("id")) if values.get("id") else None
             self._cells = []
@@ -91,23 +109,6 @@ class _VisibleTextInventory(HTMLParser):
             self.segments.append((data, self._href_stack[-1] if self._href_stack else None))
 
 
-def _slug(value: str) -> str:
-    result = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
-    return result or "item"
-
-
-def _line_id(path: str, line: int) -> str:
-    return f"line-{_slug(path)}-{line}"
-
-
-def _symbol_id(module: str, name: str) -> str:
-    return f"symbol-{_slug(module)}-{_slug(name)}"
-
-
-def _routine_id(module: str, name: str) -> str:
-    return f"routine-{_slug(module)}-{_slug(name)}"
-
-
 _MNEMONICS = {
     "abx", "adca", "adcb", "adda", "addb", "addd", "anda", "andb", "andcc",
     "asl", "asla", "aslb", "asr", "asra", "asrb", "bcc", "bcs", "beq", "bge",
@@ -151,7 +152,98 @@ def _instruction_mnemonic(source_text: str) -> str | None:
 def _inventory(path: Path) -> _HTMLInventory:
     parser = _HTMLInventory()
     parser.feed(path.read_text(encoding="utf-8"))
+    parser.close()
     return parser
+
+
+def verify_site(root: Path) -> VerificationResult:
+    """Check a bundle with the URL bases used for file and Pages hosting."""
+    root = root.resolve()
+    if not (root / "index.html").is_file():
+        return VerificationResult(("missing site index.html",))
+    errors: set[str] = set()
+    inventories = {}
+    for page in sorted(root.rglob("*")):
+        if not page.is_file() or page.suffix.lower() not in {".html", ".htm"}:
+            continue
+        relative = page.relative_to(root).as_posix()
+        try:
+            page.resolve().relative_to(root)
+        except ValueError:
+            errors.add(f"{relative}: HTML file escapes site root")
+            continue
+        inventory = inventories[relative] = _inventory(page)
+        for identifier in inventory.duplicate_ids:
+            errors.add(f"{relative}: duplicate ID {identifier!r}")
+        for line in inventory.base_lines:
+            errors.add(f"{relative}:{line}: base href overrides the bundle URL")
+
+    bases = (root.as_uri() + "/", "https://example.invalid/ladybug/")
+
+    @lru_cache(maxsize=None)
+    def site_file(relative_path, directory):
+        target = root / relative_path
+        if directory and target.is_dir():
+            target /= "index.html"
+        try:
+            canonical = target.resolve().relative_to(root).as_posix()
+        except (ValueError, OSError):
+            return None, "path escapes site root"
+        return (canonical, None) if target.is_file() else (None, "missing file")
+
+    for relative, inventory in inventories.items():
+        page_bases = [(urljoin(base, quote(relative)), unquote(urlsplit(base).path))
+                      for base in bases]
+        for line, raw_url in inventory.urls:
+            location = f"{relative}:{line} -> {raw_url!r}"
+            url = raw_url.strip()
+            decoded = unquote(url)
+            if ("\\" in decoded or DRIVE_RE.match(decoded)
+                    or decoded.lower().startswith("file:")):
+                errors.add(f"{location}: absolute filesystem path or backslash")
+                continue
+            if decoded.startswith("/"):
+                errors.add(f"{location}: root-relative URL or absolute filesystem path")
+                continue
+            try:
+                parts = urlsplit(url)
+            except ValueError:
+                errors.add(f"{location}: invalid URL")
+                continue
+            if parts.scheme or parts.netloc:
+                continue
+            path = unquote(parts.path)
+            if any(ord(char) < 32 for char in decoded):
+                errors.add(f"{location}: invalid URL control character")
+                continue
+            # Check for traversal before urljoin normalizes dot segments.
+            stack = relative.split("/")[:-1]
+            for segment in path.split("/"):
+                if segment == "..":
+                    if not stack:
+                        errors.add(f"{location}: path escapes site root")
+                        break
+                    stack.pop()
+                elif segment and segment != ".":
+                    stack.append(segment)
+            else:
+                for page_base, base_path in page_bases:
+                    resolved = urlsplit(urljoin(page_base, url))
+                    resolved_path = unquote(resolved.path)
+                    if not resolved_path.startswith(base_path):
+                        errors.add(f"{location}: path escapes site root")
+                        continue
+                    canonical, error = site_file(
+                        resolved_path[len(base_path):],
+                        resolved_path.endswith("/") or path in {".", ".."},
+                    )
+                    if error:
+                        errors.add(f"{location}: {error}")
+                    fragment = unquote(resolved.fragment)
+                    if fragment and canonical in inventories:
+                        if fragment not in inventories[canonical].ids:
+                            errors.add(f"{location}: missing fragment")
+    return VerificationResult(tuple(sorted(errors)))
 
 
 def _controlled_term_errors(policy: dict[str, Any], wiki_root: Path | None) -> list[str]:
@@ -202,66 +294,20 @@ def _sha256(path: Path) -> str:
 
 def _policy_errors(project: ProjectReference, policy: dict[str, Any]) -> list[str]:
     errors: list[str] = []
-    semantic_ids: list[str] = []
     all_symbols = {symbol.name for module in project.modules for symbol in module.symbols}
-    all_routines = {
-        routine.name: routine for module in project.modules for routine in module.routines
+    complete_routines = {
+        routine.name for module in project.modules for routine in module.routines
+        if routine.contract_complete
     }
-    source_contract_marker = str(policy.get("source_contract_marker", "")).strip()
-    for module in project.modules:
-        primary_source_text = {
-            line.text for line in module.source_lines if line.file == module.source
-        }
-        if source_contract_marker:
-            for routine in module.routines:
-                expected_contract = (
-                    f"; {source_contract_marker} contract {routine.name} "
-                    f"profile={routine.profile}: {routine.purpose}"
-                )
-                if expected_contract not in primary_source_text:
-                    errors.append(f"missing source contract mirror: {module.id}:{routine.name}")
-            for profile in sorted({routine.profile for routine in module.routines if routine.profile}):
-                profile_routines = [routine for routine in module.routines if routine.profile == profile]
-                representative = profile_routines[0]
-                for field, value in (
-                    ("Inputs", representative.inputs),
-                    ("Outputs", representative.outputs),
-                    ("Clobbers", representative.clobbers),
-                    ("Reads", representative.reads),
-                    ("Writes", representative.writes),
-                    ("Side effects", representative.side_effects),
-                    ("Invariants", representative.invariants),
-                ):
-                    expected_profile = (
-                        f"; {source_contract_marker} profile {profile} {field}: {value}"
-                    )
-                    if expected_profile not in primary_source_text:
-                        errors.append(
-                            f"missing source profile mirror: {module.id}:{profile}:{field}"
-                        )
-        routines = {routine.name for routine in module.routines}
-        blocks = {block.name for block in module.basic_blocks if block.purpose}
-        classifications = {
-            item.name for item in module.label_classifications if item.reason.strip()
-        }
-        for routine in module.routines:
-            if not routine.contract_complete:
-                errors.append(f"missing routine contract: {module.id}:{routine.name}")
-            else:
-                semantic_ids.append(routine.semantic_id)
-        for symbol in module.symbols:
-            if symbol.file is None:
-                continue
-            if symbol.name not in routines and symbol.name not in blocks and symbol.name not in classifications:
-                errors.append(f"unclassified global label: {module.id}:{symbol.name}")
-    for value in sorted({item for item in semantic_ids if semantic_ids.count(item) > 1}):
-        errors.append(f"duplicate semantic id: {value}")
+    coverage = evaluate_coverage(project, policy)
+    errors.extend(f"missing routine contract: {item}" for item in coverage.missing_routines)
+    errors.extend(f"unclassified global label: {item}" for item in coverage.unclassified_labels)
+    errors.extend(f"duplicate semantic id: {item}" for item in coverage.duplicate_semantic_ids)
     for name in policy.get("required_symbols", []):
         if name not in all_symbols:
             errors.append(f"missing required symbol: {name}")
     for name in policy.get("required_routines", []):
-        routine = all_routines.get(str(name))
-        if routine is None or not routine.contract_complete:
+        if name not in complete_routines:
             errors.append(f"missing required routine: {name}")
     memory_items = policy.get("memory_structures", [])
     memory_ids = [str(item.get("id", "")) for item in memory_items]
@@ -447,7 +493,7 @@ def verify_generated(
 
     inventories: dict[Path, _HTMLInventory] = {}
     for module in project.modules:
-        page = generated_root / f"module-{_slug(module.id)}.html"
+        page = generated_root / module_page(module.id)
         if not page.is_file():
             errors.append(f"missing module page: {module.id}")
             continue
@@ -538,8 +584,18 @@ def verify_generated(
     return VerificationResult(tuple(sorted(set(errors))))
 
 
+_SITE_MUTATIONS = {
+    "missing-fragment": ('<a href="module-module-a.html#missing">broken</a>', "missing fragment"),
+    "root-relative": ('<a href="/index.html">broken</a>', "root-relative"),
+    "escaping-path": ('<img src="%2e%2e/outside.png">', "escapes site root"),
+    "absolute-filesystem": ('<link href="file:///C:/tmp/wiki.css">', "absolute filesystem path"),
+    "duplicate-id": ('<i id="duplicate"></i><b id="duplicate"></b>', "duplicate ID"),
+}
+MUTATION_COUNT = 9 + 6 + len(_SITE_MUTATIONS)
+
+
 def run_mutation_suite(fixture_config_path: Path) -> tuple[str, ...]:
-    """Require nine discriminating fixture mutations to be rejected."""
+    """Require named negative controls to fail for their intended reason."""
 
     config = json.loads(fixture_config_path.read_text(encoding="utf-8"))
     root = fixture_config_path.parent.resolve()
@@ -548,7 +604,8 @@ def run_mutation_suite(fixture_config_path: Path) -> tuple[str, ...]:
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix="source-reference-mutations-") as temp_text:
         clean_root = Path(temp_text) / "clean"
-        render_project(project, coverage, clean_root)
+        wiki_root = root / "wiki"
+        render_project(project, coverage, clean_root, wiki_root=wiki_root)
         clean = verify_generated(project, config["coverage"], clean_root)
         if not clean.passed:
             return ("fixture baseline failed before mutations: " + "; ".join(clean.errors),)
@@ -608,4 +665,48 @@ def run_mutation_suite(fixture_config_path: Path) -> tuple[str, ...]:
         )
         if verify_generated(project, config["coverage"], link_root).passed:
             failures.append("mutation was accepted: broken-link")
+
+        source_mutations = (
+            ("missing-header", "module_a.s",
+             r"(?ms)^; === Subroutine ===\n.*?^; === End ===\n",
+             lambda match: "\n" * match[0].count("\n"), "missing routine contract: module-a:entry"),
+            ("missing-field", "module_a.s", r"(?m)^; Returns: None\n; Clobbers: None$",
+             "; Clobbers: A\n;   and condition codes.", "missing required header field Returns"),
+            ("broken-deep-dive", "module_a.s", r"(?m)^; Deep dive: fixture-flow$",
+             "; Deep dive: missing-flow", "missing Deep dive target missing-flow"),
+            ("legacy-mirror", "module_a.s", r"(?m)^FIXTURE_MODE equ 0$",
+             "; DOC-002 source-contract mirror", "legacy source-contract mirror"),
+            ("misbound-conditional", "module_a.lst", r"(?m)^1000(?= +\( +shared\.inc\):00018)",
+             "1001", "missing routine contract: module-a:choose"),
+            ("misbound-secondary", "module_a.s", r"(?m)^;   resume -",
+             ";   data_record -", "secondary entry data_record does not resolve to its parent"),
+        )
+        for name, filename, pattern, substitute, expected in source_mutations:
+            case_root = Path(temp_text) / name
+            shutil.copytree(root, case_root)
+            artifact = case_root / filename
+            modified, count = re.subn(pattern, substitute, artifact.read_text(encoding="utf-8"), count=1)
+            if not count:
+                failures.append(f"mutation setup did not match: {name}")
+                continue
+            artifact.write_text(modified, encoding="utf-8")
+            try:
+                mutated = build_project_reference(config, case_root, case_root)
+                mutation_errors = _policy_errors(mutated, config["coverage"])
+            except ValueError as exc:
+                mutation_errors = [str(exc)]
+            if not any(expected in error for error in mutation_errors):
+                failures.append(f"mutation did not produce {expected}: {name}: {mutation_errors}")
+
+        site_root = Path(temp_text) / "site"
+        render_project(project, coverage, site_root, wiki_root=wiki_root, publish=True)
+        site = verify_site(site_root)
+        if not site.passed:
+            return tuple(failures) + ("site baseline failed before mutations: " + "; ".join(site.errors),)
+        index_path = site_root / "index.html"
+        clean_index = index_path.read_text(encoding="utf-8")
+        for name, (addition, expected) in _SITE_MUTATIONS.items():
+            index_path.write_text(clean_index.replace("</body>", addition + "</body>"), encoding="utf-8")
+            if not any(expected in error for error in verify_site(site_root).errors):
+                failures.append(f"site mutation was accepted: {name}")
     return tuple(failures)

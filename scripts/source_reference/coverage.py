@@ -41,6 +41,9 @@ def evaluate_coverage(project: ProjectReference, policy: dict[str, Any]) -> Cove
         classifications = {
             item.name for item in module.label_classifications if item.reason.strip()
         }
+        classifications.update(header.name for header in module.active_headers)
+        classifications.update(entry.name for header in module.active_headers
+                               for entry in header.secondary_entries)
         for routine in module.routines:
             required_count += 1
             if routine.contract_complete:

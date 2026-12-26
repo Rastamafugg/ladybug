@@ -9,6 +9,71 @@ import unittest
 from source_reference.audit import access, overlap_errors, build_audit
 from source_reference.provenance import inputs, validate, digest
 from source_reference.normalize import build_project_reference
+from source_reference.model import SourceLine
+from source_reference.source_parser import SourceParseError, parse_headers
+from build_adaptive_runtime import code_text, partition_core, rewrite_assembly
+
+
+class MoxonTests(unittest.TestCase):
+    fixture = Path(__file__).parent / 'fixtures/source-reference'
+
+    def test_conditional_and_secondary_contracts(self):
+        config = json.loads((self.fixture / 'project.json').read_text())
+        project = build_project_reference(config, self.fixture, self.fixture)
+        module_a, module_b = project.modules
+        active_choices = [
+            next(routine for routine in module.routines if routine.name == 'choose')
+            for module in project.modules
+        ]
+        self.assertEqual([(routine.line, routine.purpose) for routine in active_choices], [
+            (18, 'Return through the zero-mode arm.'),
+            (36, 'Return through the nonzero-mode arm.'),
+        ])
+        self.assertEqual(module_a.active_headers[0].deep_dives, ('fixture-flow',))
+        resume = next(routine for routine in module_a.routines if routine.name == 'resume')
+        self.assertTrue(resume.contract_complete)
+        self.assertEqual(resume.purpose, 'Re-enter after the external worker call.')
+        self.assertTrue(any(header.name == 'worker_flag' for header in module_b.active_headers))
+
+    def test_header_parse_errors_are_located(self):
+        source = (self.fixture / 'module_b.s').read_text()
+        for changed, expected in (
+            (source.replace('; Type: Subroutine', '; Type: Table'), 'header Type must be'),
+            (source.replace('; Reads: None', '; Extra: None', 1), 'unknown header field'),
+            (source.replace('; Reads: None', '; Writes: None', 1), 'repeated header field'),
+            (source.replace('; Reads: None', '; Reads:', 1), 'missing required header field Reads'),
+            (source.replace('; Reads: None', '; Reads: State\n;    with four spaces', 1),
+             'invalid header field or continuation'),
+            (source.replace('; === End ===', '; === Subroutine ===', 1), 'nested header'),
+            (source[:source.index('; === End ===')], 'unterminated header'),
+            (source.replace('worker  rts', '        else\nworker  rts'), 'conditional arm'),
+        ):
+            with self.subTest(expected=expected):
+                lines = tuple(SourceLine('fixture.s', number, line)
+                              for number, line in enumerate(changed.splitlines(), 1))
+                with self.assertRaisesRegex(SourceParseError, rf'fixture\.s:\d+: .*{expected}'):
+                    parse_headers(lines)
+
+    def test_adaptive_partition_keeps_headers_with_definitions(self):
+        source = '        org $BD44\n'
+        labels = ('adaptive_clock', 'adaptive_batch', 'adaptive_append',
+                  'adaptive_reduce', 'adaptive_complete', 'adaptive_end')
+        for name in labels:
+            source += (
+                f'; === Subroutine ===\n; Name: {name}\n; === End ===\n'
+                f'{name} ; boundary\n        rts ; adaptive_end is another label\n'
+            )
+        _, mapped, banked = partition_core(source)
+        for section, names in ((mapped, labels[::2]), (banked, labels[1::2])):
+            for name in names:
+                self.assertIn(f'; Name: {name}\n; === End ===\n{name} ;', section)
+        self.assertNotIn('adaptive_end', code_text(mapped))
+
+    def test_adaptive_operand_rewrite_preserves_inline_comment(self):
+        source = '        lbsr adaptive_clock ; keep comment\n'
+        self.assertEqual(rewrite_assembly(source, {
+            ('lbsr', 'adaptive_clock'): 'jsr adaptive_clock',
+        }), '        jsr adaptive_clock ; keep comment\n')
 
 class RelocationTests(unittest.TestCase):
     def test_current_binary_size_replaces_old_copied_length(self):

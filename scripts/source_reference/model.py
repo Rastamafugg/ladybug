@@ -56,6 +56,42 @@ class SourceLine:
     text: str
 
 
+class HeaderKind(str, Enum):
+    SUBROUTINE = "Subroutine"
+    VARIABLE = "Variable"
+    WORKSPACE = "Workspace"
+    TABLE = "Table"
+
+
+@dataclass(frozen=True)
+class SecondaryEntry:
+    name: str
+    contract: str
+
+
+@dataclass(frozen=True)
+class SourceHeader:
+    kind: HeaderKind
+    name: str
+    file: str
+    start: int
+    end: int
+    definition: int
+    fields: tuple[tuple[str, str], ...]
+    deep_dives: tuple[str, ...]
+    secondary_entries: tuple[SecondaryEntry, ...]
+
+
+@dataclass(frozen=True)
+class ListingDefinition:
+    name: str
+    file: str
+    line: int
+    address: int
+    proven_active: bool
+    inactive: bool = False
+
+
 @dataclass(frozen=True)
 class EmittedSpan:
     module: str
@@ -196,6 +232,9 @@ class ModuleReference:
     calls: tuple[CallEdge, ...]
     relocations: tuple[Relocation, ...]
     artifact_hashes: tuple[tuple[str, str], ...]
+    headers: tuple[SourceHeader, ...] = ()
+    active_headers: tuple[SourceHeader, ...] = ()
+    definitions: tuple[ListingDefinition, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -207,3 +246,4 @@ class ProjectReference:
     evidence: tuple[Evidence, ...]
     exclusions: tuple[Exclusion, ...]
     ownership_audit: dict | None = None
+    deep_dive_reference: str = "../../wiki/release/deep-dives/{slug}.html"

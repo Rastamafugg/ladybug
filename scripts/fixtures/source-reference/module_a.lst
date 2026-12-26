@@ -1,6 +1,91 @@
-                      (module_a.s):00001                 include "shared.inc"
-     0001             (shared.inc):00001         FIXTURE_CONST equ $01
-1000                  (module_a.s):00003                 org $1000
-1000 BD2000           (module_a.s):00004         entry   jsr worker
-1003 AABB             (module_a.s):00005         data_record fcb $AA,$BB
-1005 39               (module_a.s):00006                 rts
+     0000             (       module_a.s):00001         FIXTURE_MODE equ 0
+     2000             (       module_a.s):00002         worker equ 8192
+                      (       module_a.s):00003                 org $1000
+                      (       module_a.s):00004                 include "shared.inc"
+     0001             (       shared.inc):00001         FIXTURE_CONST equ $01
+                      (       shared.inc):00002                 ifeq FIXTURE_MODE
+                      (       shared.inc):00003         ; === Subroutine ===
+                      (       shared.inc):00004         ; Name: choose
+                      (       shared.inc):00005         ; Type: Subroutine
+                      (       shared.inc):00006         ; Category: fixture
+                      (       shared.inc):00007         ; Summary: Return through the zero-mode arm.
+                      (       shared.inc):00008         ; Deep dive: None
+                      (       shared.inc):00009         ; Arguments: None
+                      (       shared.inc):00010         ; Returns: None
+                      (       shared.inc):00011         ; Clobbers: None
+                      (       shared.inc):00012         ; Reads: None
+                      (       shared.inc):00013         ; Writes: None
+                      (       shared.inc):00014         ; Side effects: None
+                      (       shared.inc):00015         ; Invariants: Fixture control flow remains local.
+                      (       shared.inc):00016         ; Other entry points: None
+                      (       shared.inc):00017         ; === End ===
+1000                  (       shared.inc):00018         choose
+1000 39               (       shared.inc):00019                 rts ; Zero mode.
+                      (       shared.inc):00020                 else
+                      (       shared.inc):00021         ; === Subroutine ===
+                      (       shared.inc):00022         ; Name: choose
+                      (       shared.inc):00023         ; Type: Subroutine
+                      (       shared.inc):00024         ; Category: fixture
+                      (       shared.inc):00025         ; Summary: Return through the nonzero-mode arm.
+                      (       shared.inc):00026         ; Deep dive: None
+                      (       shared.inc):00027         ; Arguments: None
+                      (       shared.inc):00028         ; Returns: None
+                      (       shared.inc):00029         ; Clobbers: None
+                      (       shared.inc):00030         ; Reads: None
+                      (       shared.inc):00031         ; Writes: None
+                      (       shared.inc):00032         ; Side effects: None
+                      (       shared.inc):00033         ; Invariants: Fixture control flow remains local.
+                      (       shared.inc):00034         ; Other entry points: None
+                      (       shared.inc):00035         ; === End ===
+1001                  (       shared.inc):00036         choose
+                      (       shared.inc):00037                 rts ; Nonzero mode.
+                      (       shared.inc):00038                 endc
+     0003             (       shared.inc):00039         CHOOSE equ $03 ; Same spelling as the routine, with different case.
+                      (       module_a.s):00005
+                      (       module_a.s):00006         ; === Subroutine ===
+                      (       module_a.s):00007         ; Name: entry
+                      (       module_a.s):00008         ; Type: Subroutine
+                      (       module_a.s):00009         ; Category: fixture
+                      (       module_a.s):00010         ; Summary: Enter fixture module A.
+                      (       module_a.s):00011         ;   Call the worker through its fixed address.
+                      (       module_a.s):00012         ; Deep dive: fixture-flow
+                      (       module_a.s):00013         ; Arguments: None
+                      (       module_a.s):00014         ; Returns: None
+                      (       module_a.s):00015         ; Clobbers: None
+                      (       module_a.s):00016         ; Reads: None
+                      (       module_a.s):00017         ; Writes: None
+                      (       module_a.s):00018         ; Side effects: None
+                      (       module_a.s):00019         ; Invariants: Fixture control flow remains local.
+                      (       module_a.s):00020         ; Other entry points:
+                      (       module_a.s):00021         ;   resume - Re-enter after the external worker call.
+                      (       module_a.s):00022         ; === End ===
+                      (       module_a.s):00023         ; Call the external worker, then return through the secondary entry.
+1001                  (       module_a.s):00024         entry
+1001 BD2000           (       module_a.s):00025                 jsr worker         ; Exercise cross-module navigation.
+1004                  (       module_a.s):00026         resume
+1004 39               (       module_a.s):00027                 rts                ; Return without changing result registers.
+                      (       module_a.s):00028
+                      (       module_a.s):00029         ; === Table ===
+                      (       module_a.s):00030         ; Name: data_record
+                      (       module_a.s):00031         ; Type: Table
+                      (       module_a.s):00032         ; Category: fixture
+                      (       module_a.s):00033         ; Summary: Two-byte fixture record.
+                      (       module_a.s):00034         ; Deep dive: None
+                      (       module_a.s):00035         ; Reads: None
+                      (       module_a.s):00036         ; Writes: None
+                      (       module_a.s):00037         ; Side effects: None
+                      (       module_a.s):00038         ; Invariants: Fixture control flow remains local.
+                      (       module_a.s):00039         ; === End ===
+1005 AABB             (       module_a.s):00040         data_record fcb $AA,$BB     ; Store the fixed pair.
+                      (       module_a.s):00041         ; === Workspace ===
+                      (       module_a.s):00042         ; Name: scratch
+                      (       module_a.s):00043         ; Type: Workspace
+                      (       module_a.s):00044         ; Category: fixture
+                      (       module_a.s):00045         ; Summary: Single-byte scratch allocation.
+                      (       module_a.s):00046         ; Deep dive: None
+                      (       module_a.s):00047         ; Reads: None
+                      (       module_a.s):00048         ; Writes: None
+                      (       module_a.s):00049         ; Side effects: None
+                      (       module_a.s):00050         ; Invariants: Fixture control flow remains local.
+                      (       module_a.s):00051         ; === End ===
+1007                  (       module_a.s):00052         scratch rmb 1
