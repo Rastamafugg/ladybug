@@ -55,6 +55,14 @@ xroar -machine coco3 -machine-cpu 6809 -ram 512 -cart-type gmc -cart-rom "$HOME/
 
 If you saved the ROM elsewhere, change the path after `-cart-rom`. See the [CoCo-Pi downloads page](https://coco-pi.com/downloads/) and [project updates](https://coco-pi.com/news-updates/) for current image and setup information.
 
+## Read the source
+
+- [`src/`](src/) contains the 6809 assembly. Start with [`gmc_bootstrap.s`](src/gmc_bootstrap.s) for cartridge boot, [`disk_loader.s`](src/disk_loader.s) for disk boot, and [`main.s`](src/main.s) for the resident game loop. The other runtime modules handle drawing, enemies, presentation, turns and sound.
+- [`tiled/`](tiled/) holds map inputs, [`assets/`](assets/) holds asset inputs, and [`scripts/`](scripts/) holds the build, asset compilers and verification tools. The build puts generated assembly inputs, listings, maps and delivery images in `build/`.
+- The [public reference](wiki/release/reference/index.html) covers the 6809 and CoCo 3 hardware. The [deep dives](wiki/release/deep-dives/index.html) follow the [boot mappings](wiki/release/deep-dives/boot-and-bank-mapping.html), [framebuffer handoff](wiki/release/deep-dives/framebuffer-publication.html), [frame scheduler](wiki/release/deep-dives/adaptive-frame-scheduling.html), [maze and enemies](wiki/release/deep-dives/maze-gates-and-enemy-motion.html), [screen flow](wiki/release/deep-dives/screen-flow-and-intermissions.html), [scores and turns](wiki/release/deep-dives/scores-turns-and-pause.html), [audio](wiki/release/deep-dives/audio-events-and-backends.html), and [generated interfaces](wiki/release/deep-dives/generated-data-and-fixed-interfaces.html).
+
+The assembly commentary follows Mark Moxon's approach to annotated source. A structured header starts with a marker such as `; === Subroutine ===` and ends with `; === End ===` before the definition. The header names the symbol, explains its purpose, and records reads, writes, side effects and invariants. Routine headers also record arguments, returns, clobbered registers and secondary entry points. Use `None` for an empty applicable field. The `Deep dive:` field links to a companion article. Block comments explain why a sequence exists, and inline comments follow the effects of individual instructions. Separate `@audit` records describe ownership and lifetime for the source-reference tools.
+
 ## Build from source (optional)
 
 Clone the repository in a Linux shell. Windows users can use Ubuntu under WSL. Building requires Git, Python 3, and LWTOOLS (`lwasm`). The [build runbook](wiki/internal/tooling/build-workflow.html) has toolchain notes.
@@ -70,5 +78,30 @@ The image is written to `build/ladybug.rom`. To build and launch that image in X
 ```sh
 LADYBUG_PROFILE=complete LADYBUG_ADAPTIVE=1 bash scripts/build.sh run
 ```
+
+Select `LADYBUG_TARGET=disk` for the Disk Extended Color BASIC image `build/ladybug.dsk` as well as the cartridge ROM. This build also provides the maps and listings for the source-reference checks.
+
+```sh
+LADYBUG_PROFILE=complete LADYBUG_ADAPTIVE=1 LADYBUG_INPUT=keyboard \
+  LADYBUG_AUDIO=gmc LADYBUG_TARGET=disk bash scripts/build.sh build
+python3 scripts/verify_source_documentation.py \
+  --config build/source-reference-adaptive.json --wiki-root wiki \
+  --generated-root build/source-reference --all
+python3 scripts/verify_source_documentation.py \
+  --fixture scripts/fixtures/source-reference/project.json \
+  --generated-root build/source-reference-fixture --all --mutation-suite
+```
+
+## Build the static source-reference site
+
+After the complete adaptive build above, generate and check the publishable bundle using the same build artifacts.
+
+```sh
+python3 scripts/build_source_reference.py \
+  --config build/source-reference-adaptive.json --publish --output build/site
+python3 scripts/verify_source_documentation.py --site-root build/site
+```
+
+Open `build/site/index.html` to browse the generated listings, symbol ownership, hardware reference and deep dives locally. To host the site, publish the contents of `build/site/` together, including `.nojekyll`. The relative links also work when the site is served under a GitHub Pages repository subpath.
 
 For project background, see the [project wiki](wiki/index.html) and [implementation roadmap](wiki/internal/implementation/roadmap.html).

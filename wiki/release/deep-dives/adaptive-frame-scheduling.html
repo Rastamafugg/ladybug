@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Adaptive frame scheduling &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Adaptive frame scheduling <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">The game accumulates vertical border time and decides when to step, compose, and publish.</p>
+    </header>
+
+    <section>
+      <h2>Three clocks govern the loop</h2>
+      <p>In the complete adaptive build, <code>mainloop</code> wakes at interrupts with <a href="../reference/6809/sync.html"><code>SYNC</code></a>. It checks <code>FB_RENDER_PENDING</code> before dispatching more foreground work. <code>FRAMES</code> at <code>$0002</code> counts raw vertical borders, <code>AD_SIM</code> at <code>$BD26</code> counts simulated steps, and <code>FB_COMMIT_SEQ</code> at <code>$0092</code> counts published images. One image can carry the effects of more than one simulation step. <code>adaptive_clock</code> masks interrupt requests around its read of the two-byte raw clock and restores the caller's condition codes.</p>
+      <p><code>adaptive_batch</code> adds elapsed raw ticks to <code>AD_DEBT</code> at <code>$BD28</code>. Once the next publication is due, it consumes up to two steps in a batch. <code>adaptive_tick_binding</code> copies the low byte of logical time into <code>LAST_FRAME</code>, so the alternating movement phases follow simulation time. <code>adaptive_complete</code> schedules the next publication two raw ticks from the start of the batch if work crossed a vertical border. After eight completions that finish in their starting tick, it returns to a one-tick cadence.</p>
+    </section>
+
+    <section>
+      <h2>Each image has its own history</h2>
+      <p><code>adaptive_append</code> keeps separate A and B histories on page <code>$34</code> at <code>$BC04</code> and <code>$BC94</code>. Each holds up to eight 18-byte records. A record carries render intents and the player cell needed by the replay. Both histories receive the record because the image currently on screen will also need those changes when it becomes BACK.</p>
+      <p><code>adaptive_work</code> can compose before taking any more steps if either history is already carrying at least five records. <code>adaptive_reduce</code> applies the retained intents for BACK and can suppress an older update when a later record covers the same work. <code>adaptive_complete</code> clears only that owner's record count. The other history remains available for the next BACK image. See <a href="./framebuffer-publication.html">framebuffer publication</a>.</p>
+    </section>
+
+    <section>
+      <h2>Some steps require their own image</h2>
+      <p>Maze entry, death, a score popup, a rotating gate, or a stage handoff can set a publication barrier. The batch stops at the barrier and records the current commit sequence. Further simulation waits for the sequence to advance. This gives the intermediate state a turn on screen, even when elapsed time would otherwise allow the next step immediately.</p>
+      <p>Presentation and gameplay can reuse the same low-RAM workspace. <code>adaptive_install_active</code> reinstalls the active driver at <code>$038F</code> from the current audio page when needed. After static reconstruction within gameplay, <code>adaptive_work</code> rebases its clock so the time spent rebuilding the picture does not count as new simulation debt.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/main.s</code>, <code>src/adaptive_runtime.s</code>, <code>src/adaptive_active.s</code>, <code>src/adaptive_interface.inc</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

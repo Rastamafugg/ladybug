@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Maze gates and enemy motion &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Maze gates and enemy motion <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">Movement looks up cells and live gate state before the renderer draws their effects.</p>
+    </header>
+
+    <section>
+      <h2>One maze, several representations</h2>
+      <p>The 24 &times; 24 grid has a row-major array of 576 writable bytes at <code>$A000&ndash;$A23F</code> on page <code>$34</code>. Each byte carries a visual style in bits 0&ndash;6 and a dot flag in bit 7. Collecting a dot clears that bit. The separate <code>maze_nav</code> table supplies the north, east, south and west exit bits used for movement through ordinary cells. This lets a collected dot disappear without changing any exit.</p>
+      <p><code>maze_gate_owner</code> identifies the gate governing each cell in a five-cell cross. Each gate has a three-byte <code>maze_gates</code> record containing pivot coordinates and initial state. The 20 live states occupy <code>$A240&ndash;$A253</code>. Four values retain the direction of rotation, while parity determines the bar's orientation and the open passages parallel to it.</p>
+    </section>
+
+    <section>
+      <h2>Test the turn before changing the maze</h2>
+      <p><code>can_move</code> calls <code>cm_admit_from_test</code> with a candidate direction. Admission first checks the target cell and the relevant topology. A perpendicular push on a bar endpoint can return a proposed rotation. This separates the candidate test from <code>cm_commit</code>, which writes the new gate state when the movement is accepted and queues its drawing work.</p>
+      <p>The animated diagonal and the settled bar are separate render intents. <code>gate_compose_impl</code> repairs the region affected by the gate, which may also contain part of a dot or another collectible. The stage-built gate/entity lists at <code>$B600</code> describe which entity graphics to replay in each region. A queued gate update therefore carries enough context to repair an image after its turn as FRONT.</p>
+    </section>
+
+    <section>
+      <h2>Spread the route search across game steps</h2>
+      <p>In Arcade difficulty, the pursuit code uses an 11 &times; 11 grid of junctions. <code>ai_bfs_tick</code> seeds a breadth-first search at the player's snapped junction and works through a queue, expanding up to 12 nodes per slice. It checks the midpoint between neighbouring junctions against the maze and the gate's live orientation.</p>
+      <p>The flow field begins at <code>$A254</code>. Each node uses the high nibble for the route under construction and the low nibble for the published direction. <code>ai_publish</code> moves the working nibbles down after the queue empties, so an enemy has a complete prior route to consult during the search. Local movement still checks the live gate state. Contact is tested separately by <code>resident_enemy_player_contact</code>, which uses the actor framebuffer offsets to test the eight-pixel limit on each axis.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/main.s</code>, <code>src/enemy_runtime.s</code>, <code>src/two_player_runtime.s</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

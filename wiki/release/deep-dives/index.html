@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Source Deep Dives &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="../reference/index.html">Hardware and assembly reference</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dives</p>
+      <h1>Source Deep Dives <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">Follow the complete adaptive Ladybug build through its assembly source on a bare-metal 512 KiB Tandy Color Computer 3.</p>
+    </header>
+
+    <ul class="wiki-cards">
+      <li>
+        <a href="./boot-and-bank-mapping.html">Boot and bank mapping</a>
+        <p class="card-meta">How the cartridge and disk loaders install the runtime in 512 KiB of RAM.</p>
+      </li>
+      <li>
+        <a href="./framebuffer-publication.html">Framebuffer publication</a>
+        <p class="card-meta">How two persistent images trade drawing and display roles at the vertical border.</p>
+      </li>
+      <li>
+        <a href="./adaptive-frame-scheduling.html">Adaptive frame scheduling</a>
+        <p class="card-meta">How the game accounts for elapsed time and replays changes into each image.</p>
+      </li>
+      <li>
+        <a href="./maze-gates-and-enemy-motion.html">Maze gates and enemy motion</a>
+        <p class="card-meta">How movement tests, rotating bars and pursuit share the maze layout.</p>
+      </li>
+      <li>
+        <a href="./screen-flow-and-intermissions.html">Screen flow and intermissions</a>
+        <p class="card-meta">How the foreground moves between Attract, gameplay and word-completion scenes.</p>
+      </li>
+      <li>
+        <a href="./scores-turns-and-pause.html">Scores, turns and pause</a>
+        <p class="card-meta">How the game stores decimal scores, saves a player's maze and displays a pause menu.</p>
+      </li>
+      <li>
+        <a href="./audio-events-and-backends.html">Audio events and backends</a>
+        <p class="card-meta">How game events become queued cues and reach the selected sound hardware.</p>
+      </li>
+      <li>
+        <a href="./generated-data-and-fixed-interfaces.html">Generated data and fixed interfaces</a>
+        <p class="card-meta">How build outputs connect authored data, assembly modules and runtime pages.</p>
+      </li>
+    </ul>
+  </main>
+</div>
+</body>
+</html>

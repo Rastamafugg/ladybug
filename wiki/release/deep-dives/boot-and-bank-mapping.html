@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Boot and bank mapping &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Boot and bank mapping <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">Follow the loader from Bank 0 to the RAM image that runs the game.</p>
+    </header>
+
+    <section>
+      <h2>Keep the loader below the cartridge window</h2>
+      <p>The 6809 sees a 64 KiB logical address space. The CoCo 3 memory management unit (MMU) lets it address 512 KiB of RAM by assigning each 8 KiB window a physical page. In the executable task, <code>$FFA0&ndash;$FFA7</code> are the page address registers (PARs). For example, PAR5 at <code>$FFA5</code> selects the physical page exposed at <code>$A000&ndash;$BFFF</code>. The CPU address stays the same when the page changes. See the <a href="../reference/coco3/memory-map.html">CoCo 3 memory map</a>.</p>
+      <p>The cartridge starts at <code>$C002</code>, after the two-byte <code>DK</code> header. <code>boot_entry</code> maps page <code>$38</code> into PAR0, sets the stack to <code>$1FFE</code>, and copies the loader to <code>$0300</code>. Once the CPU jumps there, writing a bank number to the Games Master Cartridge (GMC) register <code>$FF40</code> can replace the cartridge window without replacing the executing instructions. <code>loader_start</code> verifies this by reading <code>$B202</code> and <code>$B303</code> from the same address, <code>$C010</code>, with banks 2 and 3 selected.</p>
+    </section>
+
+    <section>
+      <h2>Copy Bank 1 in two hops</h2>
+      <p><code>copy_resident</code> and <code>copy_assets</code> read Bank 1 through <code>$C000&ndash;$FDFF</code> and stage the two chunks through PAR5 on pages <code>$21</code> and <code>$22</code>. The upper window is occupied by the cartridge during those reads. Writing <code>$FFDF</code> selects all-RAM mode, so the loader can read each staging page through <code>$A000</code> and copy it back to its execution or data address in the upper window. The asset transfer ends at <code>$FE00</code>, where the forced-RAM and hardware area begins.</p>
+      <p>The Disk Extended Color BASIC (DECB) loader starts at <code>$2600</code> and uses the firmware disk service while its mappings are still available. It reads the four 16 KiB bank images into eight pages starting at <code>$10</code>. It then installs <code>disk_select_template</code> at <code>$01E0</code>. That routine maps pages <code>$10 + 2 &times; bank</code> and the following page into PAR6 and PAR7. With this selector, the shared bootstrap can use the same bank numbers and source addresses from disk-staged RAM.</p>
+    </section>
+
+    <section>
+      <h2>Put a picture on screen during the copy</h2>
+      <p>In the complete profile, <code>boot_loading_video</code> paints Loading into framebuffer A while video is blanked. It waits for a vertical border interrupt (Vbord) before unblanking. The temporary handler at <code>$FE00</code> updates the dots every 15 Vbords. It saves and restores the page registers it borrows so the loader can resume its transfer.</p>
+      <p>Attract first becomes visible on B. Once B is on screen, the hydration pass prepares A and <code>boot_loading_hydrate</code> reinstalls the regular interrupt vector. The two owners then follow the usual <a href="./framebuffer-publication.html">framebuffer publication</a> rules.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/gmc_bootstrap.s</code>, <code>src/gmc_loading.inc</code>, <code>src/disk_loader.s</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

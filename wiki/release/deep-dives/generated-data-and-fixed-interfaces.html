@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generated data and fixed interfaces &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Generated data and fixed interfaces <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">The build binds separately assembled modules and gives the loader an explicit copy plan.</p>
+    </header>
+
+    <section>
+      <h2>An authored map has several consumers</h2>
+      <p>Tiled maps under <code>tiled/</code> describe screen and playfield layout. The build derives maze semantics and uses <code>build_screen.py</code> and <code>build_presentation.py</code> to produce screen and presentation assets. The assembler includes outputs such as <code>ladybug_screen.inc</code> and <code>ladybug_maze.inc</code>. The tile renderer consumes packed graphics, while movement uses the navigation and gate records described in <a href="./maze-gates-and-enemy-motion.html">maze gates and enemy motion</a>.</p>
+      <p>A generated symbol include connects modules assembled in different passes. For example, the build extracts resident map symbols into <code>ladybug_runtime_symbols.inc</code> for the enemy runtime. It uses resident and enemy symbols to create <code>ladybug_presentation_symbols.inc</code>. A reference to one of those names is an address resolved by this build, so its definition is best traced in the matching assembler map.</p>
+    </section>
+
+    <section>
+      <h2>Fixed entries hide the placement of their bodies</h2>
+      <p>The enemy runtime exposes <code>FB_MODULE_INIT</code> and <code>FB_MODULE_IRQ</code> at <code>$081B</code> and <code>$081E</code>. Callers can use these entries without depending on the addresses of the implementation labels. The alternating-player module uses the same technique with jumps starting at <code>$8000</code> through PAR4 on page <code>$27</code>. The mapping is part of the calling contract because other data uses that logical window in other phases.</p>
+      <p>The adaptive build has mapped entries at <code>$09FD&ndash;$0A06</code> and page-<code>$34</code> entries such as <code>AD_BATCH_EXEC</code> at <code>$BD47</code> and <code>AD_REDUCE_EXEC</code> at <code>$BD4D</code>. <code>build_adaptive_runtime.py</code> partitions the assembly and emits imports for the separately assembled code. It also emits the staged active driver used at <code>$038F</code>. The final resident reassembly checks that the resident symbols used by this link step still have their imported addresses.</p>
+    </section>
+
+    <section>
+      <h2>A bank offset and a runtime address describe different stages of delivery</h2>
+      <p><code>build_sparse_sprites.py</code> packs payloads into bank images and emits <code>ladybug-sparse-layout.json</code> and <code>ladybug-sparse-loader.inc</code>. The latter supplies the loader's sparse transfer records. Each record has two single-byte fields, the source bank and destination selector, followed by three words for the source address, destination address and byte count. For an early copy the destination selector gives a page to map through PAR5 or <code>$FF</code> for a direct low-RAM write. This lets the same loader routine copy records from several banks into several runtime address ranges. See <a href="./boot-and-bank-mapping.html">boot and bank mapping</a>.</p>
+      <p>The source reference ties symbolic names back to the assembled listing. Its ownership audit uses the structured <code>@audit</code> records in the source to identify facts such as a temporary buffer's lifetime or a mapped range's owner. Keeping the map, listing and generated files from the same build lets a reader trace a call or data reference through its actual profile and page.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/main.s</code>, <code>src/enemy_runtime.s</code>, <code>src/two_player.inc</code>, <code>src/adaptive_interface.inc</code>, <code>src/gmc_bootstrap.s</code>, <code>scripts/build.sh</code>, <code>scripts/build_adaptive_runtime.py</code>, <code>scripts/build_sparse_sprites.py</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

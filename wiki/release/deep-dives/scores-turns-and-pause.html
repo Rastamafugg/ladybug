@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scores, turns and pause &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Scores, turns and pause <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">The score, turn snapshots and paused image have separate owners and lifetimes.</p>
+    </header>
+
+    <section>
+      <h2>Keep decimal scores ready for display</h2>
+      <p><code>SCORE_BCD</code> at <code>$001D</code> is a six-digit packed binary-coded decimal (BCD) score. Each byte stores two decimal digits. In <code>add_dot_score</code>, the low byte receives <code>$10</code> once per multiplier count. The 6809's <a href="../reference/6809/daa.html"><code>DAA</code></a> instruction makes each sum decimal and propagates carry into the next byte. For example, <code>$00 $00 $90</code> plus ten becomes <code>$00 $01 $00</code>.</p>
+      <p>The score routine raises a heads-up display (HUD) render flag so the renderer can draw the new value in the next BACK image. Player score and highest-score display state are separate values. The player controller paints the two score fields from the HUD snapshots and uses the current owner for highlighting.</p>
+    </section>
+
+    <section>
+      <h2>Switch players by saving the maze state</h2>
+      <p>Session state begins at <code>$02F4</code>. <code>PLAYER_COUNT</code> holds the selected player count, <code>ACTIVE_PLAYER</code> identifies the current owner, and <code>PLAYER_INIT</code> and <code>PLAYER_FINISHED</code> record which players have started and retired. <code>tp_call</code> maps page <code>$27</code> through PAR4 for calls to a table beginning at <code>$8000</code>.</p>
+      <p><code>tp_save</code> and <code>tp_restore</code> walk <code>tp_ranges</code>, a list of live addresses and byte counts. Each snapshot takes 665 bytes and begins at mapped address <code>$9800</code> for player 1 or <code>$9B00</code> for player 2. The ranges include score, stage, the writable maze, all 20 gate states and the stage's entity records. A surviving player resumes from an initialized record or starts a fresh record if this is their first turn. After both players are finished, <code>tp_name_next_impl</code> supplies the retained score and stage of each ranking candidate in player order.</p>
+    </section>
+
+    <section>
+      <h2>Pause copies the visible image</h2>
+      <p><code>pause_run</code> waits for any pending A/B commit to finish. <code>pause_copy_front</code> copies the 30,720 visible bytes into physical pages <code>$28&ndash;$2B</code>. The menu is drawn onto this third surface. The dedicated <code>pause_irq</code> handler responds at the vertical border, selects that surface by writing <code>$A0</code> to <code>$FF9D</code>, and handles selection repaint requests while the normal gameplay clock is stopped.</p>
+      <p><code>pause_close</code> switches scanout back to the original FRONT. Resume restores audio and primes the key edge state before returning to gameplay. Quit clears pending transition state and hands control to the <a href="./screen-flow-and-intermissions.html">presentation dispatcher</a>. The two gameplay images preserve their pixels and save-under records throughout pause.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/main.s</code>, <code>src/two_player.inc</code>, <code>src/two_player_runtime.s</code>, <code>src/pause_runtime.inc</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

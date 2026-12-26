@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Framebuffer publication &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Framebuffer publication <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">Two persistent images let the 6809 draw while the GIME scans out a complete frame.</p>
+    </header>
+
+    <section>
+      <h2>Two images, one drawing address</h2>
+      <p>The Graphics Interrupt Memory Enhancement (GIME) chip scans a 320 &times; 192 image at four bits per pixel. Each row occupies 160 bytes and the visible image takes 30,720 bytes. A occupies physical pages <code>$30&ndash;$33</code> at <code>$60000</code>. B occupies pages <code>$2C&ndash;$2F</code> at <code>$58000</code>. The CPU draws at logical <code>$2000&ndash;$97FF</code> by mapping the current BACK owner into PAR1&ndash;PAR4. The GIME's video offset selects the physical FRONT independently. See the <a href="../reference/coco3/gime.html">GIME reference</a>.</p>
+      <p><code>FB_FRONT_ID</code> and <code>FB_BACK_ID</code> at <code>$008F</code> and <code>$0090</code> record the roles. <code>framebuffer_prepare_back</code> checks that those IDs differ, maps BACK, and restores its drawing metadata. Each owner has a ledger at <code>$A900</code> or <code>$AA00</code> in page <code>$34</code>. The ledger identifies details such as old sprite positions and which saved background pixels are valid for that image.</p>
+    </section>
+
+    <section>
+      <h2>Repair the image that is about to be shown</h2>
+      <p>A reused BACK image may still contain actors and scenery from its previous turn on screen. A save-under is a copy of the pixels an actor covered. The renderer restores the affected actors' saved backgrounds, applies scenery changes, then captures clean backgrounds and draws the actors at their new positions. Overlapping actors must be removed before another actor captures its background, or the captured pixels will reintroduce part of an old sprite.</p>
+      <p>In the <a href="./adaptive-frame-scheduling.html">adaptive scheduler</a>, each image also retains its own list of logical changes. This lets the renderer update a persistent image that has missed multiple game steps.</p>
+    </section>
+
+    <section>
+      <h2>Publish at the vertical border</h2>
+      <p><code>framebuffer_finish_back</code> captures the BACK metadata and briefly masks interrupts while it clears <code>FB_RENDER_ACTIVE</code> and sets <code>FB_RENDER_PENDING</code> at <code>$0091</code>. That flag hands a complete image to the interrupt handler.</p>
+      <p><code>framebuffer_irq_impl</code>, reached via the jump at <code>$081E</code>, acknowledges Vbord by reading <code>$FF92</code> and advances the raw <code>FRAMES</code> counter. If an image is pending, it writes <code>$C0</code> for A or <code>$B0</code> for B to <code>$FF9D</code>, swaps the owner IDs, clears the flag, and advances the commit counter at <code>$0092</code>. With no pending image, the same FRONT remains on screen. This handoff uses always-mapped low RAM, so it can run while PAR5 is temporarily pointing at sprite data.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/main.s</code>, <code>src/enemy_runtime.s</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

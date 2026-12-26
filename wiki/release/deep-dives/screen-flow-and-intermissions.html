@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Screen flow and intermissions &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Screen flow and intermissions <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">The presentation dispatcher advances screens while their drawing work follows framebuffer ownership.</p>
+    </header>
+
+    <section>
+      <h2>The mode tells the foreground who runs next</h2>
+      <p><code>presentation_flow_tick</code> begins at <code>$1900</code>. <code>PRES_MODE</code> at <code>$00A5</code> selects the next handler, with 0 for normal play, 1 for loading, 2 for Attract, 4 for Demo, and 6 for Level Start. <code>PRES_SCREEN</code> at <code>$00A6</code> identifies the screen asset. <code>PRES_CONTEXT</code> at <code>$00A7</code> distinguishes routes that share a screen, such as starting a game and continuing after a stage clear.</p>
+      <p>On cold entry the dispatcher requests Attract. <code>start_screen</code> records the map selector and installs the complete profile's phase assets as needed. The loading path prepares the image in BACK and publishes it through the regular <a href="./framebuffer-publication.html">vertical border handoff</a>. The separate loading mode lets the dispatcher finish a screen transition before its steady-state handler starts accepting actions.</p>
+    </section>
+
+    <section>
+      <h2>Level Start is a handoff shared by several routes</h2>
+      <p>Attract can launch a credited game or lead through the idle presentation sequence into Demo. The complete build can copy different helpers into the low-RAM slot at <code>$0300</code> as the phase changes. The slot can serve the instruction director in one phase and demo route decisions in another. The <a href="./adaptive-frame-scheduling.html">adaptive driver</a> calls the demo helper during logical steps.</p>
+      <p><code>level_tick</code> waits for the screen's 180-tick timer. With <code>PRES_CONTEXT</code> set to 2, it clears the context and returns to normal play on the stage already prepared by the stage-clear path. A fresh game goes through the live-entry route. The displayed screen can be shared because the context byte records which initialization the dispatcher owes.</p>
+    </section>
+
+    <section>
+      <h2>The word-completion route owns its arrival</h2>
+      <p><code>im_stage_entry</code> checks <code>PRES_INTERMISSION</code> at <code>$00A8</code>. Zero takes the regular stage-advance path. Values 1 and 2 select EXTRA and SPECIAL. <code>im_begin_intermission</code> selects mode 9, clears the completed word bits, and reads route data through PAR5 on page <code>$26</code>. The route starts with two position words and continues as direction/step-count pairs. A <code>$FF</code> direction ends the route or sends EXTRA to the connector for the selected reserve slot.</p>
+      <p><code>im_render_frame</code> advances two pixels per step. At arrival it awards a life for EXTRA or adds 100,000 points for SPECIAL and refreshes the heads-up display (HUD) snapshot. <code>im_tick</code> discards menu and start edges, waits until both buffers contain the arrival state, then observes a 30-tick dwell and the music busy flag. Only then does it advance to the next stage and request Level Start. This couples the reward and transition to the visual event.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/presentation_runtime.s</code>, <code>src/adaptive_active.s</code>, <code>src/intermission_runtime.s</code>, <code>src/intermission_stage.s</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>

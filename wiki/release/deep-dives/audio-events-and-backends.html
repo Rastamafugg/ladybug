@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio events and backends &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../index.html">Release docs</a>
+    <a href="./index.html">Deep dives</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Release &middot; source deep dive</p>
+      <h1>Audio events and backends <span class="wiki-badge">release</span></h1>
+      <p class="wiki-meta">Game state produces cue requests, and a foreground service sends the resulting sound to the selected hardware.</p>
+    </header>
+
+    <section>
+      <h2>From a pickup to a cue request</h2>
+      <p><code>audio_poll_gameplay</code> looks at changes in gameplay state, such as dots collected, gate animation or an approaching enemy release. It can enqueue a cue number and a parameter. Presentation code can enqueue cues directly at its own transitions. The low-RAM effects queue starts at <code>$00F1</code> and holds four two-byte entries. Head, tail and count live at <code>$00EC&ndash;$00EE</code>. Music requests have their own queue and duplicate check in <code>audio_enqueue_route</code>.</p>
+      <p><code>audio_process_queue</code> passes each effect to <code>audio_admit</code>, which reads its eight-byte descriptor and applies the slot priority rules. A 28-byte playback slot holds the cue ID, priority, wait counter, stream position and channel state. <code>audio_mix</code> combines the selected slot output for the backend. These steps let a caller request a semantic event such as a pickup without managing a hardware channel.</p>
+    </section>
+
+    <section>
+      <h2>An elapsed tick and a new event are different inputs</h2>
+      <p>In the <a href="./adaptive-frame-scheduling.html">adaptive game loop</a>, <code>audio_adaptive_api</code> accepts operation 0 for elapsed service, 1 for cue admission, 2 for output, and 3 to rebase the audio clock. The driver services existing waits using elapsed vertical borders before it takes the logical steps that may generate new events. It admits those events during the batch and publishes output after the foreground work.</p>
+      <p>If service reaches a voice after its wait has expired, <code>aas_elapsed</code> advances at most one note boundary for that voice and records late delivery when applicable. The newly decoded note gets its encoded dwell from that service. Charging the entire elapsed interval to later notes could expire a cue before the hardware ever receives it.</p>
+    </section>
+
+    <section>
+      <h2>Map the selected runtime only while it is needed</h2>
+      <p><code>AUDIO_ACTIVE_PAGE</code> at <code>$02BE</code> identifies the selected audio image. In adaptive play, <code>adaptive_audio_binding</code> maps it through PAR5 at <code>$FFA5</code>, calls its service, then restores page <code>$34</code> for gameplay. Other callers can use the low-RAM service gateway at <code>$02DD</code>. Keeping selection in low RAM makes the page number available while PAR5 is occupied by other data.</p>
+      <p>The cartridge backend writes the GMC's SN76489 programmable sound generator at <code>$FF41</code>. For disk, <code>disk_detect_sound</code> and <code>disk_choose_audio</code> inventory available backends and choose a runtime page from the ordered list in <code>disk_audio_priority</code>. The build also supplies alternate chip, sampled, and silent backends. Sampled output and AY register output have their own hardware routines, while game callers keep using the cue interface. See the <a href="../reference/coco3/sound.html">CoCo 3 sound reference</a>.</p>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Source files in the Ladybug tree include <code>src/audio_layout.inc</code>, <code>src/audio_runtime.s</code>, <code>src/adaptive_audio_service.s</code>, <code>src/adaptive_active.s</code>, <code>src/audio_hw_sampled.inc</code>, <code>src/audio_hw_ay.inc</code>, <code>src/disk_loader.s</code>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
