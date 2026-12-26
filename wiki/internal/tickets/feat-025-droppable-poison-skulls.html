@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FEAT-025: Droppable Poison Skulls Rule Variant &mdash; Ladybug</title>
+  <link rel="stylesheet" href="../../shared/css/wiki.css">
+</head>
+<body>
+<div class="wiki-shell">
+  <nav class="wiki-nav">
+    <a href="../../index.html">&larr; Wiki home</a>
+    <a href="../index.html">Internal</a>
+    <a href="./index.html">Tickets</a>
+    <a href="./workflow.html">Workflow</a>
+  </nav>
+  <main class="wiki-main">
+    <header class="wiki-header">
+      <p class="wiki-eyebrow">Internal &middot; work management</p>
+      <h1>FEAT-025: Droppable Poison Skulls Rule Variant <span class="wiki-badge">internal</span></h1>
+      <p class="wiki-meta">Add a <code>SKULLS</code> (<code>ARCADE</code> / <code>DROP</code>) rule variant in Options that converts stage skulls into ACTION-droppable items shown as 8&times;8 HUD icons below the life indicators.</p>
+    </header>
+
+    <section id="metadata">
+      <h2>Ticket Metadata</h2>
+      <table class="wiki-table">
+        <tbody>
+          <tr><th>Ticket ID</th><td><code>FEAT-025</code></td></tr>
+          <tr><th>Status</th><td><strong>Proposed</strong> (awaits explicit user approval)</td></tr>
+          <tr><th>Created / updated</th><td>2026-12-25 / 2026-12-25</td></tr>
+          <tr><th>Priority / order</th><td>P2 / stacks after <a href="feat-024-two-player-mode.html">FEAT-024</a></td></tr>
+          <tr><th>Roadmap / source</th><td>User-requested gameplay rule variant; builds on <a href="feat-024-two-player-mode.html">FEAT-024</a> (2-player snapshots) and <a href="feat-023-sound-submenu-and-provider-options.html">FEAT-023</a> (Options &amp; disk Sound sub-menu).</td></tr>
+          <tr><th>Owner</th><td>Parent coordinator (architecture, delegation to OpenAI Sol/Luna models, QA, integration)</td></tr>
+          <tr><th>Risk class</th><td><strong>High-risk</strong> &mdash; tight Options tail (<code>666/688 B</code>), High Score helper (<code>3,251/3,264 B</code>), GMC cartridge source spare (<code>573 B</code>, <code>61 B</code> above the 512 B presentation-flow reserve), dynamic mid-stage entity/gate-cache creation across persistent A/B framebuffers, and 27,000-cycle active-frame budget.</td></tr>
+          <tr><th>Dependencies</th><td><a href="feat-024-two-player-mode.html">FEAT-024</a> (<code>feat/feat024-two-player-mode</code>).</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="approval-brief">
+      <h2>Approval Brief</h2>
+
+      <h3>Objective and motivation</h3>
+      <p>Add an optional <code>SKULLS</code> rule variant in the Options screen (<code>ARCADE</code> default / <code>DROP</code>) on both the 64 KB GMC cartridge ROM (<code>build/ladybug.rom</code>) and DECB disk build (<code>build/ladybug.dsk</code>). When set to <code>DROP</code>, instead of placing the stage's 2&ndash;6 skulls randomly on maze load, the player receives those skulls as droppable items triggered by the bound <code>ACTION</code> key, displayed as left-aligned 8&times;8 skull icons in row 23 directly below the right-HUD life indicators.</p>
+
+      <h3>Evidence and baseline</h3>
+      <ul>
+        <li><strong>Base revision:</strong> <code>feat/feat024-two-player-mode</code> at commit <code>9cf283a8</code> (Sol 6.2 read-only architecture audit).</li>
+        <li><strong>Existing precedents verified:</strong> Bound <code>ACTION</code> already exists as <code>KB_DOWN</code> (<code>$0296</code>) bit 4 (<code>$10</code>) in <code>src/keybinding_runtime.s</code>; <code>enemy_skull_test</code> in <code>src/enemy_runtime.s</code> already removes only the collided skull; row 23 (<code>y=184..191</code>, cols 33&ndash;38) sits directly beneath <code>LIFE_01..03</code> (<code>y=168..183</code>) in <code>tiled/coco-template.tmx</code>.</li>
+      </ul>
+
+      <p><strong>Capacity table definitions:</strong> Units are bytes (<code>B</code>) or DECB granules (2,304 B). <em>Baseline</em> is measured occupancy from <code>9cf283a8</code>; <em>Limit</em> is the hard allocation ceiling; <em>Projected</em> is the architectural allocation target. Pass rule: every target remains at or below its Limit and active-frame work remains &le; 27,000 cycles.</p>
+      <table class="wiki-table">
+        <thead>
+          <tr><th>Region / module</th><th>Baseline</th><th>Limit</th><th>Projected / notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Resident RAM (<code>$C000&ndash;$DFFF</code>)</td><td>8,008 B</td><td>8,192 B</td><td>Up to +160 B (&le; 8,168 B)</td></tr>
+          <tr><td>Immutable assets (<code>$E000&ndash;$FDFF</code>)</td><td>7,661 B</td><td>7,680 B</td><td>+8 B (8&times;8 monochrome skull glyph) &rarr; 7,669 B</td></tr>
+          <tr><td>Options tail (page <code>$24</code>, <code>$BCD0&ndash;$BF7F</code>)</td><td>666 B</td><td>688 B</td><td>+22 B net &rarr; 688 B (exact fit; verify in listing)</td></tr>
+          <tr><td>High Score helper (page <code>$24</code>)</td><td>3,251 B</td><td>3,264 B</td><td>+13 B &rarr; 3,264 B (exact fit; verify in listing)</td></tr>
+          <tr><td>Page-<code>$27</code> controller (<code>$8000&ndash;$97FF</code>)</td><td>966 B</td><td>6,144 B</td><td>Up to +256 B; snapshots grow 664 &rarr; 665 B/player (RAM only)</td></tr>
+          <tr><td>GMC 64 KB cartridge source spare</td><td>573 B free</td><td>&ge; 0 B (512 B verifier guard)</td><td><code>573 &minus; net packed growth</code>; <strong>61 B</strong> above 512 B reserve (unverified until built)</td></tr>
+          <tr><td>DECB disk (<code>build/ladybug.dsk</code>)</td><td>42 granules</td><td>68 granules</td><td>Projected 42/68 granules</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Scope</h3>
+      <p><strong>In scope:</strong></p>
+      <ul>
+        <li><strong>Options screen (<code>SKULLS</code>: <code>ARCADE</code> / <code>DROP</code>):</strong> Zero-based TMX rows: <code>6 DIFFICULTY</code>, <code>8 LIVES</code>, <code>10 BONUS LIFE</code>, <code>12 STARTING LEVEL</code>, <code>14 SKULLS</code>, <code>16 KEYBINDINGS</code>, <code>18 SOUND</code> (disk only), <code>20 BACK</code>. Labels at col 9, <code>BACK</code> at col 18, value field at cols 24&ndash;31 right-aligned at col 30 (<code>ARCADE</code> default / <code>DROP</code>). Selection IDs 0&ndash;6 on cartridge, 0&ndash;7 on disk (Sound sub-menu 8&ndash;12 preserved). State byte <code>MENU_SKULL_MODE=$02FC</code> (post-bootstrap reuse, cleared to 0 = <code>ARCADE</code> on cold boot).</li>
+        <li><strong>Stage initialization in <code>DROP</code> mode:</strong> Grant the stage's normal skull quota (2/3/4/5/6 by stage) into <code>SKULLS_LEFT=$02FD</code> instead of placing skulls on the maze. Reserve the first <code>quota</code> slots of <code>ENTITY_TABLE</code> as <code>{0,0,0,0}</code> and place the 6 hearts/letters after them so <code>enemy_skull_test</code>'s leading-skull layout is preserved.</li>
+        <li><strong>Latched <code>ACTION</code> drop mechanics:</strong>
+          <ul>
+            <li>Rising edge of bound <code>ACTION</code> (<code>KB_DOWN=$0296</code> bit 4, <code>~KB_PREV &amp; KB_DOWN</code>) sets a latched pending drop request (<code>$02FF</code>) during active live gameplay (ignored in Demo, entry, death, or stage transition; holding <code>ACTION</code> does not auto-repeat).</li>
+            <li>If Lady Bug is already at an exact aligned cell centre (<code>PLAYER_STEP == 0</code> and <code>TURN_SNAP == 0</code>) on a legal cell (walkable, not a gate cell in <code>maze_gate_owner</code>, not a den/entrance cell <code>maze_nav &amp; $20</code>, and not occupied by a live entity), drop immediately and clear the latch.</li>
+            <li>If pressed mid-cell (or while passing an illegal cell), keep the drop request latched and automatically place the skull at the next legal aligned cell centre Lady Bug reaches (clearing the latch on placement, death, turn switch, or stage change).</li>
+          </ul>
+        </li>
+        <li><strong>Dynamic skull placement &amp; persistent A/B rendering:</strong>
+          <ul>
+            <li>Decrement <code>SKULLS_LEFT</code>, write <code>{PLAYER_CELL_X, PLAYER_CELL_Y, ENTITY_SKULL, OBJECT_SKULL}</code> into the next unused reserved <code>ENTITY_TABLE</code> slot, clear its sparse-cache header, and append its <code>{entity, cache, fb}</code> tuple to any intersecting 77-byte <code>GATE_ENTITY_LISTS</code> record.</li>
+            <li>Mark a 6-bit pending-slot mask in both A and B framebuffer ledgers; project the 16&times;16 skull draw (via <code>draw_entity_object</code> + cache fill, then sparse replay) on BACK before actor recapture and mark intersecting roaming enemies for full background recapture.</li>
+            <li>Preserve the maze dot bit and <code>DOTS_LEFT</code> on drop.</li>
+          </ul>
+        </li>
+        <li><strong>8&times;8 right-HUD skull icons:</strong> Add an 8-byte monochrome 8&times;8 skull glyph to the shared font, rendered in white via <code>shared_mask</code> at row 23, cols 33&ndash;38 (<code>$9384, $9388, $938C, $9390, $9394, $9398</code>) directly beneath <code>LIFE_01..03</code> (all 12 life slots untouched). On drop, erase the rightmost visible icon on both A and B owners (tracking per-owner last-painted count in the framebuffer ledger). Keep row 23 blank in <code>ARCADE</code> mode, Demo, and Instructions.</li>
+        <li><strong>Safe departure, collision, and death rules in <code>DROP</code> mode:</strong>
+          <ul>
+            <li>Track <code>SKULL_SAFE_SLOT=$02FE</code> (slot index + 1) on drop; ignore player-skull collision with that slot until Lady Bug reaches a different aligned cell (handles mid-cell reversal back onto the drop cell). Once cleared, returning to that skull is lethal to the player.</li>
+            <li><strong>Player death (enemy or dropped skull):</strong> All skulls (both dropped maze skulls and un-dropped HUD skulls) remain as-is on player death (bypassing <code>ARCADE</code>'s clear-all-skulls loop in <code>cep_skull</code>).</li>
+            <li><strong>Enemy-skull collision:</strong> Only the collided skull is removed (reusing existing <code>enemy_skull_test</code> single-record clear + <code>RF_ENTITIES</code> erasure on both A/B owners).</li>
+          </ul>
+        </li>
+        <li><strong>2-player snapshot integration:</strong> Append <code>$02FD,1</code> (<code>SKULLS_LEFT</code>) to <code>tp_ranges</code> in <code>src/two_player_runtime.s</code> (665 B/player: P1 <code>$9800&ndash;$9A98</code>, P2 <code>$9B00&ndash;$9D98</code>), reset <code>SKULL_SAFE_SLOT</code> and drop latch on turn switch, and preserve independent per-player inventories and dropped skulls across turns.</li>
+      </ul>
+      <p><strong>Out of scope:</strong> Joystick fire-button ACTION binding (keyboard bound ACTION only unless separately requested), dropping skulls during Demo or Name Entry, or changing <code>ARCADE</code> mode skull behavior.</p>
+
+      <h3>Scenarios and edge cases</h3>
+      <ol>
+        <li><strong>Golden path (<code>DROP</code> mode):</strong> Options &rarr; select <code>SKULLS (DROP)</code> &rarr; start game &rarr; maze loads with 0 skulls on playfield and 2 white 8&times;8 skull icons in row 23 cols 33&ndash;34 &rarr; press <code>ACTION</code> at aligned centre (or mid-cell to drop at next aligned centre) &rarr; skull appears at cell, rightmost row-23 icon disappears, player moves off safely &rarr; enemy walks into skull &rarr; only that skull is removed and enemy returns to den &rarr; second dropped skull remains intact.</li>
+        <li><strong>Safe departure &amp; re-entry:</strong> Dropping a skull and reversing mid-cell back onto the drop cell remains safe; leaving to another aligned cell clears <code>SKULL_SAFE_SLOT</code>, and re-entering the dropped skull kills the player while preserving all dropped and un-dropped skulls.</li>
+        <li><strong>Gate-adjacent drop:</strong> Dropping a skull within a gate's visual neighbour union appends it to <code>GATE_ENTITY_LISTS</code> so rotating that gate preserves the dropped skull.</li>
+        <li><strong>Held <code>ACTION</code> &amp; empty inventory:</strong> Holding <code>ACTION</code> across multiple cells drops at most one skull; pressing <code>ACTION</code> with <code>SKULLS_LEFT == 0</code> is a no-op.</li>
+        <li><strong>2-player alternating <code>DROP</code> mode:</strong> P1 drops 1 of 2 skulls and dies; P2 starts with 2 fresh HUD skulls and 0 dropped skulls; P1 resumes with 1 HUD skull and their 1 dropped skull restored cleanly.</li>
+        <li><strong><code>ARCADE</code> &amp; Demo regression:</strong> <code>SKULLS (ARCADE)</code> (default) and Demo preserve exact original skull placement, clear-all on player-skull death, and blank row 23.</li>
+      </ol>
+
+      <h3>Risks and open capacity note</h3>
+      <ul>
+        <li><strong>GMC 512 B presentation-flow reserve:</strong> Current GMC spare is <code>573 B</code> (only <code>61 B</code> above the <code>512 B</code> post-audio source spare check in <code>verify_presentation_flow.py</code>). If packed growth for <code>FEAT-025</code> exceeds <code>61 B</code> while still fitting cleanly inside the 64 KB cartridge (<code>&gt; 0 B</code> spare), we will either tighten compression/code or request your sign-off to adjust that soft reserve threshold.</li>
+        <li><strong>Options tail &amp; High Score helper exact fit:</strong> Both project to <code>688/688 B</code> and <code>3,264/3,264 B</code>; exact emitted byte fit will be verified during implementation.</li>
+        <li><strong>27,000-cycle active-frame budget:</strong> A drop frame performs 16&times;16 skull draw + cache fill + 8&times;8 HUD erase + enemy recapture; must be measured against &le; 27,000 cycles in <code>F25-02</code>.</li>
+      </ul>
+
+      <h3>Acceptance criteria</h3>
+      <ol>
+        <li>Both <code>LADYBUG_TARGET=gmc</code> and <code>LADYBUG_TARGET=disk</code> build within all hard limits (resident &le; 8,192 B, assets &le; 7,680 B, Options tail &le; 688 B, High Score helper &le; 3,264 B, 64 KB GMC, DECB &le; 68 granules) and pass DOC-002 audit, <code>verify_disk_boot.py</code>, <code>verify_audio_runtime.py</code>, <code>verify_presentation_flow.py</code>, and <code>verify_shared_text.py</code>.</li>
+        <li>Options screen displays <code>SKULLS</code> (<code>ARCADE</code> default / <code>DROP</code>) on row 14 with clean navigation wrap and intact disk <code>SOUND</code> sub-menu routing.</li>
+        <li>Automated <code>F25-02</code> proves immediate aligned drop, mid-cell latched drop at next legal cell centre, held-ACTION single-drop, safe departure/reversal and lethal re-entry, gate-adjacent drop persistence, single-skull enemy removal, both A/B surface HUD/maze convergence with intact 12 life slots, and active-frame commit &le; 27,000 cycles.</li>
+        <li>Automated <code>F25-03</code> proves 665 B per-player snapshot round-trips (including <code>SKULLS_LEFT</code>), skull preservation across both causes of player death in <code>DROP</code> mode, and <code>ARCADE</code> clear-all non-regression.</li>
+        <li>User confirms natural playtest (<code>F25-04</code>) in XRoar on both cartridge and disk builds.</li>
+      </ol>
+    </section>
+
+    <section id="test-cards">
+      <h2>Test Cards &mdash; Explicit User Sign-Off (DOC-014)</h2>
+      <ol>
+        <li><strong>F25-01 &mdash; Dual-target build, Options layout, capacity, and DOC-002 audit (automated recurring):</strong> Both <code>gmc</code> and <code>disk</code> builds, disk boot, audio/presentation/shared-text verifiers, Options <code>SKULLS</code> row &amp; disk <code>SOUND</code> routing, negative controls for 1-byte Options tail overflow and cartridge <code>SOUND</code> omission (180 s/build, 30 s disk boot).</li>
+        <li><strong>F25-02 &mdash; Latched ACTION drop, collision, A/B rendering, and 27,000-cycle timing (automated recurring):</strong> <code>python3 scripts/verify_feat025_skulls.py drop</code> on a reviewed legal cell adjacent to a gate with an overlapping roaming enemy: immediate &amp; mid-cell latched drop, held-ACTION rejection, safe reversal + lethal re-entry, single-skull enemy removal, both A/B surfaces + intact life pixels, and full-commit timing &le; 27,000 cycles (60 s phase cap, 16 commits).</li>
+        <li><strong>F25-03 &mdash; 2-player snapshot &amp; death-rule verification (automated recurring):</strong> <code>python3 scripts/verify_feat025_skulls.py turns</code>: 665 B P1/P2 round-trips with distinct inventories &amp; dropped skulls, both causes of player death preserving skulls in <code>DROP</code> mode, restored gate replay, <code>ARCADE</code> clear-all regression, and missing-inventory negative control (60 s phase cap).</li>
+        <li><strong>F25-04 &mdash; User-owned XRoar playtest (manual acceptance):</strong> Natural <code>DROP</code> and <code>ARCADE</code> playtest on both <code>build/ladybug.rom</code> and <code>build/ladybug.dsk</code> (no imposed session duration per DOC-014).</li>
+      </ol>
+    </section>
+
+    <section id="type-specific">
+      <h2>Type-Specific Evidence (Feature)</h2>
+      <ul>
+        <li><strong>User-visible behavior:</strong> Options adds <code>SKULLS</code> defaulting to <code>ARCADE</code>; switching to <code>DROP</code> converts stage skulls into latched-<code>ACTION</code> droppable items shown as 8&times;8 white skull icons under the right-HUD life markers.</li>
+        <li><strong>Compatibility / defaults:</strong> Defaults to <code>ARCADE</code> on cold boot; Demo and <code>ARCADE</code> gameplay remain unchanged.</li>
+      </ul>
+    </section>
+
+    <section id="assignment-contract">
+      <h2>Assignment Contract</h2>
+      <p>Pending explicit user approval of this <code>Proposed</code> ticket. Implementation will be delegated to OpenAI Codex models (Sol 6.2 medium / Sol 6.1 fallback; Luna 6 xhigh for parameterized assets/scripts) per user direction.</p>
+    </section>
+
+    <section id="verification">
+      <h2>Verification and Completion</h2>
+      <p>Not started. Awaits explicit user approval.</p>
+    </section>
+
+    <section id="decision-log">
+      <h2>Decision Log</h2>
+      <ul>
+        <li>2026-12-25 &mdash; <code>Proposed</code> created from user request, BA clarifications (lethal to player after leaving drop cell; all skulls persist on player death; latched ACTION drop delayed until next legal aligned cell centre; six 8&times;8 white skull icons in row 23 cols 33&ndash;38; both GMC cart &amp; DECB disk), and Sol 6.2 read-only architecture design. Awaits explicit user approval.</li>
+      </ul>
+    </section>
+
+    <footer class="wiki-footer">
+      <p>Canonical ticket record for FEAT-025. See <a href="workflow.html">ticket workflow</a> and <a href="doc-014-test-signoff-contract.html">DOC-014</a>.</p>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
