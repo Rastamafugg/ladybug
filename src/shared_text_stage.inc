@@ -127,6 +127,7 @@ OPTIONS_PHASE_HELPER equ 0
 MENU_LIVES equ $EA
 MENU_LEVEL equ $EB
 MENU_DIFFICULTY equ $029B
+MENU_SKULL_MODE equ $02FC
 MENU_BONUS_LIFE equ $02D5
 MENU_SELECT equ $E0
 MENU_EVENT equ $D0
@@ -148,7 +149,7 @@ options_paint_impl
         lbhs    menu_paint_sound_submenu
 options_paint_rows
         leay    menu_option_rows,pcr
-        ldb     #6
+        ldb     #7
         lbsr    menu_paint_rows
         ldx     #menu_options_fields
         clr     $D1
@@ -171,6 +172,8 @@ menu_value_colour
         sta     $29
         tstb
         beq     menu_difficulty_text
+        cmpb    #4
+        beq     menu_skulls_text
         cmpb    #2
         beq     menu_bonus_text
         lsrb
@@ -200,13 +203,22 @@ menu_digits
         beq     menu_value_marker
         sta     ,-u
         bra     menu_value_marker
+menu_skulls_text
+        ldx     #menu_difficulty_values
+        ldb     #10
+        tst     MENU_SKULL_MODE
+        bra     menu_rule_text
 menu_difficulty_text
-        leax    menu_difficulty_values,pcr
+        ldx     #menu_difficulty_values
         ldb     #6
         tst     MENU_DIFFICULTY
-        beq     menu_value_text
+menu_rule_text
+        beq     menu_arcade_text
         abx
         ldb     #4
+        bra     menu_value_text
+menu_arcade_text
+        ldb     #6
         bra     menu_value_text
 menu_bonus_text
         lda     MENU_BONUS_LIFE
@@ -237,11 +249,11 @@ menu_value_paint
         ldb     #8
         lbsr    stage_panel_text
         leas    10,s
-        ; The four value rows are separated by two 40-cell rows (2560 bytes).
+        ; The five value rows are separated by two 40-cell rows (2560 bytes).
         leax    2528,x
         inc     $D1
         lda     $D1
-        cmpa    #4
+        cmpa    #5
         lblo    menu_value_row
         lda     DISK_BUILD_FLAG
         cmpa    #$5A
@@ -252,7 +264,7 @@ menu_value_paint
 menu_paint_sound
         lda     #7
         ldb     MENU_SELECT
-        cmpb    #5
+        cmpb    #6
         bne     menu_sound_colour
         lda     #10
 menu_sound_colour
@@ -493,6 +505,9 @@ menu_sound_blank
         fcb     36,36,36,36
 
 options_phase_end
+        ifgt options_phase_end-$BF80
+        error "Options tail exceeds $BCD0-$BF7F"
+        endc
         else
         ifne    HIGHSCORE_PHASE_HELPER
 
@@ -1636,10 +1651,12 @@ menu_horizontal
         lbeq    menu_idle
         bita    #12
         lbeq    menu_idle
+        ldx     #MENU_DIFFICULTY
         ldb     MENU_SELECT
-        beq     menu_toggle_difficulty
+        beq     menu_toggle_rule
         cmpb    #4
-        lbhs    menu_idle
+        lbhi    menu_idle
+        beq     menu_toggle_skulls
         cmpb    #2
         beq     menu_bonus_adjust
         ldx     #MENU_LEVEL
@@ -1668,10 +1685,12 @@ menu_decrease
 menu_store
         sta     ,x
         bra     menu_redraw
-menu_toggle_difficulty
-        lda     MENU_DIFFICULTY
+menu_toggle_skulls
+        ldx     #MENU_SKULL_MODE
+menu_toggle_rule
+        lda     ,x
         eora    #1
-        sta     MENU_DIFFICULTY
+        sta     ,x
         bra     menu_redraw
 menu_up
         ldb     #-1
@@ -1683,7 +1702,7 @@ menu_step
         lda     #3
         tst     PRES_SCREEN     ; Attract map ID is zero.
         beq     menu_last
-        lda     #5
+        lda     #6
         pshs    b
         ldb     DISK_BUILD_FLAG
         cmpb    #$5A
@@ -1726,24 +1745,20 @@ menu_attract_options
         bra     menu_change
 menu_enter_option
         lda     MENU_SELECT
-        cmpa    #4
+        cmpa    #5
         bne     menu_enter_back
         lda     #8
         bra     menu_change
 menu_enter_back
+        cmpa    #6
+        blo     menu_idle
+        bhi     menu_back       ; selection 7 exists only on disk
         ldb     DISK_BUILD_FLAG
         cmpb    #$5A
-        bne     menu_enter_cart_back
-        cmpa    #6
-        beq     menu_back
-        cmpa    #5
-        bne     menu_idle
+        bne     menu_back
         lda     #SOUND_FIRST
         sta     MENU_SELECT
         bra     menu_redraw
-menu_enter_cart_back
-        cmpa    #5
-        bne     menu_idle
 menu_back
         lda     #PRESENTATION_MAP_ATTRACT
 menu_change
@@ -1821,7 +1836,7 @@ menu_paint_attract
 menu_paint_credits
         lda     #10
         sta     $29
-        leay    menu_option_rows+68,pcr
+        leay    menu_back_glyphs,pcr
         ldx     #menu_credit_back
         ldb     #4
         lbra    stage_panel_text
@@ -1830,7 +1845,7 @@ menu_paint_rows
         clr     $D1
 menu_label_row
         ldb     $D1
-        cmpb    #5
+        cmpb    #6
         bne     menu_label_select
         lda     DISK_BUILD_FLAG
         cmpa    #$5A

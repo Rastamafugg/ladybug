@@ -771,7 +771,7 @@ wanted = {
 if not complete:
     wanted.update({'draw_hud', 'draw_lives', 'draw_multiplier_hud', 'draw_word_progress_hud'})
 else:
-    wanted.update({'draw_entry_score_flash', 'HUD_ENTRY_SCORE_PENS'})
+    wanted.update({'draw_entry_score_flash', 'HUD_ENTRY_SCORE_PENS', 'skull_render_back'})
 symbols = {}
 for line in open(source, encoding='utf-8'):
     match = re.match(r'^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$', line.rstrip())
@@ -1350,7 +1350,9 @@ PLAYER_ANIM PLAYER_ANIM_TIMER PICKUP_TIMER PICKUP_MULTIPLIER TURN_SNAP
 MULTIPLIER BOX_PHASE reset_bonus_colour FRAMES RNG_STATE ENTITY_CACHE_COLOR HUD_COLOR RF_STAGE
 GATE_ID GATE_ENTITY_RECORD_SIZE GATE_ENTITY_LISTS maze_gates GATE_START_X GATE_END_X
 GATE_START_Y GATE_END_Y gate_redraw_neighbors OBJ_SOURCE GATE_COPY_COUNT ENTITY_TABLE
-ENTITY_COUNT ENTITY_WORK ENTITY_GATE_CACHE FB_VIRT MAZE_GATE_COUNT""".split())
+ENTITY_COUNT ENTITY_WORK ENTITY_GATE_CACHE FB_VIRT MAZE_GATE_COUNT
+PLAYER_CELL_X PLAYER_CELL_Y TEST_X FB_BACK_ID test_cell_offset maze_gate_owner maze_nav ENTITY_SKULL OBJECT_SKULL
+FB_META_A FB_META_B""".split())
 entries = dict(re.findall(r"^Symbol: (\w+) .* = ([0-9A-Fa-f]+)$",
                           open(sys.argv[1]).read(), re.M))
 with open(sys.argv[2], "w") as output:

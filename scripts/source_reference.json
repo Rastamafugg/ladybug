@@ -26,6 +26,10 @@
       "map": "ladybug-two-player.map",
       "binary": "ladybug-two-player.bin",
       "routines": [
+        {"name": "tp_skull_dot_impl", "profile": "state", "purpose": "Queue the skull overlay again if a keyed dot update touches its footprint.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-dot-impl"},
+        {"name": "tp_skull_tick_impl", "profile": "state", "purpose": "Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-tp-skull-tick-impl"},
+        {"name": "skull_gate_intersects", "profile": "state", "purpose": "Test the entity footprint against the stored gate bounds.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-skull-gate-intersects"},
+        {"name": "gate_entity_tuple", "profile": "state", "purpose": "Append the entity pointer, cache pointer, and framebuffer address to a gate record.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-two-player-runtime-gate-entity-tuple"},
         {
           "name": "tp_build_gate_lists_impl",
           "profile": "state",
@@ -163,6 +167,20 @@
         }
       ],
       "label_classifications": [
+        {"name": "sdo_slot", "kind": "boundary", "reason": "Inspect one of the six leading slots for rectangular overlap."},
+        {"name": "sdo_owner", "kind": "boundary", "reason": "Resolve the selected owner ledger before the dot overlap scan."},
+        {"name": "sdo_next", "kind": "boundary", "reason": "Advance the six-bit pending-slot scan."},
+        {"name": "sdo_done", "kind": "boundary", "reason": "Return with any intersecting skull queued on BACK."},
+        {"name": "tst_request", "kind": "boundary", "reason": "Inspect the pending request after updating safe departure."},
+        {"name": "tst_scan", "kind": "boundary", "reason": "Search live records for occupancy and the first never-spent slot."},
+        {"name": "tst_occupied", "kind": "boundary", "reason": "Test a live record against the player cell."},
+        {"name": "tst_next", "kind": "boundary", "reason": "Advance to the next entity record."},
+        {"name": "tst_gate", "kind": "boundary", "reason": "Test one precomputed gate record during placement."},
+        {"name": "tst_gate_next", "kind": "boundary", "reason": "Advance to the next gate record."},
+        {"name": "tst_done", "kind": "boundary", "reason": "Return after a completed or deferred drop."},
+        {"name": "tst_blocked", "kind": "boundary", "reason": "Restore the reserved-slot pointer scratch for an occupied cell."},
+        {"name": "sgi_no", "kind": "boundary", "reason": "Return carry clear when the footprint misses the gate bounds."},
+        {"name": "skull_slot_bits", "kind": "data", "reason": "Six owner-ledger bits in skull slot order."},
         {
           "name": "two_player_end",
           "kind": "boundary",
@@ -171,7 +189,7 @@
         {
           "name": "tp_ranges",
           "kind": "data",
-          "reason": "Ordered live address and length pairs for the 664-byte snapshot."
+          "reason": "Ordered live address and length pairs for the 665-byte snapshot."
         },
         {
           "name": "hps_second_glyphs",
@@ -189,7 +207,8 @@
         "PRES_MAIN_SHARED_MASK",
         "reload_box_timer",
         "hud_snapshot_capture_player",
-        "reset_bonus_colour"
+        "reset_bonus_colour",
+        "test_cell_offset"
       ],
       "relocations": [
         {
@@ -213,6 +232,12 @@
       "map": "ladybug.map",
       "binary": "ladybug-runtime.rom",
       "routines": [
+        {"name": "skull_tick", "profile": "state", "purpose": "Dispatch an aligned pending drop or safe departure check through the page-$27 controller.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-tick"},
+        {"name": "skull_render_back", "profile": "render", "purpose": "Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-skull-render-back"},
+        {"name": "draw_entity_record", "profile": "render", "purpose": "Load an entity record into draw scratch and draw its native mask.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-entity-record"},
+        {"name": "entity_framebuffer", "profile": "copy", "purpose": "Resolve the current entity coordinate to its native framebuffer origin.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-entity-framebuffer"},
+        {"name": "ceo_preserve", "profile": "render", "purpose": "Close the cached run and advance past one transparent framebuffer byte.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ceo-preserve"},
+        {"name": "init_entities_live", "profile": "state", "purpose": "Initialize stage entities using the selected live skull rule.", "reasons": ["called"], "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-init-entities-live"},
         {
           "name": "tp_hud_scores",
           "profile": "render",
@@ -1346,6 +1371,7 @@
         }
       ],
       "external_symbols": [
+        "TP_SKULL_TICK",
         "ENEMY_MODULE_COLLECT",
         "ENEMY_MODULE_INIT",
         "ENEMY_MODULE_RELEASE",
@@ -1364,6 +1390,28 @@
         "SHARED_COLD_PTR"
       ],
       "label_classifications": [
+        {"name": "ceo_empty_byte", "kind": "boundary", "reason": "Skip both transparent nibbles and close the current sparse run."},
+        {"name": "ceo_byte_done", "kind": "boundary", "reason": "Advance the source-byte count after a cached or transparent mask byte."},
+        {"name": "ie_setup", "kind": "boundary", "reason": "Initialize the stage inventory mode before quota selection."},
+        {"name": "ie_quota", "kind": "boundary", "reason": "Resolve the stage skull quota against increasing thresholds."},
+        {"name": "ie_reserve", "kind": "boundary", "reason": "Clear the leading unspent skull records."},
+        {"name": "ie_arcade", "kind": "boundary", "reason": "Place the original randomized skull records."},
+        {"name": "ie_hearts", "kind": "boundary", "reason": "Continue with the shared six hearts and letters."},
+        {"name": "eef_next", "kind": "boundary", "reason": "Continue the footprint pass after a placed or reserved record."},
+        {"name": "cep_arcade_skull", "kind": "boundary", "reason": "Clear the stage skulls under the original collision rule."},
+        {"name": "cep_start_death", "kind": "boundary", "reason": "Begin the player death sequence after resolving the skull rule."},
+        {"name": "skull_tick_done", "kind": "boundary", "reason": "Return with no aligned drop or safe departure work."},
+        {"name": "skull_render_owner", "kind": "boundary", "reason": "Resolve the selected ledger after the owner offset."},
+        {"name": "skull_render_pending", "kind": "boundary", "reason": "Read pending skull slots on the selected ledger."},
+        {"name": "skull_render_slot", "kind": "boundary", "reason": "Project one pending skull slot in index order."},
+        {"name": "skull_render_build", "kind": "boundary", "reason": "Build the shared sparse cache on the first owner paint."},
+        {"name": "skull_render_overlap", "kind": "boundary", "reason": "Mark intersecting roaming enemies for background recapture."},
+        {"name": "skull_render_next", "kind": "boundary", "reason": "Advance the pending-slot walk."},
+        {"name": "skull_render_hud", "kind": "boundary", "reason": "Reconcile inventory pixels with the selected owner count."},
+        {"name": "skull_hud_add", "kind": "boundary", "reason": "Add one icon after full stage composition."},
+        {"name": "skull_hud_glyph", "kind": "boundary", "reason": "Draw the selected skull or blank glyph at the adjusted HUD column."},
+        {"name": "skull_render_done", "kind": "boundary", "reason": "Return with the selected skull inventory current."},
+        {"name": "ie_skull_thresholds", "kind": "data", "reason": "Four first-stage thresholds for the next skull quota."},
         {
           "name": "ai_edges",
           "kind": "data",
@@ -1786,6 +1834,7 @@
         "gate_redraw_neighbors",
         "gate_render_hidden",
         "mark_gate_enemy_overlap",
+        "skull_render_back",
         "maze_gate_owner",
         "reload_enemy_box_timer",
         "reset_enemy_state",
@@ -3489,7 +3538,7 @@
         {
           "name": "copy_late_sparse_segments",
           "profile": "boot",
-          "purpose": "After audio consumes page $24 staging, briefly reselect GMC ROM, copy only delayed auxiliary records to physical page $24, then restore all-RAM.",
+          "purpose": "Copy any delayed auxiliary records into page $24 through the cartridge window and restore all-RAM mode.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -4519,6 +4568,9 @@
         }
       ],
       "label_classifications": [
+        {"name": "menu_toggle_skulls", "kind": "boundary", "reason": "Select the skull rule byte for the common toggle."},
+        {"name": "menu_toggle_rule", "kind": "boundary", "reason": "Toggle the selected binary rule."},
+        {"name": "menu_back_glyphs", "kind": "data", "reason": "Four generated BACK glyphs shared by the Options and Credits screens."},
         {
           "name": "stage_player_text",
           "kind": "data",
@@ -4641,7 +4693,7 @@
         {
           "name": "menu_options_fields",
           "kind": "data",
-          "reason": "FEAT-017 generated absolute first framebuffer destination for the four Options value rows; the verified two-row stride advances each eight-cell field."
+          "reason": "FEAT-017 generated absolute first framebuffer destination for the five Options value rows; the verified two-row stride advances each eight-cell field."
         },
         {
           "name": "menu_tick_entry",
@@ -5093,6 +5145,9 @@
         }
       ],
       "label_classifications": [
+        {"name": "menu_skulls_text", "kind": "boundary", "reason": "Select the ARCADE or DROP Options value."},
+        {"name": "menu_rule_text", "kind": "boundary", "reason": "Choose the common fixed-width rule value."},
+        {"name": "menu_arcade_text", "kind": "boundary", "reason": "Select the shared six-character ARCADE value."},
         {
           "name": "menu_sound_bits",
           "kind": "data",
@@ -7122,6 +7177,7 @@
       "menu-sound-octave",
       "menu-sound-mix",
       "menu-bonus-life",
+      "skull-rule-state",
       "next-bonus-bcd",
       "multiplier-x",
       "sprite-index",

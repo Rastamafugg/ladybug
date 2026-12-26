@@ -630,10 +630,12 @@ def main() -> None:
         raise SystemExit("sparse proof: HUD word helper manifest placement/hash/size differs")
     if hud_word_helper and len(audio_runtime) + WINDOW_BASE > HUD_WORD_HELPER_ADDRESS:
         raise SystemExit("sparse proof: HUD word helper overlaps audio runtime")
+    packed_auxiliary = args.aux_runtime_role == "complete"
     if manifest["aux_runtime"]["role"] != args.aux_runtime_role:
         raise SystemExit("sparse proof: auxiliary runtime profile mismatch")
     if (
-        manifest["aux_runtime"].get("copy_phase") != "after_staged_audio" or
+        manifest["aux_runtime"].get("copy_phase") != (
+            "early_lzss" if packed_auxiliary else "after_staged_audio") or
         manifest["aux_runtime"].get("stage_page") != AUXILIARY_RUNTIME_PAGE or
         manifest["aux_runtime"].get("stage_address") != INSTRUCTION_RUNTIME_ADDRESS or
         manifest["aux_runtime"].get("stage_end") != (
@@ -717,11 +719,8 @@ def main() -> None:
     late_segments = [
         s for s in manifest_segments if s["target"] == "presentation_auxiliary"
     ]
-    if (
-        not late_segments or
-        manifest["aux_runtime"].get("copy_phase") != "after_staged_audio"
-    ):
-        raise SystemExit("sparse proof: delayed auxiliary segment group is missing")
+    if bool(late_segments) == packed_auxiliary:
+        raise SystemExit("sparse proof: delayed auxiliary segment group differs")
     if any(s["destination_page"] != AUXILIARY_RUNTIME_PAGE for s in late_segments):
         raise SystemExit("sparse proof: delayed auxiliary target is not physical page $24")
     if (
@@ -958,6 +957,8 @@ def main() -> None:
     }
     if len(presentation_cold) > PAGE_BYTES:
         expected_streams.add("presentation_page_3b")
+    if packed_auxiliary and aux_runtime_stage:
+        expected_streams.add("presentation_auxiliary")
     expected_streams.update(
         f"enemy_page_{ENEMY_PAGE_BASE + offset // PAGE_BYTES:02x}"
         for offset in range(0, len(enemy_payload), PAGE_BYTES))
@@ -1023,6 +1024,13 @@ def main() -> None:
                     stream["destination_address"] != WINDOW_BASE or
                     raw != event_page26 or len(raw) > PAGE_BYTES):
                 raise SystemExit("sparse proof: EVD1 page-$26 stream identity differs")
+        elif name == "presentation_auxiliary":
+            if (stream["destination_page"] != AUXILIARY_RUNTIME_PAGE or
+                    stream["destination_address"] != INSTRUCTION_RUNTIME_ADDRESS or
+                    raw != aux_runtime_stage):
+                raise SystemExit("sparse proof: compressed presentation auxiliary differs")
+            reconstructed[name][:] = raw
+            coverage[name][:] = b"\x01" * len(raw)
         elif name == "audio_page_3d":
             keys = manifest.get("keybinding_runtime", {})
             expected = audio_runtime

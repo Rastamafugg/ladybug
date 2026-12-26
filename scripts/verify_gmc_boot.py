@@ -71,13 +71,28 @@ def reconstruct_auxiliary_stage(rom: bytes, manifest: dict[str, object]) -> byte
     stage_address = layout.get("stage_address")
     if (
         layout.get("stage_page") != 0x24 or
-        layout.get("copy_phase") != "after_staged_audio" or
+        layout.get("copy_phase") not in ("after_staged_audio", "early_lzss") or
         stage_address != 0xA422 or
         not isinstance(staged_bytes, int) or staged_bytes <= 0 or
         stage_address + staged_bytes > 0xC000 or
         layout.get("stage_end") != stage_address + staged_bytes
     ):
         raise SystemExit("gmc auxiliary proof: manifest page-$24 extent is invalid")
+    if layout["copy_phase"] == "early_lzss":
+        streams = [stream for stream in manifest["compression"]["streams"]
+                   if stream["name"] == "presentation_auxiliary"]
+        if len(streams) != 1:
+            raise SystemExit("gmc auxiliary proof: expected one auxiliary stream")
+        stream = streams[0]
+        if (stream["destination_page"] != 0x24 or
+                stream["destination_address"] != stage_address or
+                stream["raw_bytes"] != staged_bytes):
+            raise SystemExit("gmc auxiliary proof: invalid auxiliary stream destination")
+        start = stream["bank"] * 0x4000 + stream["source_offset"]
+        result = lzss_decompress(rom[start:start + stream["compressed_bytes"]], staged_bytes)
+        if hashlib.sha256(result).hexdigest() != layout["staged_sha256"]:
+            raise SystemExit("gmc auxiliary proof: expanded auxiliary bytes differ")
+        return result
     expected = bytearray(staged_bytes)
     covered = bytearray(staged_bytes)
     segments = [

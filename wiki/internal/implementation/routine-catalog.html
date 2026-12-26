@@ -491,7 +491,7 @@
           <tr id="routine-gmc-bootstrap-decompress-attract-surfaces"><td><code>decompress_attract_surfaces</code></td><td>Decompress attract surfaces.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called</td></tr>
           <tr id="routine-gmc-bootstrap-spr-byte-changed"><td><code>spr_byte_changed</code></td><td>Test whether synthesis changed the current perimeter-reset output byte.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called</td></tr>
           <tr id="routine-gmc-bootstrap-synthesize-perimeter-reset"><td><code>synthesize_perimeter_reset</code></td><td>Synthesize perimeter reset.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called</td></tr>
-          <tr id="routine-gmc-bootstrap-copy-late-sparse-segments"><td><code>copy_late_sparse_segments</code></td><td>After audio expansion retires its page-$24 source, reselect GMC ROM, copy delayed auxiliary records into page $24, then restore all-RAM mode.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called, hardware-touching</td></tr>
+          <tr id="routine-gmc-bootstrap-copy-late-sparse-segments"><td><code>copy_late_sparse_segments</code></td><td>Copy any delayed auxiliary records into page $24 through the cartridge window and restore all-RAM mode.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called, hardware-touching</td></tr>
           <tr id="routine-gmc-bootstrap-copy-sparse-payload"><td><code>copy_sparse_payload</code></td><td>Copy one selected sparse descriptor payload and advance the caller-owned descriptor pointer.</td><td><a href="#profile-boot">Bootstrap and delivery</a></td><td>called</td></tr>
         </tbody>
       </table>
@@ -632,6 +632,16 @@
       <p id="routine-resident-runtime-tp-hud-scores"><code>tp_hud_scores</code>. Draw player score fields through the banked painter while preserving PAR4.</p>
       <p id="routine-resident-runtime-tp-call"><code>tp_call</code>. Map page $27 for one controller callback and restore caller PAR4 and condition codes.</p>
       <p id="routine-two-player-runtime-hps-blank-field"><code>hps_blank_field</code>. Clear a player score field on the selected BACK stage surface.</p>
+      <p id="routine-two-player-runtime-tp-skull-dot-impl"><code>tp_skull_dot_impl</code>. Queue the skull overlay again if a keyed dot update touches its footprint.</p>
+      <p id="routine-resident-runtime-skull-tick"><code>skull_tick</code>. Dispatch an aligned pending drop or safe departure check through the page-$27 controller.</p>
+      <p id="routine-resident-runtime-skull-render-back"><code>skull_render_back</code>. Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.</p>
+      <p id="routine-resident-runtime-draw-entity-record"><code>draw_entity_record</code>. Load an entity record into draw scratch and draw its native mask.</p>
+      <p id="routine-resident-runtime-entity-framebuffer"><code>entity_framebuffer</code>. Resolve the current entity coordinate to its native framebuffer origin.</p>
+      <p id="routine-resident-runtime-ceo-preserve"><code>ceo_preserve</code>. Close the cached run and advance past one transparent framebuffer byte.</p>
+      <p id="routine-resident-runtime-init-entities-live"><code>init_entities_live</code>. Initialize stage entities using the selected live skull rule.</p>
+      <p id="routine-two-player-runtime-tp-skull-tick-impl"><code>tp_skull_tick_impl</code>. Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.</p>
+      <p id="routine-two-player-runtime-skull-gate-intersects"><code>skull_gate_intersects</code>. Test the entity footprint against the stored gate bounds.</p>
+      <p id="routine-two-player-runtime-gate-entity-tuple"><code>gate_entity_tuple</code>. Append the entity pointer, cache pointer, and framebuffer address to a gate record.</p>
       <p id="routine-two-player-runtime-tp-build-gate-lists-impl"><code>tp_build_gate_lists_impl</code>. Build all twenty gate-entity replay records from the active stage entity table.</p>
     </section>
   </main>

@@ -117,6 +117,8 @@ class SharedText:
         # Runtime-only ORCH-90 dash; keep the compact PART blank glyph last.
         self.menu_dash = bytes((0, 0, 0, 0x7E, 0, 0, 0, 0))
         if self.menu_dash not in self.font:self.font.append(self.menu_dash)
+        self.skull_mask = bytes((0x3C, 0x7E, 0xFF, 0xDB, 0xFF, 0x66, 0x24, 0))
+        self.font.append(self.skull_mask)
         if bytes(8) not in self.font:self.font.append(bytes(8))
         self.blank_glyph=self.font.index(bytes(8))
         for record_index in self.hidden_p2_record_indices:
@@ -315,6 +317,9 @@ class SharedText:
             translation.append(self.font.index(mask))
         translation.append(self.font.index(self.menu_dash))  # runtime code 45
         (self.args.output.parent/'ladybug_stage_glyphs.inc').write_text(emit('stage_source_glyphs',translation))
+        (self.args.output.parent/'ladybug_skull_glyph.inc').write_text(
+            f'SKULL_HUD_GLYPH equ {self.font.index(self.skull_mask)}\n'
+            f'SKULL_HUD_BLANK equ {self.blank_glyph}\n')
         stage=self.args.output.parent/'ladybug_stage_panel.inc'
         stage.write_text(stage.read_text().split('\nstage_panel_font\n')[0]+'\n')
         self.args.output.write_bytes(payload)
@@ -385,12 +390,12 @@ class SharedText:
             if anchors:
                 assert [self.p.raw_char_code(root,path,gid) for _,gid in anchors]==[43,44],('options',row,anchors)
                 pairs.append((row,*(col for col,_ in anchors)))
-        assert [(left,right) for _,left,right in pairs]==[(24,31),(28,31),(27,31),(28,31)],('options',pairs)
+        assert [(left,right) for _,left,right in pairs]==[(24,31),(28,31),(27,31),(28,31),(24,31)],('options',pairs)
         destinations=[self.p.framebuffer_destination((24,row)) for row,_,_ in pairs]
-        assert [right-left for left,right in zip(destinations,destinations[1:])]==[2560]*3,('options destinations',destinations)
+        assert [right-left for left,right in zip(destinations,destinations[1:])]==[2560]*4,('options destinations',destinations)
         menu_lines.append('menu_options_fields equ $%04X'%destinations[0])
         menu_lines.append('menu_difficulty_values')
-        for value in ('ARCADE', 'EASY'):
+        for value in ('ARCADE', 'EASY', 'DROP'):
             codes = [ord(char) - 55 for char in reversed(value)]
             menu_lines.append('        fcb '+','.join(map(str, codes)))
         menu_lines.append('menu_bonus_off_value')
@@ -398,7 +403,7 @@ class SharedText:
         root,flat,_=self.p.flatten_map(path)
         rows=[]
         found_options=[]
-        option_labels=('DIFFICULTY', 'LIVES', 'BONUS LIFE', 'STARTING LEVEL', 'KEYBINDINGS', 'BACK')
+        option_labels=('DIFFICULTY', 'LIVES', 'BONUS LIFE', 'STARTING LEVEL', 'SKULLS', 'KEYBINDINGS', 'BACK')
         for row in range(24):
             codes=[self.p.raw_char_code(root,path,gid) for gid in flat[row*40:(row+1)*40]]
             label=''.join(chr(c+55) if c is not None and 10<=c<=35 else ' ' for c in codes)
@@ -410,13 +415,15 @@ class SharedText:
                     found_options.append(option)
                     break
         assert tuple(found_options)==option_labels,('options',found_options)
-        assert [row for row,_,_ in pairs]==[row for row,_,_,_ in rows[:4]],('options',pairs,rows)
+        assert [(row,lo) for row,lo,_,_ in rows]==[(6,9),(8,9),(10,9),(12,9),(14,9),(16,9),(20,18)]
+        assert [row for row,_,_ in pairs]==[row for row,_,_,_ in rows[:5]],('options',pairs,rows)
         menu_lines.append('menu_option_rows')
         for row,lo,hi,codes in rows:
             menu_lines.append('        fdb $%04X'%self.p.framebuffer_destination((lo,row)))
-            menu_lines.append('        fcb '+','.join(str(c) for c in [len(codes),*codes]))
-        credit_text_offset=sum(3+len(codes) for _,_,_,codes in rows[:-1])+3
-        assert credit_text_offset==68,('credit BACK text offset',credit_text_offset)
+            menu_lines.append(f'        fcb {len(codes)}')
+            if row==20:
+                menu_lines.append('menu_back_glyphs')
+            menu_lines.append('        fcb '+','.join(map(str,codes)))
         path=self.args.tiled_dir/self.p.MAP_FILES['credits']
         root,flat,_=self.p.flatten_map(path)
         back=[]

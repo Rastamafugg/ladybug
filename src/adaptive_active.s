@@ -129,6 +129,8 @@ adaptive_render
         lda FB_BACK_ID
         jsr AD_REDUCE_EXEC
         bcs ar_bad
+        lda AD_END_TIME
+        jsr skull_render_back
         jsr actor_closure_draw
         andcc #$FE
         rts
@@ -305,6 +307,8 @@ akb_gate
         lda RENDER_FLAGS
         cmpa #RF_DOT
         bne akb_finish
+        ldx #TP_SKULL_DOT
+        jsr tp_call
         bsr pickup_key_prepare
 akb_finish
         jsr frame_render_background

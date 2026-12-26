@@ -12,7 +12,7 @@ import time
 
 SNAPSHOT_RANGES = (
     (0x1D, 3), (0x23, 4), (0x2F, 7), (0x3B, 3), (0x49, 1),
-    (0xA8, 1), (0xA000, 576), (0xA240, 20), (0xA2FE, 1), (0xA380, 48),
+    (0xA8, 1), (0xA000, 576), (0xA240, 20), (0xA2FE, 1), (0xA380, 48), (0x02FD, 1),
 )
 RET = 0x01A0
 STACK = 0x1F70
@@ -70,7 +70,7 @@ class Probe:
         for index, (addr, length) in enumerate(FIELDS):
             self.dump(f"{name}-{index}", addr, 7 * 160 + length)
 
-    def execute(self, directory, xroar, gdb, deadline):
+    def execute(self, directory, xroar, gdb, deadline, *, xroar_args=()):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
@@ -87,7 +87,7 @@ class Probe:
                 xroar, "-machine", "coco3", "-ram", "512", "-ui", "null", "-ao", "null",
                 "-no-ratelimit", "-cart-type", "gmc", "-cart-rom",
                 str(self.build / "ladybug.rom"), "-cart-autorun", "-gdb",
-                "-gdb-ip", "127.0.0.1", "-gdb-port", str(port),
+                "-gdb-ip", "127.0.0.1", "-gdb-port", str(port), *xroar_args,
             ], cwd=directory, stdout=log, stderr=log)
             try:
                 result = subprocess.run(
@@ -124,8 +124,8 @@ def snapshot(folder, name):
 
 
 def equal_snapshot(actual, expected):
-    if len(actual) != 664 or actual != expected:
-        raise ValueError("664-byte snapshot differs")
+    if len(actual) != 665 or actual != expected:
+        raise ValueError("665-byte snapshot differs")
 
 
 def edit_maze(p, player):
@@ -186,7 +186,7 @@ def state_probe(p):
     death(p, 1)
     p.expect("p1-zero-reserve-unfinished", 0x02F7, 0, 0, 255, 1, 1)
     p.write(PAR4, 0x27)
-    p.dump("p1-saved", 0x9800, 664)
+    p.dump("p1-saved", 0x9800, 665)
     p.write(PAR4, 0x33)
     level(p)
     p.dump("p2-gate-lists", 0xB600, 20 * 77)
@@ -201,7 +201,7 @@ def state_probe(p):
     p.live("p2")
     death(p, 2)
     p.write(PAR4, 0x27)
-    p.dump("p2-saved", 0x9B00, 664)
+    p.dump("p2-saved", 0x9B00, 665)
     p.write(PAR4, 0x33)
     level(p)
     p.dump("p1-restored-gate-lists", 0xB600, 20 * 77)
@@ -254,7 +254,7 @@ def verify_state(folder):
         equal_snapshot(snapshot(folder, f"{player}-restored"), live)
     p1_gate_lists = (folder / "p1-restored-gate-lists").read_bytes()
     p2_gate_lists = (folder / "p2-gate-lists").read_bytes()
-    p1_entities = snapshot(folder, "p1-restored")[-48:]
+    p1_entities = snapshot(folder, "p1-restored")[-49:-1]
     for gate in range(20):
         rec = p1_gate_lists[gate * 77:(gate + 1) * 77]
         count = rec[4]
@@ -319,7 +319,7 @@ def verify_state(folder):
         pass
     else:
         raise ValueError("negative control accepted a perturbed maze byte")
-    print("F24-02 PASS 664 bytes per player, both round trips, fresh P2, zero reserves, "
+    print("F24-02 PASS 665 bytes per player, both round trips, fresh P2, zero reserves, "
           "terminal/survivor, enemy/perimeter, 1P, and negative control")
 
 

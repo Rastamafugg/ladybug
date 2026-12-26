@@ -1,7 +1,7 @@
 ; DOC-002 source-contract mirror contract decompress_presentation_atlas profile=boot: Decompress the presentation atlas for its runtime destination.
 ; DOC-002 source-contract mirror contract decompress_gmc_streams profile=boot: Decompress gmc streams.
 ; DOC-002 source-contract mirror contract decompress_staged_audio profile=boot: Decompress staged audio.
-; DOC-002 source-contract mirror contract copy_late_sparse_segments profile=boot: After audio consumes page $24 staging, briefly reselect GMC ROM, copy only delayed auxiliary records to physical page $24, then restore all-RAM.
+; DOC-002 source-contract mirror contract copy_late_sparse_segments profile=boot: Copy any delayed auxiliary records into page $24 through the cartridge window and restore all-RAM mode.
 ; DOC-002 source-contract mirror contract copy_sparse_payload profile=boot: Copy one already-selected sparse descriptor payload and return with the table pointer advanced.
 ; DOC-002 source-contract mirror contract dgs_descriptor profile=boot: Decode one staged compressed-stream descriptor.
 ; Ladybug GMC bank loader. Bank 0 executes here, then this routine runs from
@@ -65,13 +65,13 @@ BOOT_DESC_PTR equ $0280
 BOOT_SRC_END equ $0282
 BOOT_DEST_END equ $0284
 BOOT_STREAMS equ $0286
-; @audit {"id":"boot-stream-descriptors","kind":"scratch","symbol":"GMC_LZSS_TABLE_RAM","width":127,"mapping":"unbanked-low-ram","phases":["boot"],"owner":"GMC bootstrap","lifetime":"Up to nine descriptors retire at boot_streams_retired after staged audio expansion and before runtime handoff.","initialization":"copy_gmc_lzss_table","clobbers":"The first 127 bytes of runtime ACTOR_STAGE at $1800-$187E are reused only after descriptor retirement; no retained runtime pointer."}
+; @audit {"id":"boot-stream-descriptors","kind":"scratch","symbol":"GMC_LZSS_TABLE_RAM","width":141,"mapping":"unbanked-low-ram","phases":["boot"],"owner":"GMC bootstrap","lifetime":"Up to ten descriptors retire at boot_streams_retired after staged audio expansion and before runtime handoff.","initialization":"copy_gmc_lzss_table","clobbers":"The first 141 bytes of runtime ACTOR_STAGE at $1800-$188C are reused only after descriptor retirement; no retained runtime pointer."}
 GMC_LZSS_TABLE_RAM equ $1800
-; @audit {"id":"boot-audio-stream","kind":"index","symbol":"GMC_LZSS_AUDIO_OFFSET","producer":"boot-audio-stream","domain":"Offset of unique final audio descriptor","encoding":"Generated stream ordinal times fourteen","bounds":[0,112]}
+; @audit {"id":"boot-audio-stream","kind":"index","symbol":"GMC_LZSS_AUDIO_OFFSET","producer":"boot-audio-stream","domain":"Offset of unique final audio descriptor","encoding":"Generated stream ordinal times fourteen","bounds":[0,126]}
 LOADER_RAM  equ $0300
 RESIDENT_STAGE_PAGE equ $21
 ASSET_STAGE_PAGE equ $22
-AUDIO_STAGE_PAGE equ $24
+AUDIO_STAGE_PAGE equ $28
 AUXILIARY_STAGE_PAGE equ $24
 PRESENTATION_NAME_ENTRY_DATA equ 0
 
@@ -236,7 +236,7 @@ copy_enemy_runtime
         lbsr    synthesize_perimeter_reset
 
         ; Physical pages $3C-$3F remain ROM-shadowed until SAM_ALLRAM.
-        ; Preserve the generated audio stream's packed bytes in ordinary page $24 so
+        ; Preserve the generated audio stream's packed bytes in ordinary page $28 so
         ; audio can be expanded into page $3D after the all-RAM handoff.
  ; @audit-use {"id":"boot-audio-stream","symbol":"GMC_LZSS_AUDIO_OFFSET"}
         ldx     #GMC_LZSS_TABLE_RAM+GMC_LZSS_AUDIO_OFFSET
@@ -502,8 +502,8 @@ boot_runtime_handoff
         jmp     $C002
         endc
 copy_late_sparse_segments
-        ; Audio has consumed page $24's staged source. Execute only from low RAM
-        ; while briefly restoring GMC ROM visibility for the delayed copies.
+        ; Execute only from low RAM while briefly restoring GMC ROM
+        ; visibility for any auxiliary records delivered by sparse copy.
         lda     #$34
         sta     SAM_FAST
         ifeq DISK_BOOT
@@ -1065,8 +1065,8 @@ boot_loading_data_end
         endc
 boot_image_end
 
-        ifgt GMC_LZSS_STREAM_TABLE_BYTES-127
-        error "boot descriptor table exceeds $1800-$187E"
+        ifgt GMC_LZSS_STREAM_TABLE_BYTES-141
+        error "boot descriptor table exceeds $1800-$188C"
         endc
         ifne GMC_LZSS_AUDIO_INDEX-(GMC_LZSS_STREAM_COUNT-1)
         error "audio descriptor must terminate the stream list"

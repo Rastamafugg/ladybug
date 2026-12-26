@@ -672,6 +672,11 @@ fri_render
         lbsr    frame_render_background
         ifne    PERSISTENT_FB
 fri_actor_closure
+        ifne COMPLETE_PROFILE
+        lda     RENDER_FLAGS
+        anda    #RF_STAGE
+        jsr     skull_render_back
+        endc
         lbsr    actor_closure_draw
         endc
         ifne    PERSISTENT_FB

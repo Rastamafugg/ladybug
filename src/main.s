@@ -1,3 +1,9 @@
+; DOC-002 source-contract mirror contract skull_tick profile=state: Dispatch an aligned pending drop or safe departure check through the page-$27 controller.
+; DOC-002 source-contract mirror contract skull_render_back profile=render: Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.
+; DOC-002 source-contract mirror contract draw_entity_record profile=render: Load an entity record into draw scratch and draw its native mask.
+; DOC-002 source-contract mirror contract entity_framebuffer profile=copy: Resolve the current entity coordinate to its native framebuffer origin.
+; DOC-002 source-contract mirror contract ceo_preserve profile=render: Close the cached run and advance past one transparent framebuffer byte.
+; DOC-002 source-contract mirror contract init_entities_live profile=state: Initialize stage entities using the selected live skull rule.
 ; DOC-002 source-contract mirror contract tp_hud_scores profile=render: Draw player score fields through the banked painter while preserving PAR4.
 ; DOC-002 source-contract mirror contract tp_call profile=state: Map page $27 for one controller callback and restore caller PAR4 and condition codes.
 ; DOC-002 source-contract mirror contract hud_active_stage profile=render: Read the active stage or the authored Instructions preview stage.
@@ -606,6 +612,7 @@ ERF_ZONE_ENTITY equ $80        ; transient resident request: overlay entities in
 ;  Cart ROM
 ;==============================================================================
 ; @audit {"id":"two-player-controls","kind":"scratch","symbol":"PLAYER_COUNT","aliases":["ACTIVE_PLAYER","PLAYER_INIT","PLAYER_FINISHED","PLAYER_QUALIFY","PLAYER_NAME","TURN_STATE","TURN_TARGET"],"width":8,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Alternating player session","initialization":"tp_new_session after final bootstrap prepare","lifetime":"From resident startup through return to Attract and subsequent sessions.","clobbers":"Reuse of boot-only $02F4-$02FB after final loading-screen tile write.","reference_modules":["resident-runtime","presentation-runtime","two-player-runtime","hud-word-helper","highscore-runtime","highscore-helper"]}
+; @audit {"id":"skull-rule-state","kind":"scratch","symbol":"MENU_SKULL_MODE","width":4,"aliases":["SKULLS_LEFT","SKULL_SAFE_SLOT","SKULL_DROP_PENDING"],"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Options skull rule and active player drop state","lifetime":"Rule persists for the boot session after bootstrap decode retires. Remaining bytes belong to the active stage and turn.","initialization":"Resident startup clears the rule and inventory in one word store. Stage setup grants the quota. Enemy and turn resets clear grace and pending input.","clobbers":"Options changes the rule. Stage setup, the ACTION scanner and the turn controller update active player state.","reference_modules":["resident-runtime","options-runtime","highscore-helper","two-player-runtime","keybinding-runtime"]}
         include "two_player.inc"
 
         org     $C000
@@ -761,6 +768,10 @@ startup_seed_ready
         std     RNG_STATE
         clr     MENU_DIFFICULTY
         clr     MENU_BONUS_LIFE
+        ifne COMPLETE_PROFILE
+        ldd     #0
+        std     MENU_SKULL_MODE
+        endc
 
         ; --- Presentation-safe framebuffer ownership ---
         ; Gameplay state is initialized by presentation_runtime when the level
@@ -1264,7 +1275,7 @@ ns_stage_valid
         lbsr    init_maze_state
         lbsr    init_gate_state
         bsr     reset_bonus_colour
-        lbsr    init_entities
+        lbsr    init_entities_live
         lbsr    init_player
         lbsr    init_enemy
         lda     RENDER_FLAGS
@@ -2133,6 +2144,16 @@ ims_copy
 ; Randomized stage objects. Each four-byte record is x,y,type,mask index.
 ;==============================================================================
 init_entities
+        ifne COMPLETE_PROFILE
+        lda     <$A7             ; Level Start context: zero is unattended Demo
+        beq     ie_setup
+init_entities_live
+        lda     MENU_SKULL_MODE
+ie_setup
+        sta     SKULLS_LEFT
+        else
+init_entities_live
+        endc
         clr     ENTITY_TOTAL
         clr     ENTITY_CACHE_COLOR
         lda     #6
@@ -2145,28 +2166,31 @@ init_entities
         dec     DOTS_LEFT
         endc
         lda     STAGE
-        cmpa    #2
-        blo     ie_two_skulls
-        cmpa    #5
-        blo     ie_three_skulls
-        cmpa    #9
-        blo     ie_four_skulls
-        cmpa    #18
-        blo     ie_five_skulls
-        lda     #6
-        bra     ie_place_skulls
-ie_two_skulls
-        lda     #2
-        bra     ie_place_skulls
-ie_three_skulls
-        lda     #3
-        bra     ie_place_skulls
-ie_four_skulls
-        lda     #4
-        bra     ie_place_skulls
-ie_five_skulls
-        lda     #5
+        ldb     #2
+        leax    ie_skull_thresholds,pcr
+ie_quota
+        cmpa    ,x+
+        blo     ie_place_skulls
+        incb
+        cmpb    #6
+        blo     ie_quota
 ie_place_skulls
+        tfr     b,a
+        ifne COMPLETE_PROFILE
+        tst     SKULLS_LEFT
+        beq     ie_arcade
+        sta     SKULLS_LEFT
+        sta     ENTITY_TOTAL
+        lslb
+        lslb
+        ldx     #ENTITY_TABLE
+ie_reserve
+        clr     ,x+
+        decb
+        bne     ie_reserve
+        bra     ie_hearts
+ie_arcade
+        endc
         sta     ENTITY_WORK
 ie_skull_loop
         lda     #ENTITY_SKULL
@@ -2174,7 +2198,7 @@ ie_skull_loop
         bsr     place_entity
         dec     ENTITY_WORK
         bne     ie_skull_loop
-
+ie_hearts
         lda     #3
         sta     ENTITY_WORK
 ie_heart_loop
@@ -2249,6 +2273,8 @@ ie_spcil_pick
         lbsr    erase_entity_footprints
         rts
 
+ie_skull_thresholds
+        fcb     2,5,9,18
 letter_xtr
         fcb     OBJECT_X,OBJECT_T,OBJECT_R
 letter_spcil
@@ -2334,14 +2360,7 @@ de_loop
         beq     de_next
         tst     OBJ_ACCENT
         bne     de_colour
-        sta     ENTITY_TYPE
-        lda     ,x
-        sta     ENTITY_X
-        lda     1,x
-        sta     ENTITY_Y
-        lda     3,x
-        sta     ENTITY_VARIANT
-        lbsr    draw_entity_object
+        lbsr    draw_entity_record
         bra     de_next
 de_colour
         cmpa    #ENTITY_SKULL
@@ -2358,6 +2377,11 @@ de_colour
         cmpa    #12
         beq     de_next
 de_colour_destination
+        bsr     entity_framebuffer
+        ldu     OBJ_CACHE_BASE
+        lbsr    replay_entity_overlay_common
+        bra     de_next
+entity_framebuffer
         lda     ENTITY_Y
         deca
         ldb     #5
@@ -2371,9 +2395,7 @@ de_colour_destination
         lsla
         lsla
         leax    a,x
-        ldu     OBJ_CACHE_BASE
-        bsr     replay_entity_overlay_common
-        bra     de_next
+        rts
 de_rebind
         ldu     OBJ_CACHE_BASE
         bsr     replay_entity_overlay_common
@@ -2392,9 +2414,8 @@ de_finish
         ; A normal draw has rebuilt every live cache record, including skulls. Nest
         ; staging deliberately skips caches and therefore never establishes
         ; shared colour validity.
-        lda     ENEMY_RENDER_FLAGS
-        bita    #ERF_ZONE_ENTITY
-        bne     de_no_cache_validity
+        tst     ENEMY_RENDER_FLAGS
+        bmi     de_no_cache_validity
         lda     BONUS_COLOR
         sta     ENTITY_CACHE_COLOR
 de_no_cache_validity
@@ -2557,17 +2578,24 @@ erase_entity_footprints
         sta     ENTITY_WORK
 eef_loop
         stx     ENTITY_PTR
-        lda     ,x
-        sta     ENTITY_X
-        lda     1,x
-        sta     ENTITY_Y
+        ldd     ,x
+        tstb
+        beq     eef_next        ; a never-placed reservation has no footprint
+        std     ENTITY_X
         lbsr    restore_entity_footprint
         ldx     ENTITY_PTR
+eef_next
         leax    4,x
         dec     ENTITY_WORK
         bne     eef_loop
         rts
 
+draw_entity_record
+        sta     ENTITY_TYPE
+        ldd     ,x
+        std     ENTITY_X
+        lda     3,x
+        sta     ENTITY_VARIANT
 draw_entity_object
         lda     ENTITY_VARIANT
         ldb     #OBJECT_MASK_SIZE
@@ -2597,9 +2625,8 @@ deo_red
 deo_yellow
         leau    object_yellow_lut,pcr
 deo_destination
-        lda     ENEMY_RENDER_FLAGS
-        bita    #ERF_ZONE_ENTITY
-        beq     deo_native
+        tst     ENEMY_RENDER_FLAGS
+        bpl     deo_native
         lda     ENTITY_X
         cmpa    #12
         bne    deo_done
@@ -2628,19 +2655,7 @@ deo_zone_rows
         stu     OBJ_CACHE_LUT
         bra    ceo_row
 deo_native
-        lda     ENTITY_Y
-        deca
-        ldb     #5
-        mul
-        tfr     b,a
-        clrb
-        addd    #FB_VIRT
-        tfr     d,x
-        lda     ENTITY_X
-        adda    #7
-        lsla
-        lsla
-        leax    a,x
+        lbsr    entity_framebuffer
         stx     OBJ_CACHE_CURSOR ; cache builder reuses this exact base
         bra     cache_entity_overlay
 deo_done
@@ -2676,6 +2691,7 @@ ceo_byte
         lda     ,y+
         sty     OBJ_SOURCE
         sta     OBJ_INDEX
+        beq     ceo_empty_byte
         lsra
         lsra
         lsra
@@ -2684,20 +2700,24 @@ ceo_byte
         lda     OBJ_INDEX
         anda    #$0F
         bsr     cache_entity_operation
+        bra     ceo_byte_done
+ceo_empty_byte
+        ; Two transparent nibbles close the run and advance two pixel pairs.
+        leax    1,x
+        lbsr    ceo_preserve
+ceo_byte_done
         dec     OBJ_BYTES
         bne     ceo_byte
         clr     OBJ_CACHE_RUN_LENGTH ; runs are always row-bounded
         clr     OBJ_CACHE_RUN_LENGTH+1
-        lda     ENEMY_RENDER_FLAGS
-        bita    #ERF_ZONE_ENTITY
-        bne     ceo_next_row
+        tst     ENEMY_RENDER_FLAGS
+        bmi     ceo_next_row
         leax    152,x
 ceo_next_row
         dec     OBJ_ROWS
         bne     ceo_row
-        lda     ENEMY_RENDER_FLAGS
-        bita    #ERF_ZONE_ENTITY
-        bne     deo_done
+        tst     ENEMY_RENDER_FLAGS
+        bmi     deo_done
         tst     OBJ_CACHE_REMAIN ; secondary post-build capacity assertion
         bmi     cache_entity_overflow
         rts
@@ -2722,9 +2742,8 @@ cache_entity_operation
         andb    ,x
         orb     OBJ_VALUE
         stb     ,x
-        lda     ENEMY_RENDER_FLAGS
-        bita    #ERF_ZONE_ENTITY
-        bne     ceo_zone_written
+        tst     ENEMY_RENDER_FLAGS
+        bmi     ceo_zone_written
         tst     OBJ_CACHE_RUN_LENGTH
         bne     ceo_pair
 
@@ -3280,6 +3299,9 @@ player_tick
         std     PLAYER_OLD_FB
         clr     PLAYER_ERASED
 pt_snapshot_ready
+        ifne COMPLETE_PROFILE
+        lbsr    skull_tick
+        endc
 pt_alive
         lda     PLAYER_MANUAL
         beq     pt_input_active  ; preserve automatic entrance movement
@@ -3480,6 +3502,9 @@ pt_cell_east
 pt_cell_south
         inc     PLAYER_CELL_Y
 pt_arrived
+        ifne COMPLETE_PROFILE
+        lbsr    skull_tick
+        endc
         lbsr    check_entity_pickup
         lda     DEATH_STATE
         bne     pt_draw
@@ -4456,6 +4481,20 @@ cep_check_clear
         endc
         rts
 cep_skull
+        ifne COMPLETE_PROFILE
+        tst     PRES_MODE
+        bne     cep_arcade_skull
+        tst     MENU_SKULL_MODE
+        beq     cep_arcade_skull
+        ldb     SKULL_SAFE_SLOT
+        lslb
+        lslb
+        addb    #(ENTITY_TABLE-4)&$FF
+        cmpb    ENTITY_PTR+1
+        bne     cep_start_death
+        rts
+cep_arcade_skull
+        endc
         ldx     #ENTITY_TABLE
         lda     ENTITY_COUNT
         sta     ENTITY_WORK
@@ -4475,6 +4514,7 @@ cep_skull_next
         lda     RENDER_FLAGS
         ora     #RF_ENTITIES
         sta     RENDER_FLAGS
+cep_start_death
         clr     DEATH_TIMER
         lda     #1
         sta     DEATH_STATE
@@ -5339,6 +5379,18 @@ ai_reset_field
         endc
 
         ifne COMPLETE_PROFILE
+skull_tick
+        lda     SKULL_DROP_PENDING
+        ora     SKULL_SAFE_SLOT
+        beq     skull_tick_done
+        lda     PLAYER_STEP
+        ora     TURN_SNAP
+        bne     skull_tick_done
+        ldx     #TP_SKULL_TICK
+        bra     tp_call
+skull_tick_done
+        rts
+
 tp_new_session
         ldx     #TP_NEW_SESSION
         bra     tp_call
@@ -5375,6 +5427,82 @@ tp_call
         puls    b
         stb     PAR_EXEC+4
         puls    cc,pc
+; A is nonzero after a complete stage redraw. BACK is actor-free.
+skull_render_back
+        ldu     #FB_META_A+FBM_SKULL_PENDING
+        tst     FB_BACK_ID
+        beq     skull_render_owner
+        leau    $100,u
+skull_render_owner
+        tsta
+        beq     skull_render_pending
+        clr     ,u
+        clr     1,u
+skull_render_pending
+        lda     ,u
+        beq     skull_render_hud
+        pshs    a,u
+        clr     ,u
+        ldx     #ENTITY_TABLE
+        stx     ENTITY_PTR
+        ldd     #ENTITY_GATE_CACHE
+skull_render_slot
+        std     OBJ_CACHE_BASE
+        lsr     ,s
+        bcc     skull_render_next
+        ldx     ENTITY_PTR
+        lda     2,x
+        beq     skull_render_next
+        ldu     OBJ_CACHE_BASE
+        tst     ,u
+        beq     skull_render_build
+        ldd     ,x
+        std     ENTITY_X
+        lbsr    entity_framebuffer
+        lbsr    replay_gate_entity_overlay
+        bra     skull_render_overlap
+skull_render_build
+        lbsr    draw_entity_record
+skull_render_overlap
+        ldd     ENTITY_X
+        std     GATE_END_X
+        subd    #$0101
+        std     GATE_START_X
+        lbsr    mark_gate_enemy_overlap
+skull_render_next
+        ldx     ENTITY_PTR
+        leax    4,x
+        stx     ENTITY_PTR
+        ldd     OBJ_CACHE_BASE
+        addd    #128
+        tst     ,s
+        bne     skull_render_slot
+        puls    a,u
+skull_render_hud
+        ldb     1,u
+        cmpb    SKULLS_LEFT
+        beq     skull_render_done
+        lda     #6
+        sta     HUD_COLOR
+        blo     skull_hud_add
+        decb
+        stb     1,u
+        lda     #SKULL_HUD_BLANK
+        bra     skull_hud_glyph
+skull_hud_add
+        inc     1,u
+        lda     #SKULL_HUD_GLYPH
+skull_hud_glyph
+        lslb
+        lslb
+        ldx     #$9384
+        abx
+        lbsr    shared_mask
+        bra     skull_render_hud
+skull_render_done
+        rts
+        include "ladybug_skull_glyph.inc"
+
         endc
 
 reload_enemy_box_timer

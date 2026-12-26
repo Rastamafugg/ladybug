@@ -1,3 +1,7 @@
+; DOC-002 source-contract mirror contract tp_skull_dot_impl profile=state: Queue the skull overlay again if a keyed dot update touches its footprint.
+; DOC-002 source-contract mirror contract tp_skull_tick_impl profile=state: Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.
+; DOC-002 source-contract mirror contract skull_gate_intersects profile=state: Test the entity footprint against the stored gate bounds.
+; DOC-002 source-contract mirror contract gate_entity_tuple profile=state: Append the entity pointer, cache pointer, and framebuffer address to a gate record.
 ; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
 ; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
 ; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
@@ -45,10 +49,12 @@
         jmp     tp_init_game_impl
         jmp     hud_player_scores
         jmp     tp_build_gate_lists_impl
+        jmp     tp_skull_tick_impl
+        jmp     tp_skull_dot_impl
 
-; @audit {"id":"two-player-p1-snapshot","kind":"scratch","symbol":"P1_SNAPSHOT","width":664,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 1 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
+; @audit {"id":"two-player-p1-snapshot","kind":"scratch","symbol":"P1_SNAPSHOT","width":665,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 1 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
 P1_SNAPSHOT equ $9800
-; @audit {"id":"two-player-p2-snapshot","kind":"scratch","symbol":"P2_SNAPSHOT","width":664,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 2 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
+; @audit {"id":"two-player-p2-snapshot","kind":"scratch","symbol":"P2_SNAPSHOT","width":665,"mapping":"physical-page-27","phases":["foreground"],"owner":"Player 2 persistence","initialization":"tp_save fully populates the record before its first read","lifetime":"Retained between turns through final ranking; the session invalidates both records.","clobbers":"Only a completed outgoing turn overwrites its matching record."}
 P2_SNAPSHOT equ $9B00
 
 ; B holds the selected player count. Snapshot RAM is initialized on save;
@@ -109,6 +115,8 @@ tp_begin_turn_impl
         cmpa    #TURN_LEVEL
         bne     tp_initial_p1
         clr     TURN_STATE
+        clr     SKULL_SAFE_SLOT
+        clr     SKULL_DROP_PENDING
         lda     TURN_TARGET
         sta     ACTIVE_PLAYER
         inca
@@ -236,9 +244,11 @@ tp_snapshot_ready
 
 tp_ranges
         fdb $001D,3,$0023,4,$002F,7,$003B,3,$0049,1,$00A8,1
-        fdb $A000,576,$A240,20,$A2FE,1,$A380,48,0
+        fdb $A000,576,$A240,20,$A2FE,1,$A380,48,SKULLS_LEFT,1,0
 
 tp_reset_enemies_impl
+        clr     SKULL_SAFE_SLOT
+        clr     SKULL_DROP_PENDING
         clr     ENEMY_NORMAL_CURSOR
         lda     #$FF
         sta     ENEMY_PENDING_TYPE
@@ -486,19 +496,165 @@ bgel_scan
         sta     ENTITY_WORK
         ldu     #ENTITY_GATE_CACHE
 bgel_entity
-        lda     ,x
-        cmpa    GATE_START_X
-        blo     bgel_next
-        deca
-        cmpa    GATE_END_X
-        bhi     bgel_next
-        lda     1,x
-        cmpa    GATE_START_Y
-        blo     bgel_next
-        deca
-        cmpa    GATE_END_Y
-        bhi     bgel_next
+        tst     2,x
+        beq     bgel_next
+        pshs    y
+        ldy     OBJ_SOURCE
+        lbsr    skull_gate_intersects
+        puls    y
+        bcc     bgel_next
         inc     GATE_COPY_COUNT
+        lbsr    gate_entity_tuple
+bgel_next
+        leau    128,u
+        leax    4,x
+        dec     ENTITY_WORK
+        bne     bgel_entity
+        ldy     OBJ_SOURCE
+        lda     GATE_COPY_COUNT
+        sta     4,y
+        inc     GATE_ID
+        lda     GATE_ID
+        cmpa    #MAZE_GATE_COUNT
+        lblo    bgel_gate
+        rts
+
+
+; Aligned player coordinate is stable even after a mid-cell reversal.
+tp_skull_tick_impl
+        ldb     SKULL_SAFE_SLOT
+        beq     tst_request
+        decb
+        lslb
+        lslb
+        ldx     #ENTITY_TABLE
+        abx
+        ldd     PLAYER_CELL_X
+        cmpd    ,x
+        beq     tst_request
+        clr     SKULL_SAFE_SLOT
+tst_request
+        tst     SKULL_DROP_PENDING
+        lbeq    tst_done
+        ldd     PLAYER_CELL_X
+        std     TEST_X
+        jsr     test_cell_offset
+        ldx     #maze_gate_owner
+        tst     d,x
+        lbne    tst_done
+        ldx     #maze_nav
+        lda     d,x
+        anda    #$2F
+        lbeq    tst_done
+        bita    #$20
+        lbne    tst_done
+
+        ldx     #ENTITY_TABLE
+        ldb     ENTITY_COUNT
+        lslb
+        lslb
+        leay    b,x
+        ldd     #0              ; first never-spent slot
+        pshs    d
+tst_scan
+        tst     1,x
+        bne     tst_occupied
+        tst     ,s
+        bne     tst_next
+        stx     ,s
+        bra     tst_next
+tst_occupied
+        tst     2,x
+        beq     tst_next
+        ldd     PLAYER_CELL_X
+        cmpd    ,x
+        beq     tst_blocked
+tst_next
+        leax    4,x
+        pshs    x
+        cmpy    ,s++
+        bhi     tst_scan
+        puls    x
+        cmpx    #0
+        lbeq    tst_done
+        ldd     PLAYER_CELL_X
+        std     ,x
+        ldd     #ENTITY_SKULL*256+OBJECT_SKULL
+        std     2,x
+        dec     SKULLS_LEFT
+        clr     SKULL_DROP_PENDING
+
+        tfr     x,d
+        subd    #ENTITY_TABLE
+        lsrb
+        lsrb
+        ldy     #skull_slot_bits
+        lda     b,y
+        pshs    a
+        incb
+        stb     SKULL_SAFE_SLOT
+        decb
+        lda     #128
+        mul
+        addd    #ENTITY_GATE_CACHE
+        tfr     d,u
+        clr     ,u
+        lda     ,s
+        ora     FB_META_A+FBM_SKULL_PENDING
+        sta     FB_META_A+FBM_SKULL_PENDING
+        puls    a
+        ora     FB_META_B+FBM_SKULL_PENDING
+        sta     FB_META_B+FBM_SKULL_PENDING
+
+        ldy     #GATE_ENTITY_LISTS
+tst_gate
+        bsr     skull_gate_intersects
+        bcc     tst_gate_next
+        pshs    y
+        lda     4,y
+        inc     4,y
+        ldb     #6
+        mul
+        leay    d,y
+        leay    5,y
+        bsr     gate_entity_tuple
+        puls    y
+tst_gate_next
+        leay    GATE_ENTITY_RECORD_SIZE,y
+        cmpy    #GATE_ENTITY_LISTS+MAZE_GATE_COUNT*GATE_ENTITY_RECORD_SIZE
+        blo     tst_gate
+tst_done
+        rts
+tst_blocked
+        leas    2,s
+        rts
+
+skull_slot_bits
+        fcb     1,2,4,8,16,32
+
+; X is the entity and Y is the precomputed gate record.
+skull_gate_intersects
+        lda     1,x
+        beq     sgi_no
+        cmpa    1,y
+        blo     sgi_no
+        deca
+        cmpa    3,y
+        bhi     sgi_no
+        lda     ,x
+        cmpa    ,y
+        blo     sgi_no
+        deca
+        cmpa    2,y
+        bhi     sgi_no
+        orcc    #1
+        rts
+sgi_no
+        andcc   #$FE
+        rts
+
+; Append the same six-byte cache tuple on stage load or a live drop.
+gate_entity_tuple
         stx     ,y++
         stu     ,y++
         pshs    u
@@ -516,21 +672,44 @@ bgel_entity
         lsla
         leau    a,u
         stu     ,y++
-        puls    u
-bgel_next
-        leau    128,u
-        leax    4,x
-        dec     ENTITY_WORK
-        bne     bgel_entity
-        ldy     OBJ_SOURCE
-        lda     GATE_COPY_COUNT
-        sta     4,y
-        inc     GATE_ID
-        lda     GATE_ID
-        cmpa    #MAZE_GATE_COUNT
-        lblo    bgel_gate
-        rts
+        puls    u,pc
 
+; A keyed dot redraw can replace one quadrant of an already painted skull.
+; Keep its slot pending on this owner through the rest of the reduction.
+tp_skull_dot_impl
+        tst MENU_SKULL_MODE
+        beq sdo_done
+        tst PRES_MODE
+        bne sdo_done
+        ldu #FB_META_A+FBM_SKULL_PENDING
+        tst FB_BACK_ID
+        beq sdo_owner
+        leau $100,u
+sdo_owner
+        ldx #ENTITY_TABLE
+        ldb #1
+sdo_slot
+        lda 2,x
+        deca                        ; ENTITY_SKULL = 1
+        bne sdo_next
+        lda ,x
+        suba PLAYER_CELL_X
+        lsra                        ; only offsets 0 and 1 fit this quadrant
+        bne sdo_next
+        lda 1,x
+        suba PLAYER_CELL_Y
+        lsra
+        bne sdo_next
+        tfr b,a
+        ora ,u
+        sta ,u
+sdo_next
+        leax 4,x
+        lslb
+        cmpb #64
+        blo sdo_slot
+sdo_done
+        rts
 
 two_player_end
         ifgt two_player_end-$9800

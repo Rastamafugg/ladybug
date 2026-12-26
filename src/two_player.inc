@@ -19,3 +19,13 @@ TP_AFTER_OVER    equ $800F
 TP_INIT_GAME     equ $8012
 TP_HUD_SCORES    equ $8015
 TP_BUILD_GATE_LISTS equ $8018
+
+; Retired bootstrap decoder scratch. The option is shared by both players.
+MENU_SKULL_MODE equ $02FC
+SKULLS_LEFT     equ $02FD
+SKULL_SAFE_SLOT equ $02FE
+SKULL_DROP_PENDING equ $02FF
+FBM_SKULL_PENDING equ 195
+FBM_SKULL_COUNT equ 196
+TP_SKULL_TICK equ $801B
+TP_SKULL_DOT equ $801E
