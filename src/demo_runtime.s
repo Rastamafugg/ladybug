@@ -48,6 +48,10 @@
 ; DOC-002 source-contract mirror contract name_tick profile=presentation: Name tick.
 ; DOC-002 source-contract mirror contract restore_cursor profile=presentation: Restore cursor.
 ; DOC-002 source-contract mirror contract update_name_frame profile=presentation: Update name frame.
+
+; This assembly unit selects the shared text sources where enabled.
+; The alternative sources below assemble the legacy helper or the $0300 demo and High Score overlay.
+
         include "ladybug_shared_mode.inc"
         ifne SHARED_TEXT_ENABLED*COMPLETE_PHASE_AUX
         include "ladybug_text_colours.inc"
@@ -90,48 +94,514 @@ PLAYER_CELL_X equ $0009
 PLAYER_CELL_Y equ $000A
 PLAYER_WANT equ $000F
 PLAYER_MANUAL equ $0018
+
+; === Variable ===
+; Name: PRES_DEMO_ROUTE
+; Type: Variable
+; Category: Presentation state
+; Summary: Next action index in the cold deterministic demo stream.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Demo route tick.
+; Writes: Demo route setup and tick.
+; Side effects: None
+; Invariants: Advances only once per newly accepted cell.
+; === End ===
 PRES_DEMO_ROUTE equ $00DA
+
+; === Variable ===
+; Name: PRES_DEMO_LAST_X
+; Type: Variable
+; Category: Presentation state
+; Summary: Column of the last accepted scripted demo cell.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Demo anchor check.
+; Writes: Demo route tick.
+; Side effects: None
+; Invariants: Aliases the first byte of the Name Entry owner-A cursor pointer in a disjoint phase.
+; === End ===
 PRES_DEMO_LAST_X equ $00DB
+
+; === Variable ===
+; Name: PRES_DEMO_LAST_Y
+; Type: Variable
+; Category: Presentation state
+; Summary: Row of the last accepted scripted demo cell.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Demo anchor check.
+; Writes: Demo route tick.
+; Side effects: None
+; Invariants: An unchanged aligned cell does not consume another command.
+; === End ===
 PRES_DEMO_LAST_Y equ $00DC
+
+; === Variable ===
+; Name: PRES_DEMO_DIR
+; Type: Variable
+; Category: Presentation state
+; Summary: Turn or hold command to reassert while the demo is active.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Demo route tick.
+; Writes: Demo route tick.
+; Side effects: None
+; Invariants: $FF requests no direction after the stream expires.
+; === End ===
 PRES_DEMO_DIR equ $00DD
+
+; === Variable ===
+; Name: PRES_NAME_ROW
+; Type: Variable
+; Category: Presentation state
+; Summary: Current logical Name Entry row.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name cursor movement.
+; Writes: Name setup and cursor movement.
+; Side effects: None
+; Invariants: Tracks PLAYER_CELL_Y at the logical anchor.
+; === End ===
 PRES_NAME_ROW equ $00DF
+
+; === Variable ===
+; Name: PRES_NAME_COL
+; Type: Variable
+; Category: Presentation state
+; Summary: Current logical Name Entry column.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name cursor movement.
+; Writes: Name setup and cursor movement.
+; Side effects: None
+; Invariants: Tracks PLAYER_CELL_X at the logical anchor.
+; === End ===
 PRES_NAME_COL equ $00E0
+
+; === Variable ===
+; Name: PRES_NAME_REPEAT
+; Type: Variable
+; Category: Presentation state
+; Summary: Phase-owned scratch for text or movement repeat state.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name Entry and stage panel code.
+; Writes: Name Entry and stage panel code.
+; Side effects: None
+; Invariants: Shares $E1 with PRES_TICK_PHASE and menu dirty state across disjoint uses.
+; === End ===
 PRES_NAME_REPEAT equ $00E1
+
+; === Variable ===
+; Name: PRES_NAME_LAST_DIR
+; Type: Variable
+; Category: Presentation state
+; Summary: Legacy direction history in the Name Entry scratch range.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Legacy presentation code where enabled.
+; Writes: Legacy presentation code where enabled.
+; Side effects: None
+; Invariants: Shares $E2 with the Name Entry completion flag.
+; === End ===
 PRES_NAME_LAST_DIR equ $00E2
+
+; === Variable ===
+; Name: PRES_TICK_PHASE
+; Type: Variable
+; Category: Presentation state
+; Summary: Name Entry timer tile update and cue phase.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Banked high-score phase tick.
+; Writes: High-score setup and timer tick.
+; Side effects: None
+; Invariants: Values $80 and $81 identify the two framebuffer update passes.
+; === End ===
 PRES_TICK_PHASE equ $00E1
+
+; === Variable ===
+; Name: PRES_NAME_FLAGS
+; Type: Variable
+; Category: Presentation state
+; Summary: Name Entry completion and audio-wait state.
+; Deep dive: screen-flow-and-intermissions
+; Reads: High-score phase tick.
+; Writes: Name setup, cursor action, and completion path.
+; Side effects: None
+; Invariants: A nonzero flag leaves ordinary name movement.
+; === End ===
 PRES_NAME_FLAGS equ $00E2
+
+; === Variable ===
+; Name: PRES_NAME_TIMER_PHASE
+; Type: Variable
+; Category: Presentation state
+; Summary: Timer subcounter, reused for a logo phase and temporary score painter state.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Timer tick and logo painter.
+; Writes: Timer and logo phases, or a bracketed score draw.
+; Side effects: None
+; Invariants: The active screen determines the interpretation.
+; === End ===
 PRES_NAME_TIMER_PHASE equ $00E8
+
+; === Variable ===
+; Name: PRES_NAME_TIMER_BOX
+; Type: Variable
+; Category: Presentation state
+; Summary: Next name timer tile index or current logo record index.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Timer tile or logo painter.
+; Writes: Timer and logo dispatch.
+; Side effects: None
+; Invariants: The active transaction supplies the matching record bounds.
+; === End ===
 PRES_NAME_TIMER_BOX equ $00E9
+
+; === Variable ===
+; Name: PRES_NAME_OWNER
+; Type: Variable
+; Category: Framebuffer owner state
+; Summary: Owner index for cursor restoration, reused as a logo phase cache.
+; Deep dive: framebuffer-publication
+; Reads: Name cursor painters or logo tick.
+; Writes: Name frame setup or logo tick.
+; Side effects: None
+; Invariants: Name Entry initializes the byte before interpreting it as an owner index.
+; === End ===
 PRES_NAME_OWNER equ $00E3
+
+; === Workspace ===
+; Name: PRES_NAME_PTR
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Scratch word for a page-$24 continuation or a temporary record pointer.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Resident return gateway and name painters.
+; Writes: Banked callbacks and local ranking painter.
+; Side effects: None
+; Invariants: A gateway continuation must stay valid until the banked return.
+; === End ===
 PRES_NAME_PTR equ $00E4
+
+; === Variable ===
+; Name: PRES_NAME_TILE
+; Type: Variable
+; Category: Presentation state
+; Summary: Last inspected action glyph or direction scratch.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name action and edge probe code.
+; Writes: Name action and edge probe code.
+; Side effects: None
+; Invariants: Shares $E6 with PRES_NAME_DIR during movement-related uses.
+; === End ===
 PRES_NAME_TILE equ $00E6
+
+; === Variable ===
+; Name: PRES_HS_READY
+; Type: Variable
+; Category: Ranking state
+; Summary: Session flag indicating that the nine ranking rows have been seeded.
+; Deep dive: scores-turns-and-pause
+; Reads: Ranking setup and painters.
+; Writes: Initialization code.
+; Side effects: None
+; Invariants: Set after the last record is completely written.
+; === End ===
 PRES_HS_READY equ $00E7
 ; High-score test only: demo-route scratch bytes hold the two owner-local
 ; cursor destinations; the name tile byte holds the latched move direction.
+; === Workspace ===
+; Name: PRES_NAME_PTR_A
+; Type: Workspace
+; Category: Framebuffer owner state
+; Summary: Saved cursor destination for framebuffer owner A.
+; Deep dive: framebuffer-publication
+; Reads: Cursor background restore.
+; Writes: Initial capture and owner A redraw.
+; Side effects: None
+; Invariants: Phase-aliases demo route scratch and is valid for Name Entry.
+; === End ===
 PRES_NAME_PTR_A equ $00DA
+
+; === Workspace ===
+; Name: PRES_NAME_PTR_B
+; Type: Workspace
+; Category: Framebuffer owner state
+; Summary: Saved cursor destination for framebuffer owner B.
+; Deep dive: framebuffer-publication
+; Reads: Cursor background restore.
+; Writes: Initial capture and owner B redraw.
+; Side effects: None
+; Invariants: Phase-aliases demo route scratch and is valid for Name Entry.
+; === End ===
 PRES_NAME_PTR_B equ $00DC
+
+; === Variable ===
+; Name: PRES_NAME_STEPS
+; Type: Variable
+; Category: Presentation state
+; Summary: Number of framebuffer steps remaining until the next name cell.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name tick and advance.
+; Writes: Name cursor setup, reversal, and movement.
+; Side effects: None
+; Invariants: A zero count is an aligned cursor anchor.
+; === End ===
 PRES_NAME_STEPS equ $00DE
+
+; === Variable ===
+; Name: PRES_NAME_DIR
+; Type: Variable
+; Category: Presentation state
+; Summary: Direction scratch for Name Entry movement.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name Entry cursor code where enabled.
+; Writes: Name Entry cursor code where enabled.
+; Side effects: None
+; Invariants: Shares $E6 with PRES_NAME_TILE.
+; === End ===
 PRES_NAME_DIR equ $00E6
+
+; === Variable ===
+; Name: PRES_MODE
+; Type: Variable
+; Category: Presentation state
+; Summary: Current presentation dispatcher mode.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Name Entry, logo, and menu dispatch.
+; Writes: Presentation screen and phase controller.
+; Side effects: None
+; Invariants: Mode and authored screen ID describe separate aspects of the current presentation.
+; === End ===
 PRES_MODE equ $00A5
+
+; === Variable ===
+; Name: PRES_SCREEN
+; Type: Variable
+; Category: Presentation state
+; Summary: Current authored presentation map ID.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Panel, menu, and clock dispatch.
+; Writes: Presentation screen transitions.
+; Side effects: None
+; Invariants: The map ID determines ownership of reused scratch.
+; === End ===
 PRES_SCREEN equ $00A6
+
+; === Workspace ===
+; Name: PRES_IN
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Shared presentation scratch address for input or copy state.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Presentation paths that own the scratch window.
+; Writes: Current presentation scratch owner.
+; Side effects: None
+; Invariants: Its interpretation follows the active presentation operation.
+; === End ===
 PRES_IN equ $00B5
+
+; === Workspace ===
+; Name: PRES_OUT
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Shared presentation scratch address for output or copy state.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Presentation paths that own the scratch window.
+; Writes: Current presentation scratch owner.
+; Side effects: None
+; Invariants: Its interpretation follows the active presentation operation.
+; === End ===
 PRES_OUT equ $00B7
+
+; === Workspace ===
+; Name: PRES_TMP_H
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: First byte of phase-local presentation scratch.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Timer, ranking and panel code.
+; Writes: Those phases' formatters and handoffs.
+; Side effects: None
+; Invariants: Interpret according to the active operation, such as timer tile index or stage.
+; === End ===
 PRES_TMP_H equ $00C2
+
+; === Workspace ===
+; Name: PRES_TMP_M
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Second byte of phase-local presentation scratch.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Stage number and text formatters.
+; Writes: Stage number and text formatters.
+; Side effects: None
+; Invariants: Shares the temporary record with PRES_TMP_H and PRES_TMP_L.
+; === End ===
 PRES_TMP_M equ $00C3
+
+; === Workspace ===
+; Name: PRES_TMP_L
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Third byte of phase-local presentation scratch.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Stage panel renderer.
+; Writes: Stage panel renderer.
+; Side effects: None
+; Invariants: Holds a count for the active glyph or text operation.
+; === End ===
 PRES_TMP_L equ $00C4
+
+; === Variable ===
+; Name: PRES_INSERT
+; Type: Variable
+; Category: Ranking state
+; Summary: Zero-based pending insertion rank.
+; Deep dive: scores-turns-and-pause
+; Reads: Name Entry displays, qualifier, and committer.
+; Writes: High Score qualification.
+; Side effects: None
+; Invariants: $FF denotes an unqualified score.
+; === End ===
 PRES_INSERT equ $00C9
+
+; === Variable ===
+; Name: PRES_NAME_LEN
+; Type: Variable
+; Category: Ranking state
+; Summary: Count of glyphs entered so far.
+; Deep dive: scores-turns-and-pause
+; Reads: Name Entry action handler.
+; Writes: Name setup and letter or clear actions.
+; Side effects: None
+; Invariants: Range is zero through seven.
+; === End ===
 PRES_NAME_LEN equ $00CB
+
+; === Variable ===
+; Name: PRES_SCORE_H
+; Type: Variable
+; Category: Ranking state
+; Summary: Most significant packed-decimal byte of the pending score.
+; Deep dive: scores-turns-and-pause
+; Reads: Qualification, ranking commit, and score painters.
+; Writes: Name preparation.
+; Side effects: None
+; Invariants: First byte of a contiguous three-byte score.
+; === End ===
 PRES_SCORE_H equ $00BF
+
+; === Variable ===
+; Name: PRES_SCORE_M
+; Type: Variable
+; Category: Ranking state
+; Summary: Middle packed-decimal byte of the pending score.
+; Deep dive: scores-turns-and-pause
+; Reads: Qualification, ranking commit, and score painters.
+; Writes: Name preparation.
+; Side effects: None
+; Invariants: Second byte of a contiguous three-byte score.
+; === End ===
 PRES_SCORE_M equ $00C0
+
+; === Variable ===
+; Name: PRES_SCORE_L
+; Type: Variable
+; Category: Ranking state
+; Summary: Least significant packed-decimal byte of the pending score.
+; Deep dive: scores-turns-and-pause
+; Reads: Qualification, ranking commit, and score painters.
+; Writes: Name preparation.
+; Side effects: None
+; Invariants: Third byte of a contiguous three-byte score.
+; === End ===
 PRES_SCORE_L equ $00C1
+
+; === Variable ===
+; Name: PRES_TIMER
+; Type: Variable
+; Category: Presentation state
+; Summary: Presentation interval counter.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Automatic rotation and high-score handlers.
+; Writes: Presentation controller and eligible helper ticks.
+; Side effects: None
+; Invariants: The logo clock derives phase separately from IRQ-owned FRAMES.
+; === End ===
 PRES_TIMER equ $00B0
+
+; === Workspace ===
+; Name: PRES_HIGHSCORE_BASE
+; Type: Workspace
+; Category: Banked ranking memory
+; Summary: Nine session ranking records through the page-$34 PAR5 window.
+; Deep dive: scores-turns-and-pause
+; Reads: Low-RAM qualifier and ranking painters.
+; Writes: Ranking initialization and commit paths.
+; Side effects: None
+; Invariants: A record has three score bytes followed by seven glyphs.
+; === End ===
 PRES_HIGHSCORE_BASE equ $AF84
+
+; === Workspace ===
+; Name: PRES_PENDING_NAME
+; Type: Workspace
+; Category: Banked ranking memory
+; Summary: Seven pending Name Entry glyphs through the page-$34 PAR5 window.
+; Deep dive: scores-turns-and-pause
+; Reads: Name-field painter and Name Entry action handler.
+; Writes: Name preparation and letter or clear actions.
+; Side effects: None
+; Invariants: Unused cells are padded with the authored black tile.
+; === End ===
 PRES_PENDING_NAME equ $AFDE
 ; The page-$24 helper executes through PAR5, so page-$34 score state uses a
 ; temporary PAR4 alias instead of dereferencing the helper's own window.
+; === Workspace ===
+; Name: PRES_HIGHSCORE_ALIAS
+; Type: Workspace
+; Category: Banked ranking memory
+; Summary: PAR4 alias of the page-$34 ranking records for code executing through PAR5.
+; Deep dive: scores-turns-and-pause
+; Reads: Banked qualifier and table committer.
+; Writes: Rank initialization and commit through PAR4.
+; Side effects: None
+; Invariants: Same physical bytes as PRES_HIGHSCORE_BASE with page $34 mapped through PAR4.
+; === End ===
 PRES_HIGHSCORE_ALIAS equ $8F84
+
+; === Workspace ===
+; Name: PRES_PENDING_NAME_ALIAS
+; Type: Workspace
+; Category: Banked ranking memory
+; Summary: PAR4 alias of the pending name for the page-$24 commit helper.
+; Deep dive: scores-turns-and-pause
+; Reads: Banked rank committer.
+; Writes: Banked name preparation.
+; Side effects: None
+; Invariants: Same physical bytes as PRES_PENDING_NAME with page $34 mapped through PAR4.
+; === End ===
 PRES_PENDING_NAME_ALIAS equ $8FDE
+
+; === Workspace ===
+; Name: PRES_CURSOR_SAVE_A
+; Type: Workspace
+; Category: Framebuffer owner state
+; Summary: Contiguous cursor background for framebuffer owner A.
+; Deep dive: framebuffer-publication
+; Reads: restore_cursor.
+; Writes: Initial capture and owner A recapture.
+; Side effects: None
+; Invariants: 128 bytes represent eight bytes by sixteen scanlines.
+; === End ===
 PRES_CURSOR_SAVE_A equ $A590
+
+; === Workspace ===
+; Name: PRES_CURSOR_SAVE_B
+; Type: Workspace
+; Category: Framebuffer owner state
+; Summary: Contiguous cursor background for framebuffer owner B.
+; Deep dive: framebuffer-publication
+; Reads: restore_cursor.
+; Writes: Initial copy and owner B recapture.
+; Side effects: None
+; Invariants: 128 bytes represent eight bytes by sixteen scanlines.
+; === End ===
 PRES_CURSOR_SAVE_B equ $A610
 PRES_NAME_CL equ $FE
 PRES_NAME_END equ $FD
@@ -147,9 +617,57 @@ DIR_E equ 1
 DIR_S equ 2
 DIR_W equ 3
 DIR_NONE equ $FF
+
+; === Variable ===
+; Name: FB_BACK_ID
+; Type: Variable
+; Category: Framebuffer owner state
+; Summary: Current BACK owner index.
+; Deep dive: framebuffer-publication
+; Reads: Name, menu, and logo painters.
+; Writes: Framebuffer ownership routines.
+; Side effects: None
+; Invariants: Index selects the A or B owner record.
+; === End ===
 FB_BACK_ID equ $0090
+
+; === Variable ===
+; Name: FB_PENDING
+; Type: Variable
+; Category: Framebuffer owner state
+; Summary: Pending framebuffer publication request.
+; Deep dive: framebuffer-publication
+; Reads: Presentation, logo, and menu hold guards.
+; Writes: Framebuffer request and IRQ publication code.
+; Side effects: None
+; Invariants: Presentation waits while a submitted BACK is awaiting publication.
+; === End ===
 FB_PENDING equ $0091
+
+; === Variable ===
+; Name: FB_RENDER_ACTIVE
+; Type: Variable
+; Category: Framebuffer owner state
+; Summary: Flag for a foreground render transaction in progress.
+; Deep dive: framebuffer-publication
+; Reads: Automatic wake guard.
+; Writes: Framebuffer prepare and finish paths.
+; Side effects: None
+; Invariants: A wake transition waits for active rendering to finish.
+; === End ===
 FB_RENDER_ACTIVE equ $0098
+
+; === Variable ===
+; Name: PRES_HOLD_STATE
+; Type: Variable
+; Category: Presentation state
+; Summary: Owner handoff state for a presentation interval.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Menu wake and Name Entry dispatch.
+; Writes: Presentation controller and hold retirement paths.
+; Side effects: None
+; Invariants: A final hold can be retired once publication permits.
+; === End ===
 PRES_HOLD_STATE equ $00D4
 PRES_HOLD_FINAL equ $81
 PAR1 equ $FFA1
@@ -172,264 +690,358 @@ SND_DATA equ $FF41
 
         org     HIGHSCORE_PHASE_HELPER_ADDRESS
 
+; === Subroutine ===
+; Name: highscore_phase_tick
+; Type: Subroutine
+; Category: Presentation
+; Summary: Run the Game Over or Name Entry phase and apply timer changes to both framebuffer owners.
+;   The build binds HIGHSCORE_PHASE_HELPER_ADDRESS to this entry.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: A=0 allows the low-RAM Name Entry motion path. A=1 retains the interval.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Presentation screen and mode, name completion and timer state, pending publication, and
+;   timer tile records.
+; Writes: Presentation timer state, continuation pointer, and one timer tile per prepared owner.
+; Side effects: May call back through resident code, change screens, or commit a name.
+; Invariants: A persistent timer change reaches both owners before the box index advances.
+; Other entry points:
+;   highscore_after_prepare - resident prepare has mapped BACK. PRES_TMP_H selects the timer tile
+;   highscore_after_tile - resident tile callback has returned. Clear A to release name movement
+;   highscore_after_name_start - the resident screen-start callback has returned. Retain the interval
+;   highscore_after_highscore_start - the resident leaderboard start callback has returned. Retain the interval
+; === End ===
 highscore_phase_tick
-        lda     PRES_MODE
-        cmpa    #MODE_GAMEOVER
-        lbeq    highscore_gameover_tick
-        tst     PRES_NAME_FLAGS
-        lbne    highscore_commit_done
-        lda     PRES_TICK_PHASE
-        lbmi    highscore_timer_owner
-        tsta
-        beq     highscore_timer_frame
-        dec     PRES_TICK_PHASE
-        lda     PRES_TICK_PHASE
-        cmpa    #2
-        lbeq    highscore_tick_second
-        tsta
-        bne     highscore_timer_frame
-        lda     #$9F
-        sta     SND_DATA
+        lda     PRES_MODE ; Read pres mode into A.
+        cmpa    #MODE_GAMEOVER ; Compare A with MODE_GAMEOVER to set branch flags.
+        lbeq    highscore_gameover_tick ; Branch to highscore_gameover_tick if A equals MODE_GAMEOVER.
+        tst     PRES_NAME_FLAGS ; Set N and Z from pres name flags.
+        lbne    highscore_commit_done ; Branch to highscore_commit_done when pres name flags is nonzero.
+        lda     PRES_TICK_PHASE ; Read name timer transaction phase into A.
+        lbmi    highscore_timer_owner ; Branch to highscore_timer_owner on negative.
+        tsta ; Set N and Z from A.
+        beq     highscore_timer_frame ; Branch to highscore_timer_frame when A is zero.
+        dec     PRES_TICK_PHASE ; Decrement name timer transaction phase and update N and Z.
+        lda     PRES_TICK_PHASE ; Read name timer transaction phase into A.
+        cmpa    #2 ; Compare A with 2 to set branch flags.
+        lbeq    highscore_tick_second ; Branch to highscore_tick_second if A equals 2.
+        tsta ; Set N and Z from A.
+        bne     highscore_timer_frame ; Branch to highscore_timer_frame when A is nonzero.
+        lda     #$9F ; Use $9F in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
 highscore_timer_frame
-        inc     PRES_NAME_TIMER_PHASE
-        lda     PRES_NAME_TIMER_PHASE
-        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_FRAMES
-        lblo    highscore_phase_hold
-        clr     PRES_NAME_TIMER_PHASE
-        lda     PRES_NAME_TIMER_BOX
-        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_COUNT
-        lbhs    highscore_commit_done
-        lda     #$80
-        sta     PRES_TICK_PHASE
+        inc     PRES_NAME_TIMER_PHASE ; Increment pres name timer phase and update N and Z.
+        lda     PRES_NAME_TIMER_PHASE ; Read pres name timer phase into A.
+        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_FRAMES ; Compare A with PRESENTATION_NAME_ENTRY_TIMER_FRAMES to set branch flags.
+        lblo    highscore_phase_hold ; Branch to highscore_phase_hold if A is below PRESENTATION_NAME_ENTRY_TIMER_FRAMES.
+        clr     PRES_NAME_TIMER_PHASE ; Clear pres name timer phase and set Z.
+        lda     PRES_NAME_TIMER_BOX ; Read pres name timer box into A.
+        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_COUNT ; Compare A with PRESENTATION_NAME_ENTRY_TIMER_COUNT to set branch flags.
+        lbhs    highscore_commit_done ; Branch to highscore_commit_done if A is at least PRESENTATION_NAME_ENTRY_TIMER_COUNT.
+        lda     #$80 ; Mark the first owner pass of this timer tile.
+        sta     PRES_TICK_PHASE ; Store A in name timer transaction phase.
+; Store the timer index across the BACK prepare callback. The stacked resident gateway remaps this helper and jumps to the saved continuation.
 highscore_timer_prepare
-        lda     PRES_NAME_TIMER_BOX
-        sta     PRES_TMP_H
-        ldd     #highscore_after_prepare
-        std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
-        jmp     PRES_MAIN_FB_PREPARE
+        lda     PRES_NAME_TIMER_BOX ; Read pres name timer box into A.
+        sta     PRES_TMP_H ; Store A in first presentation scratch byte.
+        ldd     #highscore_after_prepare ; Use highscore_after_prepare in D.
+        std     PRES_NAME_PTR ; Store D in callback continuation word.
+        ldd     #PRES_MAIN_PAGE24_RESUME ; Use PRES_MAIN_PAGE24_RESUME in D.
+        pshs    d ; Stack the unbanked return gateway for the mapped callback.
+        jmp     PRES_MAIN_FB_PREPARE ; Prepare BACK in the resident framebuffer owner.
 
 highscore_after_prepare
+; Use the timer index to select the authored destination and its tile source in the active helper variant.
 highscore_timer_draw
-        lda     PRES_TMP_H
-        ldb     #PRESENTATION_NAME_ENTRY_TIMER_RECORD_BYTES
-        mul
-        ldx     #highscore_timer_records
-        leax    d,x
-        ldd     ,x
-        tfr     d,y
-        ldb     3,x
-        ldd     #highscore_after_tile
-        std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
-        jmp     PRES_MODULE_DRAW_TILE
+        lda     PRES_TMP_H ; Read first presentation scratch byte into A.
+        ldb     #PRESENTATION_NAME_ENTRY_TIMER_RECORD_BYTES ; Use PRESENTATION_NAME_ENTRY_TIMER_RECORD_BYTES in B.
+        mul ; Multiply unsigned A by B. The 16-bit product in D is the byte offset.
+        ldx     #highscore_timer_records ; Point X at highscore timer records.
+        leax    d,x ; Advance X to X indexed by D.
+        ldd     ,x ; Load D from X.
+        tfr     d,y ; Use the computed address or offset in D as the Y pointer.
+        ldb     3,x ; Load B from X plus 3.
+        ldd     #highscore_after_tile ; Use highscore_after_tile in D.
+        std     PRES_NAME_PTR ; Store D in callback continuation word.
+        ldd     #PRES_MAIN_PAGE24_RESUME ; Use PRES_MAIN_PAGE24_RESUME in D.
+        pshs    d ; Stack the unbanked return gateway for the mapped callback.
+        jmp     PRES_MODULE_DRAW_TILE ; Draw a presentation tile by ID.
 
 ; Raw lwasm output concatenates discontinuous ORG regions instead of emitting
 ; their address gap.  Materialize this reserved continuation window so every
 ; absolute helper label retains the same file offset after loading at $AC40.
+; === Workspace ===
+; Name: highscore_phase_helper_gap
+; Type: Workspace
+; Category: Presentation scratch
+; Summary: Explicit padding between the helper prefix and fixed continuation.
+; Deep dive: screen-flow-and-intermissions
+; Reads: Image packer and loader use the emitted span.
+; Writes: Assembler reserves the span.
+; Side effects: None
+; Invariants: Preserves raw binary offsets at the configured continuation address.
+; === End ===
 highscore_phase_helper_gap
         rmb     HIGHSCORE_PHASE_HELPER_RESUME-*
 highscore_after_tile
-        clra
-        rts
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 
 ; A timer tile is persistent state.  Apply it to the current BACK, allow the
 ; low-RAM name renderer to close and publish every dynamic layer, wait for the
 ; IRQ owner swap, then repeat the same one-tile transaction for the other
 ; owner.  $80 is first-owner published; $81 is second-owner published.
 highscore_timer_owner
-        inc     PRES_NAME_TIMER_PHASE
-        tst     FB_PENDING
-        bne     highscore_phase_busy
-        cmpa    #$80
-        bne     highscore_timer_complete
-        inc     PRES_TICK_PHASE
-        lbra    highscore_timer_prepare
+        inc     PRES_NAME_TIMER_PHASE ; Increment pres name timer phase and update N and Z.
+        tst     FB_PENDING ; Set N and Z from pending publication flag.
+        bne     highscore_phase_busy ; Branch to highscore_phase_busy when pending publication flag is nonzero.
+        cmpa    #$80 ; Compare A with $80 to set branch flags.
+        bne     highscore_timer_complete ; Branch to highscore_timer_complete if A differs from $80.
+        inc     PRES_TICK_PHASE ; Increment name timer transaction phase and update N and Z.
+        lbra    highscore_timer_prepare ; Continue at highscore_timer_prepare.
 highscore_timer_complete
-        inc     PRES_NAME_TIMER_BOX
-        lda     #4
-        sta     PRES_TICK_PHASE
-        lda     #$86
-        sta     SND_DATA
-        lda     #$35
-        sta     SND_DATA
-        lda     #$91
-        sta     SND_DATA
-        lda     PRES_NAME_TIMER_BOX
-        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_COUNT
-        bhs     highscore_commit_done
+        inc     PRES_NAME_TIMER_BOX ; Increment pres name timer box and update N and Z.
+        lda     #4 ; Use 4 in A.
+        sta     PRES_TICK_PHASE ; Store A in name timer transaction phase.
+        lda     #$86 ; Use $86 in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lda     #$35 ; Use $35 in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lda     #$91 ; Use $91 in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lda     PRES_NAME_TIMER_BOX ; Read pres name timer box into A.
+        cmpa    #PRESENTATION_NAME_ENTRY_TIMER_COUNT ; Compare A with PRESENTATION_NAME_ENTRY_TIMER_COUNT to set branch flags.
+        bhs     highscore_commit_done ; Branch to highscore_commit_done if A is at least PRESENTATION_NAME_ENTRY_TIMER_COUNT.
 highscore_phase_hold
-        clra
-        rts
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 highscore_phase_busy
-        lda     #1
-        rts
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 
 highscore_tick_second
-        lda     #$8A
-        sta     SND_DATA
-        lda     #$23
-        sta     SND_DATA
-        lda     #$92
-        sta     SND_DATA
-        lbra    highscore_timer_frame
+        lda     #$8A ; Use $8A in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lda     #$23 ; Use $23 in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lda     #$92 ; Use $92 in A.
+        sta     SND_DATA ; Send the sound control byte in A to the legacy audio port.
+        lbra    highscore_timer_frame ; Continue at highscore_timer_frame.
 
+; After acceptance or timeout, commit if qualified and hand off to the next Name Entry or ranking screen. The complete profile first gives acceptance audio time to finish.
 highscore_commit_done
-        lbsr    highscore_commit_name
-        ldd     #highscore_after_highscore_start
-        std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
-        lda     #MAP_HIGH_SCORE
-        jmp     PRES_MODULE_START_SCREEN
+        lbsr    highscore_commit_name ; Insert the pending score and name, shifting records from the bottom toward the insertion point.
+        ldd     #highscore_after_highscore_start ; Use highscore_after_highscore_start in D.
+        std     PRES_NAME_PTR ; Store D in callback continuation word.
+        ldd     #PRES_MAIN_PAGE24_RESUME ; Use PRES_MAIN_PAGE24_RESUME in D.
+        pshs    d ; Stack the unbanked return gateway for the mapped callback.
+        lda     #MAP_HIGH_SCORE ; Use MAP_HIGH_SCORE in A.
+        jmp     PRES_MODULE_START_SCREEN ; Start loading the selected presentation map.
 highscore_after_highscore_start
-        lda     #1
-        rts
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 
+; Count the 180-tick Game Over dwell before choosing the next screen.
 highscore_gameover_tick
-        ldd     PRES_TIMER
-        addd    #1
-        std     PRES_TIMER
-        cmpd    #180
-        blo     highscore_phase_hold
-        lbsr    highscore_prepare_name
-        ldd     #highscore_after_name_start
-        std     PRES_NAME_PTR
-        ldd     #PRES_MAIN_PAGE24_RESUME
-        pshs    d
-        lda     #MAP_ENTER_HIGH_SCORE
-        jmp     PRES_MODULE_START_SCREEN
+        ldd     PRES_TIMER ; Read pres timer into D.
+        addd    #1 ; Add 1 to D.
+        std     PRES_TIMER ; Store D in pres timer.
+        cmpd    #180 ; Compare D with 180 to set branch flags.
+        blo     highscore_phase_hold ; Branch to highscore_phase_hold if D is below 180.
+        lbsr    highscore_prepare_name ; Initialize the ranking records if needed, qualify the live score, and reset pending name state.
+        ldd     #highscore_after_name_start ; Use highscore_after_name_start in D.
+        std     PRES_NAME_PTR ; Store D in callback continuation word.
+        ldd     #PRES_MAIN_PAGE24_RESUME ; Use PRES_MAIN_PAGE24_RESUME in D.
+        pshs    d ; Stack the unbanked return gateway for the mapped callback.
+        lda     #MAP_ENTER_HIGH_SCORE ; Use MAP_ENTER_HIGH_SCORE in A.
+        jmp     PRES_MODULE_START_SCREEN ; Start loading the selected presentation map.
 highscore_after_name_start
-        lda     #1
-        rts
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 
+; === Subroutine ===
+; Name: highscore_prepare_name
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Seed ranking rows if needed and prepare the legacy fixed-score Name Entry fixture.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: PRES_INSERT=0 for the fixture.
+; Clobbers: A, B, X, Y, U. CC is restored on the PAR4 alias path.
+; Reads: Ranking readiness and default glyphs.
+; Writes: Ranking seed data when needed, pending score and name, cursor state, and timer scratch.
+; Side effects: Temporarily maps page $34 through PAR4 with IRQ masked on the banked path.
+; Invariants: Uses the fixture score 95,000, encoded as $09, $50, $00 in packed decimal.
+; Other entry points: None
+; === End ===
 highscore_prepare_name
-        pshs    cc
-        orcc    #$10
-        lda     PAR4
-        pshs    a
-        lda     #$34
-        sta     PAR4
-        tst     PRES_HS_READY
-        bne     highscore_prepare_ready
-        ldu     #PRES_HIGHSCORE_ALIAS
-        ldb     #9
+        pshs    cc ; Save the interrupt masks and condition flags before taking the mapping.
+        orcc    #$10 ; Mask IRQ while the hardware window or shared state is borrowed.
+        lda     PAR4 ; Read GIME PAR4 page register into A.
+        pshs    a ; Save A on the system stack.
+        lda     #$34 ; Borrow PAR4 as an alias for state on physical page $34.
+        sta     PAR4 ; Switch the PAR4 mapping to the page in A.
+        tst     PRES_HS_READY ; Set N and Z from ranking initialization flag.
+        bne     highscore_prepare_ready ; Branch to highscore_prepare_ready when ranking initialization flag is nonzero.
+        ldu     #PRES_HIGHSCORE_ALIAS ; Point U at pres highscore alias.
+        ldb     #9 ; Use 9 in B.
 highscore_prepare_row
-        lda     #1
-        sta     ,u+
-        clr     ,u+
-        clr     ,u+
-        ldx     #highscore_default_name_data
-        ldy     #7
+        lda     #1 ; Use 1 in A.
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        clr     ,u+ ; Clear U with postincrement by 1 and set Z.
+        clr     ,u+ ; Clear U with postincrement by 1 and set Z.
+        ldx     #highscore_default_name_data ; Point X at highscore default name data.
+        ldy     #7 ; Point Y at 7.
 highscore_prepare_default
-        lda     ,x+
-        sta     ,u+
-        leay    -1,y
-        bne     highscore_prepare_default
-        decb
-        bne     highscore_prepare_row
-        inc     PRES_HS_READY
+        lda     ,x+ ; Read the current source element into A and advance X.
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        leay    -1,y ; Count down the remaining rows or bytes in Y and set Z when exhausted.
+        bne     highscore_prepare_default ; Branch to highscore_prepare_default on nonzero.
+        decb ; Decrement B and update N and Z.
+        bne     highscore_prepare_row ; Branch to highscore_prepare_row when B is nonzero.
+        inc     PRES_HS_READY ; Increment ranking initialization flag and update N and Z.
+; Reset timer flags before filling the pending score and cursor state. The score source depends on the assembly profile.
 highscore_prepare_ready
-        clr     PRES_NAME_FLAGS
-        clr     PRES_TICK_PHASE
-        clr     PRES_NAME_TIMER_PHASE
-        clr     PRES_NAME_TIMER_BOX
-        lda     #$09
-        sta     PRES_SCORE_H
-        lda     #$50
-        sta     PRES_SCORE_M
-        clr     PRES_SCORE_L
-        clr     PRES_INSERT
-        clr     PRES_NAME_LEN
-        lda     #19
-        sta     PRES_NAME_COL
-        sta     PLAYER_CELL_X
-        lda     #22
-        sta     PRES_NAME_ROW
-        sta     PLAYER_CELL_Y
-        lda     #DIR_NONE
-        sta     PLAYER_DIR
-        sta     PLAYER_WANT
-        lda     #DIR_N
-        sta     PLAYER_FACE
-        clr     PLAYER_ANIM
-        clr     PRES_NAME_STEPS
-        lda     #8
-        sta     PLAYER_ANIM_TIMER
-        ldx     #PRES_PENDING_NAME_ALIAS
-        lda     #PRES_HS_BLACK
-        ldb     #7
+        clr     PRES_NAME_FLAGS ; Clear pres name flags and set Z.
+        clr     PRES_TICK_PHASE ; Clear name timer transaction phase and set Z.
+        clr     PRES_NAME_TIMER_PHASE ; Clear pres name timer phase and set Z.
+        clr     PRES_NAME_TIMER_BOX ; Clear pres name timer box and set Z.
+        lda     #$09 ; Use $09 in A.
+        sta     PRES_SCORE_H ; Store A in high pending score byte.
+        lda     #$50 ; Use $50 in A.
+        sta     PRES_SCORE_M ; Store A in middle pending score byte.
+        clr     PRES_SCORE_L ; Clear low pending score byte and set Z.
+        clr     PRES_INSERT ; Clear pending insertion rank and set Z.
+        clr     PRES_NAME_LEN ; Clear pres name len and set Z.
+        lda     #19 ; Use 19 in A.
+        sta     PRES_NAME_COL ; Store A in pres name col.
+        sta     PLAYER_CELL_X ; Store A in player cell column.
+        lda     #22 ; Use 22 in A.
+        sta     PRES_NAME_ROW ; Store A in pres name row.
+        sta     PLAYER_CELL_Y ; Store A in player cell row.
+        lda     #DIR_NONE ; Use DIR_NONE in A.
+        sta     PLAYER_DIR ; Store A in active motion direction.
+        sta     PLAYER_WANT ; Store A in queued turn direction.
+        lda     #DIR_N ; Use DIR_N in A.
+        sta     PLAYER_FACE ; Store A in facing direction.
+        clr     PLAYER_ANIM ; Clear cursor animation frame and set Z.
+        clr     PRES_NAME_STEPS ; Clear remaining cursor steps and set Z.
+        lda     #8 ; Use 8 in A.
+        sta     PLAYER_ANIM_TIMER ; Store A in animation countdown.
+        ldx     #PRES_PENDING_NAME_ALIAS ; Point X at pres pending name alias.
+        lda     #PRES_HS_BLACK ; Use PRES_HS_BLACK in A.
+        ldb     #7 ; Use 7 in B.
 highscore_prepare_blank
-        sta     ,x+
-        decb
-        bne     highscore_prepare_blank
-        puls    a
-        sta     PAR4
-        puls    cc
-        rts
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     highscore_prepare_blank ; Branch to highscore_prepare_blank when B is nonzero.
+        puls    a ; Restore A from the system stack.
+        sta     PAR4 ; Switch the PAR4 mapping to the page in A.
+        puls    cc ; Restore CC from the system stack.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: highscore_commit_name
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Insert the pending score and name, shifting records from the bottom toward the insertion
+;   point.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, U and any resident TOP refresh clobbers.
+; Reads: Insertion index, pending score and seven glyphs, and existing rank records.
+; Writes: Ranking rows and, on the complete path, the resident TOP score.
+; Side effects: For a qualifying insertion, borrows PAR4 with IRQ masked, then restores both.
+; Invariants: A $FF insertion index leaves the table untouched. Bottom-up copying protects overlapping
+;   source rows.
+; Other entry points: None
+; === End ===
 highscore_commit_name
-        lda     PRES_INSERT
-        cmpa    #$FF
-        beq     highscore_commit_return
-        pshs    cc
-        orcc    #$10
-        lda     PAR4
-        pshs    a
-        lda     #$34
-        sta     PAR4
-        lda     #7
-        sta     PRES_TMP_H
-        ldx     #PRES_HIGHSCORE_ALIAS+70
-        ldu     #PRES_HIGHSCORE_ALIAS+80
+        lda     PRES_INSERT ; Read pending insertion rank into A.
+        cmpa    #$FF ; Compare A with $FF to set branch flags.
+        beq     highscore_commit_return ; Branch to highscore_commit_return if A equals $FF.
+        pshs    cc ; Save the interrupt masks and condition flags before taking the mapping.
+        orcc    #$10 ; Mask IRQ while the hardware window or shared state is borrowed.
+        lda     PAR4 ; Read GIME PAR4 page register into A.
+        pshs    a ; Save A on the system stack.
+        lda     #$34 ; Borrow PAR4 as an alias for state on physical page $34.
+        sta     PAR4 ; Switch the PAR4 mapping to the page in A.
+        lda     #7 ; Use 7 in A.
+        sta     PRES_TMP_H ; Store A in first presentation scratch byte.
+        ldx     #PRES_HIGHSCORE_ALIAS+70 ; Point X at PRES_HIGHSCORE_ALIAS+70.
+        ldu     #PRES_HIGHSCORE_ALIAS+80 ; Point U at PRES_HIGHSCORE_ALIAS+80.
+; Move complete ten-byte records from the bottom upward before writing the incoming score and name.
 highscore_commit_shift
-        lda     PRES_TMP_H
-        bmi     highscore_commit_write
-        cmpa    PRES_INSERT
-        blo     highscore_commit_write
-        ldb     #10
+        lda     PRES_TMP_H ; Read first presentation scratch byte into A.
+        bmi     highscore_commit_write ; Branch to highscore_commit_write on negative.
+        cmpa    PRES_INSERT ; Compare A with memory at pending insertion rank to set branch flags.
+        blo     highscore_commit_write ; Branch to highscore_commit_write if A is below memory at pending insertion rank.
+        ldb     #10 ; Use 10 in B.
 highscore_commit_record
-        lda     ,x+
-        sta     ,u+
-        decb
-        bne     highscore_commit_record
-        leax    -20,x
-        leau    -20,u
-        dec     PRES_TMP_H
-        bra     highscore_commit_shift
+        lda     ,x+ ; Read the current source element into A and advance X.
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     highscore_commit_record ; Branch to highscore_commit_record when B is nonzero.
+        leax    -20,x ; Advance X to X plus -20.
+        leau    -20,u ; Advance U to U plus -20.
+        dec     PRES_TMP_H ; Decrement first presentation scratch byte and update N and Z.
+        bra     highscore_commit_shift ; Continue at highscore_commit_shift.
+; Convert the rank index to a row pointer. Write the score ahead of the complete pending name.
 highscore_commit_write
-        ldx     #PRES_HIGHSCORE_ALIAS
-        ldb     PRES_INSERT
+        ldx     #PRES_HIGHSCORE_ALIAS ; Point X at pres highscore alias.
+        ldb     PRES_INSERT ; Read pending insertion rank into B.
 highscore_commit_find
-        beq     highscore_commit_score
-        leax    10,x
-        decb
-        bra     highscore_commit_find
+        beq     highscore_commit_score ; Branch to highscore_commit_score on zero.
+        leax    10,x ; Advance X to X plus 10.
+        decb ; Decrement B and update N and Z.
+        bra     highscore_commit_find ; Continue at highscore_commit_find.
 highscore_commit_score
-        lda     PRES_SCORE_H
-        sta     ,x+
-        lda     PRES_SCORE_M
-        sta     ,x+
-        lda     PRES_SCORE_L
-        sta     ,x+
-        ldu     #PRES_PENDING_NAME_ALIAS
-        ldb     #7
+        lda     PRES_SCORE_H ; Read high pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        lda     PRES_SCORE_M ; Read middle pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        lda     PRES_SCORE_L ; Read low pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        ldu     #PRES_PENDING_NAME_ALIAS ; Point U at pres pending name alias.
+        ldb     #7 ; Use 7 in B.
 highscore_commit_name_loop
-        lda     ,u+
-        sta     ,x+
-        decb
-        bne     highscore_commit_name_loop
-        puls    a
-        sta     PAR4
-        puls    cc
+        lda     ,u+ ; Load A from U with postincrement by 1.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     highscore_commit_name_loop ; Branch to highscore_commit_name_loop when B is nonzero.
+        puls    a ; Restore A from the system stack.
+        sta     PAR4 ; Switch the PAR4 mapping to the page in A.
+        puls    cc ; Restore CC from the system stack.
 highscore_commit_return
-        rts
+        rts ; Return to the address on the system stack.
 
+; === Table ===
+; Name: highscore_timer_records
+; Type: Table
+; Category: Authored display and input data
+; Summary: Generated timer tile destinations and source identifiers in draw order.
+; Deep dive: generated-data-and-fixed-interfaces
+; Reads: Banked Name Entry timer draw.
+; Writes: None
+; Side effects: None
+; Invariants: Record width follows PRESENTATION_NAME_ENTRY_TIMER_RECORD_BYTES and the selected tile
+;   interface.
+; === End ===
 highscore_timer_records
         include "ladybug_presentation_timer_records.inc"
 
+; === Table ===
+; Name: highscore_default_name_data
+; Type: Table
+; Category: Authored display and input data
+; Summary: Seven authored default ranking glyphs.
+; Deep dive: generated-data-and-fixed-interfaces
+; Reads: Ranking initialization.
+; Writes: None
+; Side effects: None
+; Invariants: Every seeded row receives the same seven glyphs.
+; === End ===
 highscore_default_name_data
         fcb     PRESENTATION_HIGHSCORE_DEFAULT_NAME_0
         fcb     PRESENTATION_HIGHSCORE_DEFAULT_NAME_1
@@ -445,700 +1057,1076 @@ highscore_phase_helper_end
 
         org $0300
 
+; === Subroutine ===
+; Name: demo_runtime_tick
+; Type: Subroutine
+; Category: Presentation
+; Summary: Feed one authored turn to the demo when it reaches a new aligned maze cell.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: None in release demo. High-score profile dispatches by screen and mode.
+; Clobbers: A, B, X, CC on the release path. High-score paths follow their chosen handler.
+; Reads: Entrance and motion state, last cell, route index, and cold route bytes.
+; Writes: Demo route state, held direction, desired direction, and player facing.
+; Side effects: Temporarily maps the cold route page through PAR5.
+; Invariants: The route starts at (12,18), advances once per even/even anchor, and restores PAR5 to page
+;   $34 after a read.
+; Other entry points: None
+; === End ===
 demo_runtime_tick
         ifne    HIGHSCORE_TEST_PROFILE
-        lda     PRES_MODE
-        cmpa    #MODE_NAME
-        beq     highscore_name_tick
-        cmpa    #MODE_GAMEOVER
+        lda     PRES_MODE ; Read pres mode into A.
+        cmpa    #MODE_NAME ; Compare A with MODE_NAME to set branch flags.
+        beq     highscore_name_tick ; Branch to highscore_name_tick if A equals MODE_NAME.
+        cmpa    #MODE_GAMEOVER ; Compare A with MODE_GAMEOVER to set branch flags.
         ifne    COMPLETE_PHASE_AUX
-        lbeq    highscore_name_tick
+        lbeq    highscore_name_tick ; Branch to highscore_name_tick if A equals MODE_GAMEOVER.
         else
-        lbeq    prepare_name
+        lbeq    prepare_name ; Branch to prepare_name on zero.
         endc
-        lda     PRES_SCREEN
-        cmpa    #MAP_ENTER_HIGH_SCORE
-        lbeq    render_name_screen
-        cmpa    #MAP_HIGH_SCORE
-        lbeq    render_high_score
+        lda     PRES_SCREEN ; Read pres screen into A.
+        cmpa    #MAP_ENTER_HIGH_SCORE ; Compare A with MAP_ENTER_HIGH_SCORE to set branch flags.
+        lbeq    render_name_screen ; Branch to render_name_screen if A equals MAP_ENTER_HIGH_SCORE.
+        cmpa    #MAP_HIGH_SCORE ; Compare A with MAP_HIGH_SCORE to set branch flags.
+        lbeq    render_high_score ; Branch to render_high_score if A equals MAP_HIGH_SCORE.
         else
-        tst     PLAYER_MANUAL
-        beq     demo_route_wait_entrance
-        lda     PRES_DEMO_DIR
-        sta     JOY_DIR
-        sta     PLAYER_WANT
+        tst     PLAYER_MANUAL ; Set N and Z from player input ownership flag.
+        beq     demo_route_wait_entrance ; Branch to demo_route_wait_entrance when player input ownership flag is zero.
+        lda     PRES_DEMO_DIR ; Read latched demo direction into A.
+        sta     JOY_DIR ; Store A in live input direction.
+        sta     PLAYER_WANT ; Store A in queued turn direction.
 demo_route_reasserted
-        cmpa    #$FF
-        beq     demo_route_aligned
-        sta     PLAYER_FACE
-        bra     demo_route_aligned
+        cmpa    #$FF ; Compare A with $FF to set branch flags.
+        beq     demo_route_aligned ; Branch to demo_route_aligned if A equals $FF.
+        sta     PLAYER_FACE ; Store A in facing direction.
+        bra     demo_route_aligned ; Continue at demo_route_aligned.
+; Let normal entrance movement finish before replacing its input. The script starts at the aligned (12,18) entrance.
 demo_route_wait_entrance
-        tst     PLAYER_STEP
-        bne     demo_route_done
-        lda     PLAYER_CELL_X
-        cmpa    #12
-        bne     demo_route_done
-        lda     PLAYER_CELL_Y
-        cmpa    #18
-        bne     demo_route_done
-        lda     #1
-        sta     PLAYER_MANUAL
+        tst     PLAYER_STEP ; Set N and Z from in-progress movement count.
+        bne     demo_route_done ; Branch to demo_route_done when in-progress movement count is nonzero.
+        lda     PLAYER_CELL_X ; Read player cell column into A.
+        cmpa    #12 ; Compare A with 12 to set branch flags.
+        bne     demo_route_done ; Branch to demo_route_done if A differs from 12.
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        cmpa    #18 ; Compare A with 18 to set branch flags.
+        bne     demo_route_done ; Branch to demo_route_done if A differs from 18.
+        lda     #1 ; Use 1 in A.
+        sta     PLAYER_MANUAL ; Store A in player input ownership flag.
+; A command belongs to a whole maze anchor. Ignore intermediate steps, odd coordinates, and repeats at the last accepted cell.
 demo_route_aligned
-        tst     PLAYER_STEP
-        bne     demo_route_done
-        lda     PLAYER_CELL_X
-        bita    #1
-        bne     demo_route_done
-        cmpa    PRES_DEMO_LAST_X
-        bne     demo_route_new_cell
-        lda     PLAYER_CELL_Y
-        bita    #1
-        bne     demo_route_done
-        cmpa    PRES_DEMO_LAST_Y
-        beq     demo_route_done
+        tst     PLAYER_STEP ; Set N and Z from in-progress movement count.
+        bne     demo_route_done ; Branch to demo_route_done when in-progress movement count is nonzero.
+        lda     PLAYER_CELL_X ; Read player cell column into A.
+        bita    #1 ; Test A against 1 while preserving the accumulator.
+        bne     demo_route_done ; Branch to demo_route_done if A and 1 have a set bit in common.
+        cmpa    PRES_DEMO_LAST_X ; Compare A with memory at saved demo column to set branch flags.
+        bne     demo_route_new_cell ; Branch to demo_route_new_cell if A differs from memory at saved demo column.
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        bita    #1 ; Test A against 1 while preserving the accumulator.
+        bne     demo_route_done ; Branch to demo_route_done if A and 1 have a set bit in common.
+        cmpa    PRES_DEMO_LAST_Y ; Compare A with memory at saved demo row to set branch flags.
+        beq     demo_route_done ; Branch to demo_route_done if A equals memory at saved demo row.
+; Add the command index to the payload offset, split it into an 8 KiB page and a 13-bit address, then restore the game page before publishing the command.
 demo_route_new_cell
-        lda     PLAYER_CELL_Y
-        bita    #1
-        bne     demo_route_done
-        ldb     PRES_DEMO_ROUTE
-        cmpb    #PRESENTATION_DEMO_ROUTE_ACTIONS
-        bhs     demo_route_hold
-        clra
-        addd    #PRESENTATION_DEMO_ROUTE_OFFSET
-        tfr     d,x
-        tfr     a,b
-        andb    #$E0
-        lsrb
-        lsrb
-        lsrb
-        lsrb
-        lsrb
-        addb    #PRESENTATION_COLD_PAGE
-        stb     PAR5
-        tfr     x,d
-        anda    #$1F
-        adda    #$A0
-        tfr     d,x
-        lda     ,x
-        pshs    a
-        lda     #$34
-        sta     PAR5
-        puls    a
-        sta     PRES_DEMO_DIR
-        lda     PLAYER_CELL_X
-        sta     PRES_DEMO_LAST_X
-        lda     PLAYER_CELL_Y
-        sta     PRES_DEMO_LAST_Y
-        lda     PRES_DEMO_DIR
-        sta     JOY_DIR
-        sta     PLAYER_WANT
-        sta     PLAYER_FACE
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        bita    #1 ; Test A against 1 while preserving the accumulator.
+        bne     demo_route_done ; Branch to demo_route_done if A and 1 have a set bit in common.
+        ldb     PRES_DEMO_ROUTE ; Read next demo command index into B.
+        cmpb    #PRESENTATION_DEMO_ROUTE_ACTIONS ; Compare B with PRESENTATION_DEMO_ROUTE_ACTIONS to set branch flags.
+        bhs     demo_route_hold ; Branch to demo_route_hold if B is at least PRESENTATION_DEMO_ROUTE_ACTIONS.
+        clra ; Clear A and set Z.
+        addd    #PRESENTATION_DEMO_ROUTE_OFFSET ; Add PRESENTATION_DEMO_ROUTE_OFFSET to D.
+        tfr     d,x ; Use the computed address or offset in D as the X pointer.
+        tfr     a,b ; Copy A into B without changing flags.
+        andb    #$E0 ; Mask B with $E0.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        addb    #PRESENTATION_COLD_PAGE ; Add PRESENTATION_COLD_PAGE to B.
+        stb     PAR5 ; Switch the PAR5 mapping to the page in B.
+        tfr     x,d ; Copy X into D without changing flags.
+        anda    #$1F ; Mask A with $1F.
+        adda    #$A0 ; Add $A0 to A.
+        tfr     d,x ; Use the computed address or offset in D as the X pointer.
+        lda     ,x ; Load A from X.
+        pshs    a ; Save A on the system stack.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        puls    a ; Restore A from the system stack.
+        sta     PRES_DEMO_DIR ; Store A in latched demo direction.
+        lda     PLAYER_CELL_X ; Read player cell column into A.
+        sta     PRES_DEMO_LAST_X ; Store A in saved demo column.
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        sta     PRES_DEMO_LAST_Y ; Store A in saved demo row.
+        lda     PRES_DEMO_DIR ; Read latched demo direction into A.
+        sta     JOY_DIR ; Store A in live input direction.
+        sta     PLAYER_WANT ; Store A in queued turn direction.
+        sta     PLAYER_FACE ; Store A in facing direction.
 demo_route_advance
-        inc     PRES_DEMO_ROUTE
+        inc     PRES_DEMO_ROUTE ; Increment next demo command index and update N and Z.
 demo_route_advanced
 demo_route_done
-        rts
+        rts ; Return to the address on the system stack.
+; The route is exhausted. Keep feeding the no-direction sentinel instead of reading past the stream.
 demo_route_hold
-        lda     #$FF
-        sta     PRES_DEMO_DIR
-        sta     JOY_DIR
-        sta     PLAYER_WANT
+        lda     #$FF ; Use the no-direction command once the script is exhausted.
+        sta     PRES_DEMO_DIR ; Store A in latched demo direction.
+        sta     JOY_DIR ; Store A in live input direction.
+        sta     PLAYER_WANT ; Store A in queued turn direction.
 demo_route_held
-        rts
+        rts ; Return to the address on the system stack.
         endc
         ifne    HIGHSCORE_TEST_PROFILE
 demo_runtime_done
-        rts
-init_scores
-        lda     #$34
-        sta     PAR5
-        tst     PRES_HS_READY
-        bne     init_scores_done
-        ldu     #PRES_HIGHSCORE_BASE
-        lda     #9
-init_scores_row
-        sta     ,u+
-        clr     ,u+
-        clr     ,u+
-        pshs    a
-        ldx     #highscore_default_name_data
-        ldy     #7
-init_scores_name
-        lda     ,x+
-        sta     ,u+
-        leay    -1,y
-        bne     init_scores_name
-        puls    a
-        deca
-        bne     init_scores_row
-        inc     PRES_HS_READY
-init_scores_done
-        rts
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: init_scores
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Seed the nine rank records once per session with 10,000 and the default name.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: A, X, Y, U, CC
+; Reads: Readiness byte and the seven default glyphs.
+; Writes: Nine ten-byte ranking rows and readiness byte.
+; Side effects: Selects page $34 in PAR5.
+; Invariants: Writes readiness only after the final row, so subsequent calls preserve earned scores.
+; Other entry points: None
+; === End ===
+init_scores
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        tst     PRES_HS_READY ; Set N and Z from ranking initialization flag.
+        bne     init_scores_done ; Branch to init_scores_done when ranking initialization flag is nonzero.
+        ldu     #PRES_HIGHSCORE_BASE ; Point U at pres highscore base.
+        lda     #9 ; Use 9 in A.
+init_scores_row
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        clr     ,u+ ; Clear U with postincrement by 1 and set Z.
+        clr     ,u+ ; Clear U with postincrement by 1 and set Z.
+        pshs    a ; Save A on the system stack.
+        ldx     #highscore_default_name_data ; Point X at highscore default name data.
+        ldy     #7 ; Point Y at 7.
+init_scores_name
+        lda     ,x+ ; Read the current source element into A and advance X.
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        leay    -1,y ; Count down the remaining rows or bytes in Y and set Z when exhausted.
+        bne     init_scores_name ; Branch to init_scores_name on nonzero.
+        puls    a ; Restore A from the system stack.
+        deca ; Decrement A and update N and Z.
+        bne     init_scores_row ; Branch to init_scores_row when A is nonzero.
+        inc     PRES_HS_READY ; Increment ranking initialization flag and update N and Z.
+init_scores_done
+        rts ; Return to the address on the system stack.
+
+; === Subroutine ===
+; Name: highscore_name_tick
+; Type: Subroutine
+; Category: Presentation
+; Summary: Wait for the final screen hold, then run the page-$24 phase helper from low RAM.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: A carries the retain result, or the result of the local Name Entry path on the legacy
+;   variant.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Final hold state, publication flag, and presentation mode.
+; Writes: Hold state and PAR5, plus changes made by the phase helper and cursor tick.
+; Side effects: Calls a banked helper and can invoke local Name Entry motion.
+; Invariants: Restores PAR5 to page $34 before inspecting the helper result.
+; Other entry points: None
+; === End ===
 highscore_name_tick
-        lda     PRES_HOLD_STATE
-        cmpa    #PRES_HOLD_FINAL
-        bne     highscore_name_ready
-        tst     FB_PENDING
-        bne     highscore_name_hold
-        clr     PRES_HOLD_STATE
+        lda     PRES_HOLD_STATE ; Read presentation hold state into A.
+        cmpa    #PRES_HOLD_FINAL ; Compare A with PRES_HOLD_FINAL to set branch flags.
+        bne     highscore_name_ready ; Branch to highscore_name_ready if A differs from PRES_HOLD_FINAL.
+        tst     FB_PENDING ; Set N and Z from pending publication flag.
+        bne     highscore_name_hold ; Branch to highscore_name_hold when pending publication flag is nonzero.
+        clr     PRES_HOLD_STATE ; Clear presentation hold state and set Z.
 highscore_name_ready
-        lda     #$24
-        sta     PAR5
-        jsr     HIGHSCORE_PHASE_HELPER_ADDRESS
-        pshs    a
-        lda     #$34
-        sta     PAR5
+        lda     #$24 ; Make the page-$24 presentation helper executable through PAR5.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        jsr     HIGHSCORE_PHASE_HELPER_ADDRESS ; Call HIGHSCORE_PHASE_HELPER_ADDRESS.
+        pshs    a ; Save A on the system stack.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
         puls    a
         tsta
         bne     demo_runtime_done
-        lda     PRES_MODE
-        cmpa    #MODE_GAMEOVER
-        bne     name_tick
-        lda     #1
-        rts
+        lda     PRES_MODE ; Read pres mode into A.
+        cmpa    #MODE_GAMEOVER ; Compare A with MODE_GAMEOVER to set branch flags.
+        bne     name_tick ; Branch to name_tick if A differs from MODE_GAMEOVER.
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 highscore_name_hold
-        lda     #1
-        rts
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 
         ifeq    COMPLETE_PHASE_AUX
+
+; === Subroutine ===
+; Name: prepare_name
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Seed ranking rows and reset the local fixed-score Name Entry fixture.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: PRES_INSERT=0 for the fixture.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Ranking readiness and default glyphs.
+; Writes: Pending entry and cursor state.
+; Side effects: Uses the low-RAM profile's ranking table and screen routes.
+; Invariants: Uses the fixture score 95,000 encoded in three packed-decimal bytes.
+; Other entry points: None
+; === End ===
 prepare_name
-        bsr     init_scores
-        clr     PRES_NAME_FLAGS
-        clr     PRES_TICK_PHASE
-        clr     PRES_NAME_TIMER_PHASE
-        clr     PRES_NAME_TIMER_BOX
-        lda     #$09
-        sta     PRES_SCORE_H
-        lda     #$50
-        sta     PRES_SCORE_M
-        clr     PRES_SCORE_L
-        clr     PRES_INSERT
-        clr     PRES_NAME_LEN
-        lda     #9
-        sta     PRES_NAME_ROW
-        lda     #2
-        sta     PRES_NAME_COL
-        lda     #DIR_NONE
-        sta     PLAYER_DIR
-        sta     PLAYER_WANT
-        lda     #DIR_N
-        sta     PLAYER_FACE
-        clr     PLAYER_ANIM
-        lda     #8
-        sta     PLAYER_ANIM_TIMER
-        lda     #19
-        sta     PLAYER_CELL_X
-        sta     PRES_NAME_COL
-        lda     #22
-        sta     PLAYER_CELL_Y
-        sta     PRES_NAME_ROW
-        ldx     #PRES_PENDING_NAME
-        lda     #PRES_HS_BLACK
-        ldb     #PRESENTATION_HIGHSCORE_NAME_BYTES
+        bsr     init_scores ; Seed the nine rank records once per session with 10,000 and the default name.
+        clr     PRES_NAME_FLAGS ; Clear pres name flags and set Z.
+        clr     PRES_TICK_PHASE ; Clear name timer transaction phase and set Z.
+        clr     PRES_NAME_TIMER_PHASE ; Clear pres name timer phase and set Z.
+        clr     PRES_NAME_TIMER_BOX ; Clear pres name timer box and set Z.
+        lda     #$09 ; Use $09 in A.
+        sta     PRES_SCORE_H ; Store A in high pending score byte.
+        lda     #$50 ; Use $50 in A.
+        sta     PRES_SCORE_M ; Store A in middle pending score byte.
+        clr     PRES_SCORE_L ; Clear low pending score byte and set Z.
+        clr     PRES_INSERT ; Clear pending insertion rank and set Z.
+        clr     PRES_NAME_LEN ; Clear pres name len and set Z.
+        lda     #9 ; Use 9 in A.
+        sta     PRES_NAME_ROW ; Store A in pres name row.
+        lda     #2 ; Use 2 in A.
+        sta     PRES_NAME_COL ; Store A in pres name col.
+        lda     #DIR_NONE ; Use DIR_NONE in A.
+        sta     PLAYER_DIR ; Store A in active motion direction.
+        sta     PLAYER_WANT ; Store A in queued turn direction.
+        lda     #DIR_N ; Use DIR_N in A.
+        sta     PLAYER_FACE ; Store A in facing direction.
+        clr     PLAYER_ANIM ; Clear cursor animation frame and set Z.
+        lda     #8 ; Use 8 in A.
+        sta     PLAYER_ANIM_TIMER ; Store A in animation countdown.
+        lda     #19 ; Use 19 in A.
+        sta     PLAYER_CELL_X ; Store A in player cell column.
+        sta     PRES_NAME_COL ; Store A in pres name col.
+        lda     #22 ; Use 22 in A.
+        sta     PLAYER_CELL_Y ; Store A in player cell row.
+        sta     PRES_NAME_ROW ; Store A in pres name row.
+        ldx     #PRES_PENDING_NAME ; Point X at pres pending name.
+        lda     #PRES_HS_BLACK ; Use PRES_HS_BLACK in A.
+        ldb     #PRESENTATION_HIGHSCORE_NAME_BYTES ; Use PRESENTATION_HIGHSCORE_NAME_BYTES in B.
 prepare_name_blank
-        sta     ,x+
-        decb
-        bne     prepare_name_blank
-        rts
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     prepare_name_blank ; Branch to prepare_name_blank when B is nonzero.
+        rts ; Return to the address on the system stack.
         endc
 
         ifne    0
 qualify_score
-        lbsr    init_scores
-        lda     #$FF
-        sta     PRES_INSERT
-        ldx     #PRES_HIGHSCORE_BASE
-        clrb
+        lbsr    init_scores ; Seed the nine rank records once per session with 10,000 and the default name.
+        lda     #$FF ; Default to an unqualified score until an eligible rank is found.
+        sta     PRES_INSERT ; Store A in pending insertion rank.
+        ldx     #PRES_HIGHSCORE_BASE ; Point X at pres highscore base.
+        clrb ; Clear B and set Z.
 qualify_loop
-        lda     PRES_SCORE_H
-        cmpa    ,x
-        bhi     qualify_found
-        blo     qualify_next
-        lda     PRES_SCORE_M
-        cmpa    1,x
-        bhi     qualify_found
-        blo     qualify_next
-        lda     PRES_SCORE_L
-        cmpa    2,x
-        bhi     qualify_found
+        lda     PRES_SCORE_H ; Read high pending score byte into A.
+        cmpa    ,x ; Compare A with memory at X to set branch flags.
+        bhi     qualify_found ; Branch to qualify_found if A is above memory at X.
+        blo     qualify_next ; Branch to qualify_next on unsigned lower.
+        lda     PRES_SCORE_M ; Read middle pending score byte into A.
+        cmpa    1,x ; Compare A with memory at X plus 1 to set branch flags.
+        bhi     qualify_found ; Branch to qualify_found if A is above memory at X plus 1.
+        blo     qualify_next ; Branch to qualify_next on unsigned lower.
+        lda     PRES_SCORE_L ; Read low pending score byte into A.
+        cmpa    2,x ; Compare A with memory at X plus 2 to set branch flags.
+        bhi     qualify_found ; Branch to qualify_found if A is above memory at X plus 2.
 qualify_next
-        leax    10,x
-        incb
-        cmpb    #9
-        blo     qualify_loop
-        rts
+        leax    10,x ; Advance X to X plus 10.
+        incb ; Increment B and update N and Z.
+        cmpb    #9 ; Compare B with 9 to set branch flags.
+        blo     qualify_loop ; Branch to qualify_loop if B is below 9.
+        rts ; Return to the address on the system stack.
 qualify_found
-        stb     PRES_INSERT
-        rts
+        stb     PRES_INSERT ; Store B in pending insertion rank.
+        rts ; Return to the address on the system stack.
         endc
+
+; === Subroutine ===
+; Name: name_tick
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Sample cursor input, animate it, and resolve movement or a stationary redraw.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: A is the local movement or redraw result.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Input, frame parity, cursor coordinates, move progress, and the maze edge probe.
+; Writes: Desired and actual cursor directions, animation and move state, pixels.
+; Side effects: Calls the resident input, late-turn, and rendering helpers on the complete path.
+; Invariants: Frame parity paces movement. Start a four-step move only when the queued direction passes
+;   the edge probe.
+; Other entry points: None
+; === End ===
 name_tick
-        jsr     PRES_MAIN_READ_JOY
+        jsr     PRES_MAIN_READ_JOY ; Sample gameplay direction via the resident input service.
 name_joy_ready
-        lda     JOY_DIR
-        cmpa    #DIR_NONE
-        beq     name_idle
-        lda     FRAMES+1
-        lsra
-        bcs     name_idle
-        tst     PRES_NAME_STEPS
-        bne     name_move_active
-        lda     PLAYER_WANT
-        cmpa    #DIR_NONE
-        beq     name_idle
-        bsr     name_can_move
-        beq     name_idle
-        lda     PLAYER_WANT
-        sta     PLAYER_DIR
-        sta     PLAYER_FACE
-        lda     #4
-        sta     PRES_NAME_STEPS
+        lda     JOY_DIR ; Read live input direction into A.
+        cmpa    #DIR_NONE ; Compare A with DIR_NONE to set branch flags.
+        beq     name_idle ; Branch to name_idle if A equals DIR_NONE.
+        lda     FRAMES+1 ; Read low frame-counter byte into A.
+        lsra ; Move frame parity into carry to pace cursor input.
+        bcs     name_idle ; Branch to name_idle on carry set.
+        tst     PRES_NAME_STEPS ; Set N and Z from remaining cursor steps.
+        bne     name_move_active ; Branch to name_move_active when remaining cursor steps is nonzero.
+        lda     PLAYER_WANT ; Read queued turn direction into A.
+        cmpa    #DIR_NONE ; Compare A with DIR_NONE to set branch flags.
+        beq     name_idle ; Branch to name_idle if A equals DIR_NONE.
+        bsr     name_can_move ; Probe one cardinal edge and return the complete cell mask where available.
+        beq     name_idle ; Branch to name_idle on zero.
+        lda     PLAYER_WANT ; Read queued turn direction into A.
+        sta     PLAYER_DIR ; Store A in active motion direction.
+        sta     PLAYER_FACE ; Store A in facing direction.
+        lda     #4 ; Use 4 in A.
+        sta     PRES_NAME_STEPS ; Store A in remaining cursor steps.
 name_move_active
-        bsr     name_advance
-        rts
+        bsr     name_advance ; Move the cursor by one framebuffer step and process its destination cell on arrival.
+        rts ; Return to the address on the system stack.
 name_idle
-        tst     FB_RENDER_ACTIVE
-        beq     name_idle_done
-        lbsr    update_name_frame
+        tst     FB_RENDER_ACTIVE ; Set N and Z from active render flag.
+        beq     name_idle_done ; Branch to name_idle_done when active render flag is zero.
+        lbsr    update_name_frame ; Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
 name_idle_done
-        clra
-        rts
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 
+; === Subroutine ===
+; Name: name_advance
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Move the cursor by one framebuffer step and process its destination cell on arrival.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: A reports the local movement or arrival result.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Cursor direction, current framebuffer pointer, remaining steps, and coordinates.
+; Writes: Cursor pointer, coordinates, step count, and any cell action or redraw.
+; Side effects: May invoke name_cell_arrival and request a cursor redraw.
+; Invariants: Moves the logical cell coordinates when the movement reaches the next anchor.
+; Other entry points: None
+; === End ===
 name_advance
-        ldx     PLAYER_FB
-        lda     PLAYER_DIR
-        cmpa    #DIR_N
-        beq     name_step_n
-        cmpa    #DIR_E
-        beq     name_step_e
-        cmpa    #DIR_S
-        beq     name_step_s
-        leax    -1,x
-        bra     name_step_store
+        ldx     PLAYER_FB ; Read cursor framebuffer pointer into X.
+        lda     PLAYER_DIR ; Read active motion direction into A.
+        cmpa    #DIR_N ; Compare A with DIR_N to set branch flags.
+        beq     name_step_n ; Branch to name_step_n if A equals DIR_N.
+        cmpa    #DIR_E ; Compare A with DIR_E to set branch flags.
+        beq     name_step_e ; Branch to name_step_e if A equals DIR_E.
+        cmpa    #DIR_S ; Compare A with DIR_S to set branch flags.
+        beq     name_step_s ; Branch to name_step_s if A equals DIR_S.
+        leax    -1,x ; Move the cursor two packed pixels left.
+        bra     name_step_store ; Continue at name_step_store.
 name_step_n
-        leax    -320,x
-        bra     name_step_store
+        leax    -320,x ; Move the cursor two scanlines up.
+        bra     name_step_store ; Continue at name_step_store.
 name_step_e
-        leax    1,x
-        bra     name_step_store
+        leax    1,x ; Move the cursor two packed pixels right.
+        bra     name_step_store ; Continue at name_step_store.
 name_step_s
-        leax    320,x
+        leax    320,x ; Move the cursor two scanlines down.
+; Record the new framebuffer position before ticking down the interpolation count. Update the logical cell only on arrival.
 name_step_store
-        stx     PLAYER_FB
-        dec     PRES_NAME_STEPS
-        bne     name_cursor_redraw
-        lda     PLAYER_DIR
-        cmpa    #DIR_N
-        bne     move_s
-        dec     PRES_NAME_ROW
-        dec     PLAYER_CELL_Y
-        bra     move_node
+        stx     PLAYER_FB ; Store X in cursor framebuffer pointer.
+        dec     PRES_NAME_STEPS ; Decrement remaining cursor steps and update N and Z.
+        bne     name_cursor_redraw ; Branch to name_cursor_redraw when remaining cursor steps is nonzero.
+        lda     PLAYER_DIR ; Read active motion direction into A.
+        cmpa    #DIR_N ; Compare A with DIR_N to set branch flags.
+        bne     move_s ; Branch to move_s if A differs from DIR_N.
+        dec     PRES_NAME_ROW ; Decrement pres name row and update N and Z.
+        dec     PLAYER_CELL_Y ; Decrement player cell row and update N and Z.
+        bra     move_node ; Continue at move_node.
 move_s
-        cmpa    #DIR_S
-        bne     move_w
-        inc     PRES_NAME_ROW
-        inc     PLAYER_CELL_Y
-        bra     move_node
+        cmpa    #DIR_S ; Compare A with DIR_S to set branch flags.
+        bne     move_w ; Branch to move_w if A differs from DIR_S.
+        inc     PRES_NAME_ROW ; Increment pres name row and update N and Z.
+        inc     PLAYER_CELL_Y ; Increment player cell row and update N and Z.
+        bra     move_node ; Continue at move_node.
 move_w
-        cmpa    #DIR_W
-        bne     move_e
-        dec     PRES_NAME_COL
-        dec     PLAYER_CELL_X
-        bra     move_node
+        cmpa    #DIR_W ; Compare A with DIR_W to set branch flags.
+        bne     move_e ; Branch to move_e if A differs from DIR_W.
+        dec     PRES_NAME_COL ; Decrement pres name col and update N and Z.
+        dec     PLAYER_CELL_X ; Decrement player cell column and update N and Z.
+        bra     move_node ; Continue at move_node.
 move_e
-        inc     PRES_NAME_COL
-        inc     PLAYER_CELL_X
-        bra     move_node
+        inc     PRES_NAME_COL ; Increment pres name col and update N and Z.
+        inc     PLAYER_CELL_X ; Increment player cell column and update N and Z.
+        bra     move_node ; Continue at move_node.
+; A partial movement still requires a new cursor frame and owner-local background snapshot.
 name_cursor_redraw
-        lbsr    update_name_frame
-        clra
-        rts
+        lbsr    update_name_frame ; Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 move_node
-        bsr     name_cell_arrival
-        tsta
-        bne     move_end
-        lbsr    update_name_frame
-        clra
-        rts
+        bsr     name_cell_arrival ; Apply the authored key at the cursor's cell to the pending name.
+        tsta ; Set N and Z from A.
+        bne     move_end ; Branch to move_end when A is nonzero.
+        lbsr    update_name_frame ; Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 move_end
-        lbsr    update_name_frame
-        lda     #1
-        rts
+        lbsr    update_name_frame ; Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 
+; === Subroutine ===
+; Name: name_can_move
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Probe one cardinal edge and return the complete cell mask where available.
+; Deep dive: scores-turns-and-pause
+; Arguments: A=cardinal direction. Live PLAYER_CELL_X/Y hold the probe anchor.
+; Returns: A=0 and Z set for blocked, A=1 and Z clear for open. B retains the full cell mask.
+; Clobbers: A, B, X, CC
+; Reads: Cell coordinates and an authored cold edge-mask byte.
+; Writes: PRES_NAME_TILE scratch and PAR5.
+; Side effects: Maps the relevant cold page and restores PAR5 to page $34.
+; Invariants: The shared profile reserves the high nibble for swept-edge hazards and uses the low nibble
+;   for direction bits.
+; Other entry points: None
+; === End ===
 name_can_move
-        sta     PRES_NAME_TILE
-        lda     PLAYER_CELL_Y
-        ldb     #24
-        mul
-        addb    PLAYER_CELL_X
-        adca    #0
-        subd    #8
-        addd    #PRESENTATION_NAME_ENTRY_FULL_EDGE_MASK_TABLE
-        jsr     PRES_MODULE_COLD_PTR
-        ldb     ,x
-        lda     #$34
-        sta     PAR5
-        lda     PRES_NAME_TILE
-        cmpa    #DIR_N
-        beq     name_can_n
-        cmpa    #DIR_E
-        beq     name_can_e
-        cmpa    #DIR_S
-        beq     name_can_s
-        bitb    #8
-        bra     name_can_result
+        sta     PRES_NAME_TILE ; Store A in name action or probe direction scratch.
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        ldb     #24 ; Use 24 in B.
+        mul ; Multiply unsigned A by B. The 16-bit product in D is the byte offset.
+        addb    PLAYER_CELL_X ; Add memory at player cell column to B.
+        adca    #0 ; Add 0 and carry to A.
+        subd    #8 ; Subtract 8 from D.
+        addd    #PRESENTATION_NAME_ENTRY_FULL_EDGE_MASK_TABLE ; Add PRESENTATION_NAME_ENTRY_FULL_EDGE_MASK_TABLE to D.
+        jsr     PRES_MODULE_COLD_PTR ; Map the cold payload page and resolve its address.
+        ldb     ,x ; Load B from X.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        lda     PRES_NAME_TILE ; Read name action or probe direction scratch into A.
+        cmpa    #DIR_N ; Compare A with DIR_N to set branch flags.
+        beq     name_can_n ; Branch to name_can_n if A equals DIR_N.
+        cmpa    #DIR_E ; Compare A with DIR_E to set branch flags.
+        beq     name_can_e ; Branch to name_can_e if A equals DIR_E.
+        cmpa    #DIR_S ; Compare A with DIR_S to set branch flags.
+        beq     name_can_s ; Branch to name_can_s if A equals DIR_S.
+        bitb    #8 ; Test B against 8 while preserving the accumulator.
+        bra     name_can_result ; Continue at name_can_result.
 name_can_n
-        bitb    #1
-        bra     name_can_result
+        bitb    #1 ; Test B against 1 while preserving the accumulator.
+        bra     name_can_result ; Continue at name_can_result.
 name_can_e
-        bitb    #2
-        bra     name_can_result
+        bitb    #2 ; Test B against 2 while preserving the accumulator.
+        bra     name_can_result ; Continue at name_can_result.
 name_can_s
-        bitb    #4
+        bitb    #4 ; Test B against 4 while preserving the accumulator.
 name_can_result
-        beq     name_can_blocked
-        lda     #1
-        rts
+        beq     name_can_blocked ; Branch to name_can_blocked if B and 4 have no set bit in common.
+        lda     #1 ; Use 1 in A.
+        rts ; Return with the result set on the preceding line.
 name_can_blocked
-        clra
-        rts
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 
+; === Subroutine ===
+; Name: name_cell_arrival
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Apply the authored key at the cursor's cell to the pending name.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: A reports the local action result.
+; Clobbers: A, B, X, CC
+; Reads: Cursor cell, cold action records, and current name length.
+; Writes: Pending glyphs, length or completion state.
+; Side effects: Borrows the cold atlas window and can hand off a completed name in the legacy path.
+; Invariants: The action table has three-byte records. Name length stays between zero and seven.
+; Other entry points: None
+; === End ===
 name_cell_arrival
-        ldd     #PRESENTATION_NAME_ENTRY_ACTION_TABLE
-        jsr     PRES_MODULE_COLD_PTR
-        ldb     #PRESENTATION_NAME_ENTRY_ACTION_BYTES/3
+        ldd     #PRESENTATION_NAME_ENTRY_ACTION_TABLE ; Use PRESENTATION_NAME_ENTRY_ACTION_TABLE in D.
+        jsr     PRES_MODULE_COLD_PTR ; Map the cold payload page and resolve its address.
+        ldb     #PRESENTATION_NAME_ENTRY_ACTION_BYTES/3 ; Use PRESENTATION_NAME_ENTRY_ACTION_BYTES/3 in B.
+; Compare the screen-space cursor against the local 24-column action table. Subtract eight columns before comparing the X coordinate.
 name_action_loop
         ; The generated action table is local to the 24-cell maze window;
         ; player coordinates remain screen-space columns 8..31.
-        lda     PLAYER_CELL_X
-        suba    #8
-        cmpa    ,x
-        bne     name_action_next
-        lda     PLAYER_CELL_Y
-        cmpa    1,x
-        bne     name_action_next
-        lda     2,x
-        sta     PRES_NAME_TILE
-        cmpa    #PRES_NAME_END
-        beq     name_action_end
-        lda     #$34
-        sta     PAR5
-        lda     PRES_NAME_TILE
-        cmpa    #PRES_NAME_CL
-        beq     name_action_cl
-        lda     PRES_NAME_LEN
-        cmpa    #7
-        bhs     name_action_done
-        tfr     a,b
-        ldx     #PRES_PENDING_NAME
-        abx
-        lda     PRES_NAME_TILE
-        sta     ,x
-        inc     PRES_NAME_LEN
-        bra     name_action_done
+        lda     PLAYER_CELL_X ; Read player cell column into A.
+        suba    #8 ; Subtract 8 from A.
+        cmpa    ,x ; Compare A with memory at X to set branch flags.
+        bne     name_action_next ; Branch to name_action_next if A differs from memory at X.
+        lda     PLAYER_CELL_Y ; Read player cell row into A.
+        cmpa    1,x ; Compare A with memory at X plus 1 to set branch flags.
+        bne     name_action_next ; Branch to name_action_next if A differs from memory at X plus 1.
+        lda     2,x ; Load A from X plus 2.
+        sta     PRES_NAME_TILE ; Store A in name action or probe direction scratch.
+        cmpa    #PRES_NAME_END ; Compare A with PRES_NAME_END to set branch flags.
+        beq     name_action_end ; Branch to name_action_end if A equals PRES_NAME_END.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        lda     PRES_NAME_TILE ; Read name action or probe direction scratch into A.
+        cmpa    #PRES_NAME_CL ; Compare A with PRES_NAME_CL to set branch flags.
+        beq     name_action_cl ; Branch to name_action_cl if A equals PRES_NAME_CL.
+        lda     PRES_NAME_LEN ; Read pres name len into A.
+        cmpa    #7 ; Compare A with 7 to set branch flags.
+        bhs     name_action_done ; Branch to name_action_done if A is at least 7.
+        tfr     a,b ; Copy A into B without changing flags.
+        ldx     #PRES_PENDING_NAME ; Point X at pres pending name.
+        abx ; Index X by the unsigned byte in B.
+        lda     PRES_NAME_TILE ; Read name action or probe direction scratch into A.
+        sta     ,x ; Store A in X.
+        inc     PRES_NAME_LEN ; Increment pres name len and update N and Z.
+        bra     name_action_done ; Continue at name_action_done.
+; Erase the most recent glyph only if one exists. Replace it with the authored blank so painting the whole field removes it.
 name_action_cl
-        tst     PRES_NAME_LEN
-        beq     name_action_done
-        dec     PRES_NAME_LEN
-        ldx     #PRES_PENDING_NAME
-        lda     PRES_NAME_LEN
-        tfr     a,b
-        abx
-        ldb     #PRES_HS_BLACK
-        stb     ,x
+        tst     PRES_NAME_LEN ; Set N and Z from pres name len.
+        beq     name_action_done ; Branch to name_action_done when pres name len is zero.
+        dec     PRES_NAME_LEN ; Decrement pres name len and update N and Z.
+        ldx     #PRES_PENDING_NAME ; Point X at pres pending name.
+        lda     PRES_NAME_LEN ; Read pres name len into A.
+        tfr     a,b ; Copy A into B without changing flags.
+        abx ; Index X by the unsigned byte in B.
+        ldb     #PRES_HS_BLACK ; Use PRES_HS_BLACK in B.
+        stb     ,x ; Store B in X.
 name_action_done
-        clra
-        rts
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 name_action_next
-        leax    3,x
-        decb
-        bne     name_action_loop
-        clra
-        rts
+        leax    3,x ; Advance to the next three-byte action record.
+        decb ; Decrement B and update N and Z.
+        bne     name_action_loop ; Branch to name_action_loop when B is nonzero.
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
+; Handle the authored END action at the cursor cell and let this profile complete Name Entry.
 name_action_end
-        inc     PRES_NAME_FLAGS
-        clra
-        rts
+        inc     PRES_NAME_FLAGS ; Increment pres name flags and update N and Z.
+        clra ; Clear A and set Z.
+        rts ; Return with the result set on the preceding line.
 
         ifne    0
 commit_name
-        lda     PRES_INSERT
-        cmpa    #$FF
-        beq     commit_done
-        sta     PRES_TMP_H
-        ldx     #PRES_HIGHSCORE_BASE+70
-        ldu     #PRES_HIGHSCORE_BASE+80
+        lda     PRES_INSERT ; Read pending insertion rank into A.
+        cmpa    #$FF ; Compare A with $FF to set branch flags.
+        beq     commit_done ; Branch to commit_done if A equals $FF.
+        sta     PRES_TMP_H ; Store A in first presentation scratch byte.
+        ldx     #PRES_HIGHSCORE_BASE+70 ; Point X at PRES_HIGHSCORE_BASE+70.
+        ldu     #PRES_HIGHSCORE_BASE+80 ; Point U at PRES_HIGHSCORE_BASE+80.
 commit_shift
-        lda     PRES_TMP_H
-        cmpa    PRES_INSERT
-        blo     commit_write
-        ldb     #10
+        lda     PRES_TMP_H ; Read first presentation scratch byte into A.
+        cmpa    PRES_INSERT ; Compare A with memory at pending insertion rank to set branch flags.
+        blo     commit_write ; Branch to commit_write if A is below memory at pending insertion rank.
+        ldb     #10 ; Use 10 in B.
 commit_record
-        lda     ,x+
-        sta     ,u+
-        decb
-        bne     commit_record
-        leax    -20,x
-        leau    -20,u
-        dec     PRES_TMP_H
-        bra     commit_shift
+        lda     ,x+ ; Read the current source element into A and advance X.
+        sta     ,u+ ; Store A in U with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     commit_record ; Branch to commit_record when B is nonzero.
+        leax    -20,x ; Advance X to X plus -20.
+        leau    -20,u ; Advance U to U plus -20.
+        dec     PRES_TMP_H ; Decrement first presentation scratch byte and update N and Z.
+        bra     commit_shift ; Continue at commit_shift.
 commit_write
-        ldx     #PRES_HIGHSCORE_BASE
-        ldb     PRES_INSERT
+        ldx     #PRES_HIGHSCORE_BASE ; Point X at pres highscore base.
+        ldb     PRES_INSERT ; Read pending insertion rank into B.
 commit_find
-        beq     commit_score
-        leax    10,x
-        decb
-        bra     commit_find
+        beq     commit_score ; Branch to commit_score on zero.
+        leax    10,x ; Advance X to X plus 10.
+        decb ; Decrement B and update N and Z.
+        bra     commit_find ; Continue at commit_find.
 commit_score
-        lda     PRES_SCORE_H
-        sta     ,x+
-        lda     PRES_SCORE_M
-        sta     ,x+
-        lda     PRES_SCORE_L
-        sta     ,x+
-        ldu     #PRES_PENDING_NAME
-        ldb     #7
+        lda     PRES_SCORE_H ; Read high pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        lda     PRES_SCORE_M ; Read middle pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        lda     PRES_SCORE_L ; Read low pending score byte into A.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        ldu     #PRES_PENDING_NAME ; Point U at pres pending name.
+        ldb     #7 ; Use 7 in B.
 commit_name_loop
-        lda     ,u+
-        sta     ,x+
-        decb
-        bne     commit_name_loop
+        lda     ,u+ ; Load A from U with postincrement by 1.
+        sta     ,x+ ; Store A in X with postincrement by 1.
+        decb ; Decrement B and update N and Z.
+        bne     commit_name_loop ; Branch to commit_name_loop when B is nonzero.
 commit_done
-        rts
+        rts ; Return to the address on the system stack.
         endc
+
+; === Subroutine ===
+; Name: render_name_screen
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Map prepared BACK and hydrate entry fields and initial cursor state.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Pending record and rank, current screen state, and initial cursor destination.
+; Writes: Name Entry pixels, cursor motion and owner save state.
+; Side effects: Uses the framebuffer mapper and calls score, name, and cursor painters.
+; Invariants: Initial cursor sampling occurs after static fields are painted.
+; Other entry points: None
+; === End ===
 render_name_screen
-        clr     PRES_NAME_STEPS
+        clr     PRES_NAME_STEPS ; Clear remaining cursor steps and set Z.
         ifeq    COMPLETE_PHASE_AUX
-        lbsr    prepare_name
+        lbsr    prepare_name ; Qualify the current score and reset the local Name Entry cursor and pending fields.
         endc
-        jsr     PRES_MODULE_MAP_BACK
-        bsr     draw_name_fields
-        bsr     draw_entry_scores
-        lbsr    capture_initial
-        lbsr    draw_cursor
-        rts
+        jsr     PRES_MODULE_MAP_BACK ; Map the active BACK framebuffer.
+        bsr     draw_name_fields ; Paint the pending name and the TOP name appropriate to the insertion rank.
+        bsr     draw_entry_scores ; Paint the entry score and the existing or preview TOP values at their authored destinations.
+        lbsr    capture_initial ; Seed both framebuffer owners' cursor origins and saved backgrounds.
+        lbsr    draw_cursor ; Tail-call the resident player renderer at the Name Entry cursor position.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_name_fields
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Paint the pending name and the TOP name appropriate to the insertion rank.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, CC
+; Reads: Pending name, insertion rank, and first ranked name.
+; Writes: Two Name Entry name spans on BACK.
+; Side effects: Calls draw_record_name.
+; Invariants: A rank-zero candidate supplies the preview TOP name.
+; Other entry points: None
+; === End ===
 draw_name_fields
-        ldx     #PRES_PENDING_NAME
-        ldy     #PRESENTATION_NAME_ENTRY_NAME_DST
-        lbsr    draw_record_name
-        lda     PRES_INSERT
-        bne     entry_name_top_old
-        ldx     #PRES_PENDING_NAME
-        bra     entry_name_top_draw
+        ldx     #PRES_PENDING_NAME ; Point X at pres pending name.
+        ldy     #PRESENTATION_NAME_ENTRY_NAME_DST ; Point Y at PRESENTATION_NAME_ENTRY_NAME_DST.
+        lbsr    draw_record_name ; Paint the fixed-width name component of a ranking record.
+        lda     PRES_INSERT ; Read pending insertion rank into A.
+        bne     entry_name_top_old ; Branch to entry_name_top_old on nonzero.
+        ldx     #PRES_PENDING_NAME ; Point X at pres pending name.
+        bra     entry_name_top_draw ; Continue at entry_name_top_draw.
 entry_name_top_old
-        ldx     #PRES_HIGHSCORE_BASE+3
+        ldx     #PRES_HIGHSCORE_BASE+3 ; Point X at PRES_HIGHSCORE_BASE+3.
 entry_name_top_draw
-        ldy     #PRESENTATION_NAME_ENTRY_TOP_NAME_DST
-        lbsr    draw_record_name
+        ldy     #PRESENTATION_NAME_ENTRY_TOP_NAME_DST ; Point Y at PRESENTATION_NAME_ENTRY_TOP_NAME_DST.
+        lbsr    draw_record_name ; Paint the fixed-width name component of a ranking record.
 draw_name_done
-        rts
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_entry_scores
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Paint the entry score and the existing or preview TOP values at their authored
+;   destinations.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: As for the shared score painter, plus A, X and Y.
+; Reads: Pending score, insertion index, and the current first rank.
+; Writes: Name Entry score spans on prepared BACK.
+; Side effects: Calls draw_score.
+; Invariants: Only a rank-zero candidate replaces displayed TOP before commit.
+; Other entry points: None
+; === End ===
 draw_entry_scores
-        ldb     #TEXT_SCORE
-        ldx     #PRES_SCORE_H
-        ldy     #PRESENTATION_NAME_ENTRY_SCORE_DST
-        lbsr    draw_score
-        lda     PRES_INSERT
-        bne     entry_top_old
-        ldb     #TEXT_SCORE
-        ldx     #PRES_SCORE_H
-        bra     entry_top_right
+        ldb     #TEXT_SCORE ; Use TEXT_SCORE in B.
+        ldx     #PRES_SCORE_H ; Point X at high pending score byte.
+        ldy     #PRESENTATION_NAME_ENTRY_SCORE_DST ; Point Y at PRESENTATION_NAME_ENTRY_SCORE_DST.
+        lbsr    draw_score ; Forward a packed-decimal score and its destination to the shared presentation score painter.
+        lda     PRES_INSERT ; Read pending insertion rank into A.
+        bne     entry_top_old ; Branch to entry_top_old on nonzero.
+        ldb     #TEXT_SCORE ; Use TEXT_SCORE in B.
+        ldx     #PRES_SCORE_H ; Point X at high pending score byte.
+        bra     entry_top_right ; Continue at entry_top_right.
+; The pending score belongs below the first row. Use the current table leader for TOP.
 entry_top_old
-        ldb     #TEXT_HIGH_SCORE
-        ldx     #PRES_HIGHSCORE_BASE
+        ldb     #TEXT_HIGH_SCORE ; Use TEXT_HIGH_SCORE in B.
+        ldx     #PRES_HIGHSCORE_BASE ; Point X at pres highscore base.
 entry_top_right
-        ldy     #PRESENTATION_NAME_ENTRY_TOP_RIGHT_DST
-        bsr     draw_score
-        lda     PRES_INSERT
-        bne     entry_top_left_old
-        ldb     #TEXT_SCORE
-        ldx     #PRES_SCORE_H
-        bra     entry_top_left
+        ldy     #PRESENTATION_NAME_ENTRY_TOP_RIGHT_DST ; Point Y at PRESENTATION_NAME_ENTRY_TOP_RIGHT_DST.
+        bsr     draw_score ; Forward a packed-decimal score and its destination to the shared presentation score painter.
+        lda     PRES_INSERT ; Read pending insertion rank into A.
+        bne     entry_top_left_old ; Branch to entry_top_left_old on nonzero.
+        ldb     #TEXT_SCORE ; Use TEXT_SCORE in B.
+        ldx     #PRES_SCORE_H ; Point X at high pending score byte.
+        bra     entry_top_left ; Continue at entry_top_left.
 entry_top_left_old
-        ldb     #TEXT_HIGH_SCORE
-        ldx     #PRES_HIGHSCORE_BASE
+        ldb     #TEXT_HIGH_SCORE ; Use TEXT_HIGH_SCORE in B.
+        ldx     #PRES_HIGHSCORE_BASE ; Point X at pres highscore base.
 entry_top_left
-        ldy     #PRESENTATION_NAME_ENTRY_TOP_DST
-        lbsr    draw_score
-        rts
+        ldy     #PRESENTATION_NAME_ENTRY_TOP_DST ; Point Y at PRESENTATION_NAME_ENTRY_TOP_DST.
+        lbsr    draw_score ; Forward a packed-decimal score and its destination to the shared presentation score painter.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: render_high_score
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Map BACK and paint the High Score screen with its legacy ranking renderer.
+; Deep dive: scores-turns-and-pause
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Rank state and authored framebuffer destinations.
+; Writes: Ranking pixels on prepared BACK.
+; Side effects: Calls the framebuffer mapper and ranking painter.
+; Invariants: The painter follows the legacy authored fallback for unopened ranking records.
+; Other entry points: None
+; === End ===
 render_high_score
-        jsr     PRES_MODULE_MAP_BACK
-        bsr     draw_high_score_screen
-        rts
+        jsr     PRES_MODULE_MAP_BACK ; Map the active BACK framebuffer.
+        bsr     draw_high_score_screen ; Walk the ranked records from TOP through the remaining rows.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_high_score_screen
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Walk the ranked records from TOP through the remaining rows.
+; Deep dive: scores-turns-and-pause
+; Arguments: X and U are initialized locally.
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Table records and authored destination geometry.
+; Writes: Prepared ranking screen pixels.
+; Side effects: Calls draw_high_score_entry for each row.
+; Invariants: The first row uses the separately authored TOP span.
+; Other entry points: None
+; === End ===
 draw_high_score_screen
-        ldx     #PRES_HIGHSCORE_BASE
-        ldu     #PRESENTATION_HIGHSCORE_TOP_NAME_DST
-        ldy     #PRESENTATION_HIGHSCORE_TOP_SCORE_DST
-        bsr     draw_high_score_entry
+        ldx     #PRES_HIGHSCORE_BASE ; Point X at pres highscore base.
+        ldu     #PRESENTATION_HIGHSCORE_TOP_NAME_DST ; Point U at PRESENTATION_HIGHSCORE_TOP_NAME_DST.
+        ldy     #PRESENTATION_HIGHSCORE_TOP_SCORE_DST ; Point Y at PRESENTATION_HIGHSCORE_TOP_SCORE_DST.
+        bsr     draw_high_score_entry ; Render a single rank record's name and score at its paired destinations.
         ; The first call paints row 1. Continue with record 2 at its authored
         ; destination; subsequent rows are one tile row apart.
-        ldx     #PRES_HIGHSCORE_BASE+PRESENTATION_HIGHSCORE_RECORD_BYTES
-        ldu     #PRESENTATION_HIGHSCORE_RANK_02_NAME_DST
-        ldy     #PRESENTATION_HIGHSCORE_RANK_02_SCORE_DST
-        ldb     #PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1
+        ldx     #PRES_HIGHSCORE_BASE+PRESENTATION_HIGHSCORE_RECORD_BYTES ; Point X at PRES_HIGHSCORE_BASE+PRESENTATION_HIGHSCORE_RECORD_BYTES.
+        ldu     #PRESENTATION_HIGHSCORE_RANK_02_NAME_DST ; Point U at PRESENTATION_HIGHSCORE_RANK_02_NAME_DST.
+        ldy     #PRESENTATION_HIGHSCORE_RANK_02_SCORE_DST ; Point Y at PRESENTATION_HIGHSCORE_RANK_02_SCORE_DST.
+        ldb     #PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1 ; Use PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1 in B.
 draw_high_score_rows
-        pshs    b
-        lda     PRES_HS_READY
-        bne     draw_high_score_row_ready
-        cmpb    #PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1
-        beq     draw_high_score_row_ready
-        ldx     #highscore_default_record_data
+        pshs    b ; Save B on the system stack.
+        lda     PRES_HS_READY ; Read ranking initialization flag into A.
+        bne     draw_high_score_row_ready ; Branch to draw_high_score_row_ready on nonzero.
+        cmpb    #PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1 ; Compare B with PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1 to set branch flags.
+        beq     draw_high_score_row_ready ; Branch to draw_high_score_row_ready if B equals PRESENTATION_HIGHSCORE_DISPLAY_ROWS-1.
+        ldx     #highscore_default_record_data ; Point X at highscore default record data.
 draw_high_score_row_ready
-        bsr     draw_high_score_entry
-        puls    b
-        leau    PRESENTATION_HIGHSCORE_ROW_STRIDE,u
-        leay    PRESENTATION_HIGHSCORE_ROW_STRIDE,y
-        decb
-        bne     draw_high_score_rows
-        rts
+        bsr     draw_high_score_entry ; Render a single rank record's name and score at its paired destinations.
+        puls    b ; Restore B from the system stack.
+        leau    PRESENTATION_HIGHSCORE_ROW_STRIDE,u ; Advance U to U plus PRESENTATION_HIGHSCORE_ROW_STRIDE.
+        leay    PRESENTATION_HIGHSCORE_ROW_STRIDE,y ; Advance Y to Y plus PRESENTATION_HIGHSCORE_ROW_STRIDE.
+        decb ; Decrement B and update N and Z.
+        bne     draw_high_score_rows ; Branch to draw_high_score_rows when B is nonzero.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_high_score_entry
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Render a single rank record's name and score at its paired destinations.
+; Deep dive: scores-turns-and-pause
+; Arguments: X=record start, U=name destination.
+; Returns: X advances to the next record on the normal painter path. U is restored.
+; Clobbers: A, B, X, Y, CC
+; Reads: Three score bytes, seven name glyphs, and destination geometry.
+; Writes: Name and score pixels, and record-pointer scratch.
+; Side effects: Calls the name and score painters.
+; Invariants: The record remains ten bytes wide.
+; Other entry points: None
+; === End ===
 draw_high_score_entry
-        stx     PRES_NAME_PTR
-        pshs    u,y
-        tfr     u,y
-        ldx     PRES_NAME_PTR
-        leax    3,x
-        bsr     draw_record_name
-        puls    u,y
-        pshs    u,y
-        tfr     u,y
-        leay    PRESENTATION_HIGHSCORE_SCORE_NAME_DELTA,y
-        ldx     PRES_NAME_PTR
-        ldb     #TEXT_HIGH_SCORE
-        bsr     draw_score
-        puls    u,y
-        leax    7,x
-        rts
+        stx     PRES_NAME_PTR ; Store X in callback continuation word.
+        pshs    u,y ; Save U, Y on the system stack.
+        tfr     u,y ; Copy U into Y without changing flags.
+        ldx     PRES_NAME_PTR ; Read callback continuation word into X.
+        leax    3,x ; Advance X to X plus 3.
+        bsr     draw_record_name ; Paint the fixed-width name component of a ranking record.
+        puls    u,y ; Restore U, Y from the system stack.
+        pshs    u,y ; Save U, Y on the system stack.
+        tfr     u,y ; Copy U into Y without changing flags.
+        leay    PRESENTATION_HIGHSCORE_SCORE_NAME_DELTA,y ; Advance Y to Y plus PRESENTATION_HIGHSCORE_SCORE_NAME_DELTA.
+        ldx     PRES_NAME_PTR ; Read callback continuation word into X.
+        ldb     #TEXT_HIGH_SCORE ; Use TEXT_HIGH_SCORE in B.
+        bsr     draw_score ; Forward a packed-decimal score and its destination to the shared presentation score painter.
+        puls    u,y ; Restore U, Y from the system stack.
+        leax    7,x ; Advance X to X plus 7.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_record_name
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Paint the fixed-width name component of a ranking record.
+; Deep dive: scores-turns-and-pause
+; Arguments: X=first glyph, Y=destination.
+; Returns: X and Y advance through the seven-cell name.
+; Clobbers: A, B, X, Y, CC
+; Reads: Seven stored glyphs and presentation tile data.
+; Writes: Prepared BACK name cells and PAR5 mapping.
+; Side effects: Calls the presentation tile renderer once per glyph.
+; Invariants: A zero glyph is replaced with the authored black tile.
+; Other entry points: None
+; === End ===
 draw_record_name
-        ldb     #PRESENTATION_HIGHSCORE_NAME_BYTES
+        ldb     #PRESENTATION_HIGHSCORE_NAME_BYTES ; Use PRESENTATION_HIGHSCORE_NAME_BYTES in B.
 record_name_loop
-        lda     #$34
-        sta     PAR5
-        lda     ,x+
-        pshs    b,x,y
-        tsta
-        bne     record_name_tile
-        ldb     #PRES_HS_BLACK
-        bra     record_name_draw
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        lda     ,x+ ; Read the current source element into A and advance X.
+        pshs    b,x,y ; Save B, X, Y on the system stack.
+        tsta ; Set N and Z from A.
+        bne     record_name_tile ; Branch to record_name_tile when A is nonzero.
+        ldb     #PRES_HS_BLACK ; Use PRES_HS_BLACK in B.
+        bra     record_name_draw ; Continue at record_name_draw.
 record_name_tile
-        tfr     a,b
+        tfr     a,b ; Copy A into B without changing flags.
 record_name_draw
-        jsr     PRES_MODULE_DRAW_TILE
-        puls    b,x,y
-        leay    4,y
-        decb
-        bne     record_name_loop
-        rts
+        jsr     PRES_MODULE_DRAW_TILE ; Draw a presentation tile by ID.
+        puls    b,x,y ; Restore B, X, Y from the system stack.
+        leay    4,y ; Advance Y to Y plus 4.
+        decb ; Decrement B and update N and Z.
+        bne     record_name_loop ; Branch to record_name_loop when B is nonzero.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_score
+; Type: Subroutine
+; Category: Scores and turns
+; Summary: Forward a packed-decimal score and its destination to the shared presentation score
+;   painter.
+; Deep dive: scores-turns-and-pause
+; Arguments: X=score bytes, Y=destination. Other painter inputs follow PRES_MODULE_DRAW_SCORE.
+; Returns: As for PRES_MODULE_DRAW_SCORE.
+; Clobbers: As for PRES_MODULE_DRAW_SCORE.
+; Reads: Packed score and shared score glyph resources.
+; Writes: Prepared score pixels.
+; Side effects: Tail-jumps to the shared painter.
+; Invariants: The score format is three packed-decimal bytes.
+; Other entry points: None
+; === End ===
 draw_score
-        jmp     PRES_MODULE_DRAW_SCORE
+        jmp     PRES_MODULE_DRAW_SCORE ; Tail-transfer to PRES_MODULE_DRAW_SCORE.
 
+; === Subroutine ===
+; Name: capture_initial
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Seed both framebuffer owners' cursor origins and saved backgrounds.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Initial cursor destination and prepared BACK.
+; Writes: PLAYER_FB, both saved origins, and both 128-byte save areas.
+; Side effects: Selects page $34 through PAR5.
+; Invariants: Cursor starts at the same logical position on both owners.
+; Other entry points: None
+; === End ===
 capture_initial
-        lda     #$34
-        sta     PAR5
-        ldx     #PRESENTATION_NAME_ENTRY_CURSOR_DST
-        stx     PLAYER_FB
-        stx     PRES_NAME_PTR_A
-        stx     PRES_NAME_PTR_B
-        ldu     #PRES_CURSOR_SAVE_A
-        bsr     capture_cursor
-        ldx     #PRES_CURSOR_SAVE_A
-        ldu     #PRES_CURSOR_SAVE_B
-        ldy     #64
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        ldx     #PRESENTATION_NAME_ENTRY_CURSOR_DST ; Point X at PRESENTATION_NAME_ENTRY_CURSOR_DST.
+        stx     PLAYER_FB ; Store X in cursor framebuffer pointer.
+        stx     PRES_NAME_PTR_A ; Store X in pres name ptr a.
+        stx     PRES_NAME_PTR_B ; Store X in pres name ptr b.
+        ldu     #PRES_CURSOR_SAVE_A ; Point U at pres cursor save a.
+        bsr     capture_cursor ; Save the 16-scanline cursor footprint from BACK into a contiguous buffer.
+        ldx     #PRES_CURSOR_SAVE_A ; Point X at pres cursor save a.
+        ldu     #PRES_CURSOR_SAVE_B ; Point U at pres cursor save b.
+        ldy     #64 ; Point Y at 64.
 capture_copy
-        ldd     ,x++
-        std     ,u++
-        leay    -1,y
-        bne     capture_copy
-        rts
+        ldd     ,x++ ; Fetch a two-byte source word and advance X.
+        std     ,u++ ; Append the pixel word to the contiguous save area.
+        leay    -1,y ; Count down the remaining rows or bytes in Y and set Z when exhausted.
+        bne     capture_copy ; Branch to capture_copy on nonzero.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: update_name_frame
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: As for PRES_MAIN_FB_FINISH.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: BACK identity, name fields, cursor state, and owner save pairs.
+; Writes: Prepared BACK pixels and current owner snapshot.
+; Side effects: Calls prepare and finish and maps framebuffer pages for the painter.
+; Invariants: Restore the old footprint, repaint names, capture the new footprint, then draw the cursor
+;   in that order.
+; Other entry points: None
+; === End ===
 update_name_frame
-        lda     FB_BACK_ID
-        sta     PRES_NAME_OWNER
-        lda     #$34
-        sta     PAR5
-        jsr     PRES_MAIN_FB_PREPARE
-        jsr     PRES_MODULE_MAP_BACK
-        bsr     restore_cursor
-        lbsr    draw_name_fields
-        bsr     capture_owner
-        bsr     draw_cursor
-        lda     #$34
-        sta     PAR5
-        jmp     PRES_MAIN_FB_FINISH
+        lda     FB_BACK_ID ; Read BACK owner ID into A.
+        sta     PRES_NAME_OWNER ; Store A in pres name owner.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        jsr     PRES_MAIN_FB_PREPARE ; Prepare BACK in the resident framebuffer owner.
+        jsr     PRES_MODULE_MAP_BACK ; Map the active BACK framebuffer.
+        bsr     restore_cursor ; Restore the saved background of the current framebuffer owner.
+        lbsr    draw_name_fields ; Paint the pending name and the TOP name appropriate to the insertion rank.
+        bsr     capture_owner ; Record the new cursor origin and save its background for the painted owner.
+        bsr     draw_cursor ; Tail-call the resident player renderer at the Name Entry cursor position.
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        jmp     PRES_MAIN_FB_FINISH ; Finish and request publication through the resident owner.
 
+; === Subroutine ===
+; Name: capture_cursor
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Save the 16-scanline cursor footprint from BACK into a contiguous buffer.
+; Deep dive: framebuffer-publication
+; Arguments: X=source, U=128-byte destination.
+; Returns: X and U advance. Y is exhausted.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Eight framebuffer bytes per scanline.
+; Writes: 128 saved background bytes.
+; Side effects: None
+; Invariants: Framebuffer pitch is 160 bytes and the save area has no row padding.
+; Other entry points: None
+; === End ===
 capture_cursor
-        ldy     #16
+        ldy     #16 ; Point Y at 16.
+; Copy four words of pixels, then skip the rest of the 160-byte framebuffer scanline.
 capture_row
-        ldd     ,x++
-        std     ,u++
-        ldd     ,x++
-        std     ,u++
-        ldd     ,x++
-        std     ,u++
-        ldd     ,x++
-        std     ,u++
-        leax    152,x
-        leay    -1,y
-        bne     capture_row
-        rts
+        ldd     ,x++ ; Fetch a two-byte source word and advance X.
+        std     ,u++ ; Append the pixel word to the contiguous save area.
+        ldd     ,x++ ; Fetch a two-byte source word and advance X.
+        std     ,u++ ; Append the pixel word to the contiguous save area.
+        ldd     ,x++ ; Fetch a two-byte source word and advance X.
+        std     ,u++ ; Append the pixel word to the contiguous save area.
+        ldd     ,x++ ; Fetch a two-byte source word and advance X.
+        std     ,u++ ; Append the pixel word to the contiguous save area.
+        leax    152,x ; Skip the remainder of the 160-byte scanline.
+        leay    -1,y ; Count down the remaining rows or bytes in Y and set Z when exhausted.
+        bne     capture_row ; Branch to capture_row on nonzero.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: restore_cursor
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Restore the saved background of the current framebuffer owner.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Owner selector, saved origin, and corresponding 128-byte background.
+; Writes: Sixteen eight-byte scanline spans in BACK.
+; Side effects: Selects page $34 through PAR5.
+; Invariants: Use the matching owner's save area and old origin.
+; Other entry points: None
+; === End ===
 restore_cursor
-        lda     #$34
-        sta     PAR5
-        lda     PRES_NAME_OWNER
-        beq     restore_a
-        ldu     #PRES_CURSOR_SAVE_B
-        ldx     PRES_NAME_PTR_B
-        bra     restore_ready
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        lda     PRES_NAME_OWNER ; Read pres name owner into A.
+        beq     restore_a ; Branch to restore_a on zero.
+        ldu     #PRES_CURSOR_SAVE_B ; Point U at pres cursor save b.
+        ldx     PRES_NAME_PTR_B ; Read pres name ptr b into X.
+        bra     restore_ready ; Continue at restore_ready.
 restore_a
-        ldu     #PRES_CURSOR_SAVE_A
-        ldx     PRES_NAME_PTR_A
+        ldu     #PRES_CURSOR_SAVE_A ; Point U at pres cursor save a.
+        ldx     PRES_NAME_PTR_A ; Read pres name ptr a into X.
 restore_ready
-        ldy     #16
+        ldy     #16 ; Point Y at 16.
+; Replay the contiguous saved words into the owner-specific rectangle using the framebuffer stride.
 restore_row
-        ldd     ,u++
-        std     ,x++
-        ldd     ,u++
-        std     ,x++
-        ldd     ,u++
-        std     ,x++
-        ldd     ,u++
-        std     ,x++
-        leax    152,x
-        leay    -1,y
-        bne     restore_row
-        rts
+        ldd     ,u++ ; Fetch the next saved pixel word and advance U.
+        std     ,x++ ; Restore or write the pixel word and advance X.
+        ldd     ,u++ ; Fetch the next saved pixel word and advance U.
+        std     ,x++ ; Restore or write the pixel word and advance X.
+        ldd     ,u++ ; Fetch the next saved pixel word and advance U.
+        std     ,x++ ; Restore or write the pixel word and advance X.
+        ldd     ,u++ ; Fetch the next saved pixel word and advance U.
+        std     ,x++ ; Restore or write the pixel word and advance X.
+        leax    152,x ; Skip the remainder of the 160-byte scanline.
+        leay    -1,y ; Count down the remaining rows or bytes in Y and set Z when exhausted.
+        bne     restore_row ; Branch to restore_row on nonzero.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: capture_owner
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Record the new cursor origin and save its background for the painted owner.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Owner selector, PLAYER_FB, and current BACK pixels.
+; Writes: The selected owner's origin and 128-byte save area.
+; Side effects: Selects page $34 through PAR5.
+; Invariants: The other owner's snapshot stays available.
+; Other entry points: None
+; === End ===
 capture_owner
-        lda     #$34
-        sta     PAR5
-        lda     PRES_NAME_OWNER
-        beq     capture_a
-        ldu     #PRES_CURSOR_SAVE_B
-        ldx     PLAYER_FB
-        stx     PRES_NAME_PTR_B
-        bsr     capture_cursor
-        rts
+        lda     #$34 ; Select page $34 for the gameplay and ranking window.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        lda     PRES_NAME_OWNER ; Read pres name owner into A.
+        beq     capture_a ; Branch to capture_a on zero.
+        ldu     #PRES_CURSOR_SAVE_B ; Point U at pres cursor save b.
+        ldx     PLAYER_FB ; Read cursor framebuffer pointer into X.
+        stx     PRES_NAME_PTR_B ; Store X in pres name ptr b.
+        bsr     capture_cursor ; Save the 16-scanline cursor footprint from BACK into a contiguous buffer.
+        rts ; Return to the address on the system stack.
 capture_a
-        ldu     #PRES_CURSOR_SAVE_A
-        ldx     PLAYER_FB
-        stx     PRES_NAME_PTR_A
-        bsr     capture_cursor
-        rts
+        ldu     #PRES_CURSOR_SAVE_A ; Point U at pres cursor save a.
+        ldx     PLAYER_FB ; Read cursor framebuffer pointer into X.
+        stx     PRES_NAME_PTR_A ; Store X in pres name ptr a.
+        bsr     capture_cursor ; Save the 16-scanline cursor footprint from BACK into a contiguous buffer.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: draw_cursor
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Tail-call the resident player renderer at the Name Entry cursor position.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: As for the resident player renderer.
+; Clobbers: As for the resident player renderer, plus X.
+; Reads: PLAYER_FB and player graphic state.
+; Writes: Cursor pixels on prepared BACK.
+; Side effects: Calls the resident player graphics path.
+; Invariants: The caller has saved the underlying pixels before drawing.
+; Other entry points: None
+; === End ===
 draw_cursor
-        ldx     PLAYER_FB
-        jmp     PRES_MAIN_PLAYER_DRAW
+        ldx     PLAYER_FB ; Read cursor framebuffer pointer into X.
+        jmp     PRES_MAIN_PLAYER_DRAW ; Tail-transfer to PRES_MAIN_PLAYER_DRAW.
 
 
+; === Table ===
+; Name: highscore_default_record_data
+; Type: Table
+; Category: Authored display and input data
+; Summary: Seed score bytes for the initial ranking record.
+; Deep dive: generated-data-and-fixed-interfaces
+; Reads: Ranking initialization where this record layout is used.
+; Writes: None
+; Side effects: None
+; Invariants: The score bytes are packed decimal.
+; === End ===
 highscore_default_record_data
         fcb     0,0,0
+
+; === Table ===
+; Name: highscore_default_name_data
+; Type: Table
+; Category: Authored display and input data
+; Summary: Seven authored default ranking glyphs.
+; Deep dive: generated-data-and-fixed-interfaces
+; Reads: Ranking initialization.
+; Writes: None
+; Side effects: None
+; Invariants: Every seeded row receives the same seven glyphs.
+; === End ===
 highscore_default_name_data
         fcb     PRESENTATION_HIGHSCORE_DEFAULT_NAME_0
         fcb     PRESENTATION_HIGHSCORE_DEFAULT_NAME_1
@@ -1149,67 +2137,130 @@ highscore_default_name_data
         fcb     PRESENTATION_HIGHSCORE_DEFAULT_NAME_6
 
         ifne    0
+
+; === Subroutine ===
+; Name: draw_tile
+; Type: Subroutine
+; Category: Fixed interfaces
+; Summary: Resolve a fixed tile number into the cold graphics stream and paint it.
+; Deep dive: generated-data-and-fixed-interfaces
+; Arguments: B=tile number, Y=destination.
+; Returns: Uses draw_cold return.
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Cold tile layout and tile bytes.
+; Writes: Framebuffer scanlines and PAR5.
+; Side effects: May tail-enter the shared cold tile draw.
+; Invariants: Tile graphics occupy 32-byte records. Gameplay tile IDs use a lookup before the resident
+;   blit.
+; Other entry points: None
+; === End ===
 draw_tile
-        cmpb    #PRESENTATION_GAMEPLAY_TILE_BASE
-        blo     draw_cold
-        subb    #PRESENTATION_GAMEPLAY_TILE_BASE
-        clra
-        addd    #PRESENTATION_GAMEPLAY_LOOKUP_OFFSET
-        lbsr    cold_ptr
-        lda     ,x
-        ldb     #32
-        mul
-        ldu     #PRESENTATION_GAMEPLAY_TILES
-        leau    d,u
-        tfr     y,x
-        tfr     u,y
-        jmp     PRES_MAIN_BLIT_TILE
+        cmpb    #PRESENTATION_GAMEPLAY_TILE_BASE ; Compare B with PRESENTATION_GAMEPLAY_TILE_BASE to set branch flags.
+        blo     draw_cold ; Branch to draw_cold if B is below PRESENTATION_GAMEPLAY_TILE_BASE.
+        subb    #PRESENTATION_GAMEPLAY_TILE_BASE ; Subtract PRESENTATION_GAMEPLAY_TILE_BASE from B.
+        clra ; Clear A and set Z.
+        addd    #PRESENTATION_GAMEPLAY_LOOKUP_OFFSET ; Add PRESENTATION_GAMEPLAY_LOOKUP_OFFSET to D.
+        lbsr    cold_ptr ; Resolve a logical cold-payload offset into its banked pointer.
+        lda     ,x ; Load A from X.
+        ldb     #32 ; Use 32 in B.
+        mul ; Multiply unsigned A by B. The 16-bit product in D is the byte offset.
+        ldu     #PRESENTATION_GAMEPLAY_TILES ; Point U at PRESENTATION_GAMEPLAY_TILES.
+        leau    d,u ; Advance U to U indexed by D.
+        tfr     y,x ; Copy Y into X without changing flags.
+        tfr     u,y ; Copy U into Y without changing flags.
+        jmp     PRES_MAIN_BLIT_TILE ; Tail-transfer to PRES_MAIN_BLIT_TILE.
+
+; === Subroutine ===
+; Name: draw_cold
+; Type: Subroutine
+; Category: Fixed interfaces
+; Summary: Resolve a tile ID in the cold atlas and tail-call the resident tile blitter.
+; Deep dive: generated-data-and-fixed-interfaces
+; Arguments: B=tile ID, Y=destination.
+; Returns: None
+; Clobbers: A, B, X, Y, U, CC
+; Reads: Cold tile data in the PAR5 window.
+; Writes: Destination framebuffer pixels and PAR5.
+; Side effects: Maps the atlas page and passes X=destination and Y=source to the resident blitter.
+; Invariants: Each atlas tile starts 32 bytes after its predecessor.
+; Other entry points: None
+; === End ===
 draw_cold
-        tfr     b,a
-        ldb     #32
-        mul
-        addd    #PRESENTATION_TILE_ATLAS_OFFSET
-        lbsr    cold_ptr
-        tfr     x,u
-        tfr     y,x
-        tfr     u,y
-        jmp     PRES_MAIN_BLIT_TILE
+        tfr     b,a ; Copy B into A without changing flags.
+        ldb     #32 ; Use 32 in B.
+        mul ; Multiply unsigned A by B. The 16-bit product in D is the byte offset.
+        addd    #PRESENTATION_TILE_ATLAS_OFFSET ; Add PRESENTATION_TILE_ATLAS_OFFSET to D.
+        lbsr    cold_ptr ; Resolve a logical cold-payload offset into its banked pointer.
+        tfr     x,u ; Copy X into U without changing flags.
+        tfr     y,x ; Copy Y into X without changing flags.
+        tfr     u,y ; Copy U into Y without changing flags.
+        jmp     PRES_MAIN_BLIT_TILE ; Tail-transfer to PRES_MAIN_BLIT_TILE.
 
+; === Subroutine ===
+; Name: cold_ptr
+; Type: Subroutine
+; Category: Fixed interfaces
+; Summary: Resolve a logical cold-payload offset into its banked pointer.
+; Deep dive: generated-data-and-fixed-interfaces
+; Arguments: D=payload-relative byte offset.
+; Returns: X=absolute address in the $A000 window.
+; Clobbers: A, B, X, CC
+; Reads: Cold payload base page and logical offset.
+; Writes: PAR5.
+; Side effects: Makes one cold payload page visible through PAR5.
+; Invariants: The low 13 address bits select a byte within the chosen 8 KiB page.
+; Other entry points: None
+; === End ===
 cold_ptr
-        tfr     d,x
-        tfr     a,b
-        andb    #$E0
-        lsrb
-        lsrb
-        lsrb
-        lsrb
-        lsrb
-        addb    #PRESENTATION_COLD_PAGE
-        stb     PAR5
-        tfr     x,d
-        anda    #$1F
-        adda    #$A0
-        tfr     d,x
-        rts
+        tfr     d,x ; Use the computed address or offset in D as the X pointer.
+        tfr     a,b ; Copy A into B without changing flags.
+        andb    #$E0 ; Mask B with $E0.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        lsrb ; Shift B right and put the outgoing bit in carry.
+        addb    #PRESENTATION_COLD_PAGE ; Add PRESENTATION_COLD_PAGE to B.
+        stb     PAR5 ; Switch the PAR5 mapping to the page in B.
+        tfr     x,d ; Copy X into D without changing flags.
+        anda    #$1F ; Mask A with $1F.
+        adda    #$A0 ; Add $A0 to A.
+        tfr     d,x ; Use the computed address or offset in D as the X pointer.
+        rts ; Return to the address on the system stack.
 
+; === Subroutine ===
+; Name: map_back
+; Type: Subroutine
+; Category: Framebuffer
+; Summary: Map the current BACK owner's framebuffer pages in the inactive historical renderer.
+; Deep dive: framebuffer-publication
+; Arguments: None
+; Returns: A=$3A after remapping.
+; Clobbers: A and CC
+; Reads: FB_BACK_ID.
+; Writes: PAR1 through PAR5.
+; Side effects: Replaces the visible CPU framebuffer and auxiliary page mappings.
+; Invariants: The active module uses the resident BACK mapper instead.
+; Other entry points: None
+; === End ===
 map_back
-        lda     FB_BACK_ID
-        bne     map_back_b
-        lda     #$30
-        bra     map_back_set
+        lda     FB_BACK_ID ; Read BACK owner ID into A.
+        bne     map_back_b ; Branch to map_back_b on nonzero.
+        lda     #$30 ; Use $30 in A.
+        bra     map_back_set ; Continue at map_back_set.
 map_back_b
-        lda     #$2C
+        lda     #$2C ; Use $2C in A.
 map_back_set
-        sta     PAR1
-        inca
-        sta     PAR2
-        inca
-        sta     PAR3
-        inca
-        sta     PAR4
-        lda     #$3A
-        sta     PAR5
-        rts
+        sta     PAR1 ; Store A in PAR1.
+        inca ; Increment A and update N and Z.
+        sta     PAR2 ; Store A in PAR2.
+        inca ; Increment A and update N and Z.
+        sta     PAR3 ; Store A in PAR3.
+        inca ; Increment A and update N and Z.
+        sta     PAR4 ; Switch the PAR4 mapping to the page in A.
+        lda     #$3A ; Use $3A in A.
+        sta     PAR5 ; Switch the PAR5 mapping to the page in A.
+        rts ; Return to the address on the system stack.
         endc
 
         endc
