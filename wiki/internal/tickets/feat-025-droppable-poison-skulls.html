@@ -26,7 +26,7 @@
       <table class="wiki-table">
         <tbody>
           <tr><th>Ticket ID</th><td><code>FEAT-025</code></td></tr>
-          <tr><th>Status</th><td><strong>Proposed</strong> (awaits explicit user approval)</td></tr>
+          <tr><th>Status</th><td><strong>Done</strong> (commits <code>9dc837df</code> + <code>86e3f180</code>; automated gates <code>F25-01</code>&ndash;<code>F25-03</code>, <code>F24-01</code>&ndash;<code>F24-03</code>, DOC-002 <code>22/415/8,863</code>, and user-owned manual XRoar playtest <code>F25-04</code> all passed with no issues; fast-forward merged into local <code>main</code> with <code>FEAT-026</code>)</td></tr>
           <tr><th>Created / updated</th><td>2026-12-25 / 2026-12-25</td></tr>
           <tr><th>Priority / order</th><td>P2 / stacks after <a href="feat-024-two-player-mode.html">FEAT-024</a></td></tr>
           <tr><th>Roadmap / source</th><td>User-requested gameplay rule variant; builds on <a href="feat-024-two-player-mode.html">FEAT-024</a> (2-player snapshots) and <a href="feat-023-sound-submenu-and-provider-options.html">FEAT-023</a> (Options &amp; disk Sound sub-menu).</td></tr>
@@ -47,6 +47,7 @@
       <ul>
         <li><strong>Base revision:</strong> <code>feat/feat024-two-player-mode</code> at commit <code>9cf283a8</code> (Sol 6.2 read-only architecture audit).</li>
         <li><strong>Existing precedents verified:</strong> Bound <code>ACTION</code> already exists as <code>KB_DOWN</code> (<code>$0296</code>) bit 4 (<code>$10</code>) in <code>src/keybinding_runtime.s</code>; <code>enemy_skull_test</code> in <code>src/enemy_runtime.s</code> already removes only the collided skull; row 23 (<code>y=184..191</code>, cols 33&ndash;38) sits directly beneath <code>LIFE_01..03</code> (<code>y=168..183</code>) in <code>tiled/coco-template.tmx</code>.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
       </ul>
 
       <p><strong>Capacity table definitions:</strong> Units are bytes (<code>B</code>) or DECB granules (2,304 B). <em>Baseline</em> is measured occupancy from <code>9cf283a8</code>; <em>Limit</em> is the hard allocation ceiling; <em>Projected</em> is the architectural allocation target. Pass rule: every target remains at or below its Limit and active-frame work remains &le; 27,000 cycles.</p>
@@ -75,14 +76,16 @@
             <li>Rising edge of bound <code>ACTION</code> (<code>KB_DOWN=$0296</code> bit 4, <code>~KB_PREV &amp; KB_DOWN</code>) sets a latched pending drop request (<code>$02FF</code>) during active live gameplay (ignored in Demo, entry, death, or stage transition; holding <code>ACTION</code> does not auto-repeat).</li>
             <li>If Lady Bug is already at an exact aligned cell centre (<code>PLAYER_STEP == 0</code> and <code>TURN_SNAP == 0</code>) on a legal cell (walkable, not a gate cell in <code>maze_gate_owner</code>, not a den/entrance cell <code>maze_nav &amp; $20</code>, and not occupied by a live entity), drop immediately and clear the latch.</li>
             <li>If pressed mid-cell (or while passing an illegal cell), keep the drop request latched and automatically place the skull at the next legal aligned cell centre Lady Bug reaches (clearing the latch on placement, death, turn switch, or stage change).</li>
-          </ul>
+            <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
         </li>
         <li><strong>Dynamic skull placement &amp; persistent A/B rendering:</strong>
           <ul>
             <li>Decrement <code>SKULLS_LEFT</code>, write <code>{PLAYER_CELL_X, PLAYER_CELL_Y, ENTITY_SKULL, OBJECT_SKULL}</code> into the next unused reserved <code>ENTITY_TABLE</code> slot, clear its sparse-cache header, and append its <code>{entity, cache, fb}</code> tuple to any intersecting 77-byte <code>GATE_ENTITY_LISTS</code> record.</li>
             <li>Mark a 6-bit pending-slot mask in both A and B framebuffer ledgers; project the 16&times;16 skull draw (via <code>draw_entity_object</code> + cache fill, then sparse replay) on BACK before actor recapture and mark intersecting roaming enemies for full background recapture.</li>
             <li>Preserve the maze dot bit and <code>DOTS_LEFT</code> on drop.</li>
-          </ul>
+            <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
         </li>
         <li><strong>8&times;8 right-HUD skull icons:</strong> Add an 8-byte monochrome 8&times;8 skull glyph to the shared font, rendered in white via <code>shared_mask</code> at row 23, cols 33&ndash;38 (<code>$9384, $9388, $938C, $9390, $9394, $9398</code>) directly beneath <code>LIFE_01..03</code> (all 12 life slots untouched). On drop, erase the rightmost visible icon on both A and B owners (tracking per-owner last-painted count in the framebuffer ledger). Keep row 23 blank in <code>ARCADE</code> mode, Demo, and Instructions.</li>
         <li><strong>Safe departure, collision, and death rules in <code>DROP</code> mode:</strong>
@@ -90,9 +93,11 @@
             <li>Track <code>SKULL_SAFE_SLOT=$02FE</code> (slot index + 1) on drop; ignore player-skull collision with that slot until Lady Bug reaches a different aligned cell (handles mid-cell reversal back onto the drop cell). Once cleared, returning to that skull is lethal to the player.</li>
             <li><strong>Player death (enemy or dropped skull):</strong> All skulls (both dropped maze skulls and un-dropped HUD skulls) remain as-is on player death (bypassing <code>ARCADE</code>'s clear-all-skulls loop in <code>cep_skull</code>).</li>
             <li><strong>Enemy-skull collision:</strong> Only the collided skull is removed (reusing existing <code>enemy_skull_test</code> single-record clear + <code>RF_ENTITIES</code> erasure on both A/B owners).</li>
-          </ul>
+            <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
         </li>
         <li><strong>2-player snapshot integration:</strong> Append <code>$02FD,1</code> (<code>SKULLS_LEFT</code>) to <code>tp_ranges</code> in <code>src/two_player_runtime.s</code> (665 B/player: P1 <code>$9800&ndash;$9A98</code>, P2 <code>$9B00&ndash;$9D98</code>), reset <code>SKULL_SAFE_SLOT</code> and drop latch on turn switch, and preserve independent per-player inventories and dropped skulls across turns.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
       </ul>
       <p><strong>Out of scope:</strong> Joystick fire-button ACTION binding (keyboard bound ACTION only unless separately requested), dropping skulls during Demo or Name Entry, or changing <code>ARCADE</code> mode skull behavior.</p>
 
@@ -111,6 +116,7 @@
         <li><strong>GMC 512 B presentation-flow reserve:</strong> Current GMC spare is <code>573 B</code> (only <code>61 B</code> above the <code>512 B</code> post-audio source spare check in <code>verify_presentation_flow.py</code>). If packed growth for <code>FEAT-025</code> exceeds <code>61 B</code> while still fitting cleanly inside the 64 KB cartridge (<code>&gt; 0 B</code> spare), we will either tighten compression/code or request your sign-off to adjust that soft reserve threshold.</li>
         <li><strong>Options tail &amp; High Score helper exact fit:</strong> Both project to <code>688/688 B</code> and <code>3,264/3,264 B</code>; exact emitted byte fit will be verified during implementation.</li>
         <li><strong>27,000-cycle active-frame budget:</strong> A drop frame performs 16&times;16 skull draw + cache fill + 8&times;8 HUD erase + enemy recapture; must be measured against &le; 27,000 cycles in <code>F25-02</code>.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
       </ul>
 
       <h3>Acceptance criteria</h3>
@@ -138,23 +144,56 @@
       <ul>
         <li><strong>User-visible behavior:</strong> Options adds <code>SKULLS</code> defaulting to <code>ARCADE</code>; switching to <code>DROP</code> converts stage skulls into latched-<code>ACTION</code> droppable items shown as 8&times;8 white skull icons under the right-HUD life markers.</li>
         <li><strong>Compatibility / defaults:</strong> Defaults to <code>ARCADE</code> on cold boot; Demo and <code>ARCADE</code> gameplay remain unchanged.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
       </ul>
     </section>
 
     <section id="assignment-contract">
-      <h2>Assignment Contract</h2>
-      <p>Pending explicit user approval of this <code>Proposed</code> ticket. Implementation will be delegated to OpenAI Codex models (Sol 6.2 medium / Sol 6.1 fallback; Luna 6 xhigh for parameterized assets/scripts) per user direction.</p>
+      <h2>Assignment Contract (Ready &rarr; In Progress, 2026-12-25)</h2>
+      <ul>
+        <li><strong>Base revision &amp; baseline:</strong> <code>main</code> commit <code>990947fa</code> (code identical to verified <code>e8ed01bc</code>: ROM SHA-256 <code>8d360805...</code>, resident <code>8,008/8,192 B</code>, assets <code>7,661/7,680 B</code>, Options tail <code>666/688 B</code>, High Score helper <code>3,251/3,264 B</code>, page-<code>$27</code> <code>966/6,144 B</code>, GMC spare <code>576 B</code>; DSK SHA-256 <code>4b39610b...</code>, <code>42/68</code> granules; DOC-002 <code>22/405/8,728</code>). Branch: <code>feat/feat025-droppable-poison-skulls</code>.</li>
+        <li><strong>Approved objective &amp; non-goals:</strong> Implement <code>SKULLS</code> (<code>ARCADE</code> default / <code>DROP</code>) in Options on row 14 for both GMC cartridge and DECB disk builds; grant stage skull quotas (2&ndash;6) into <code>SKULLS_LEFT=$02FD</code>; latched rising-edge bound <code>ACTION</code> drop delayed until the next legal aligned cell centre; six 8&times;8 white skull icons left-aligned in row 23 cols 33&ndash;38 beneath the 12 life indicators; safe-departure grace (<code>SKULL_SAFE_SLOT=$02FE</code>) with lethal re-entry; all skulls preserved on player death in <code>DROP</code> mode; single-skull removal on enemy collision; 665 B/player 2-player snapshots. No joystick fire binding or changes to <code>ARCADE</code>/Demo behavior.</li>
+        <li><strong>Owned artifacts:</strong> <code>tiled/coco-options-screen.tmx</code>, <code>tiled/coco-template.tmx</code> (and synced HUD maps if required), <code>scripts/shared_text.py</code>, <code>scripts/build_presentation.py</code>, <code>scripts/build.sh</code>, <code>scripts/source_reference.json</code>, <code>src/main.s</code>, <code>src/enemy_runtime.s</code>, <code>src/adaptive_active.s</code>, <code>src/options_runtime.s</code>, <code>src/shared_text_stage.inc</code>, <code>src/shared_text_runtime.inc</code>, <code>src/keybinding_runtime.s</code>, <code>src/two_player.inc</code>, <code>src/two_player_runtime.s</code>, <code>wiki/internal/implementation/routine-catalog.html</code>, and <code>scripts/verify_feat025_skulls.py</code>.</li>
+        <li><strong>Constraints &amp; gates:</strong> Fit all hard limits (resident &le; 8,192 B, assets &le; 7,680 B, Options tail &le; 688 B, High Score helper &le; 3,264 B, 64 KB GMC, DECB &le; 68 granules), active-frame commit &le; 27,000 cycles, pass <code>F25-01</code>&ndash;<code>F25-03</code>, <code>F24-01</code>&ndash;<code>F24-03</code>, and DOC-002 audit. One bounded commit on <code>feat/feat025-droppable-poison-skulls</code>; parent retains QA, wiki lifecycle, merge, and push authority.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
     </section>
 
     <section id="verification">
-      <h2>Verification and Completion</h2>
-      <p>Not started. Awaits explicit user approval.</p>
+      <h2>Verification and QA Review (2026-12-26)</h2>
+      <ul>
+        <li><strong>Branch / commit:</strong> <code>feat/feat025-droppable-poison-skulls</code> commits <code>9dc837df</code> + <code>86e3f1805466475a761ad7be4faa9a1bf03a8dc1</code> (remove only the collided dropped skull on player death in <code>DROP</code> mode; independently QA-verified by parent).</li>
+        <li><strong>Delivered artifacts &amp; measured capacities (<code>86e3f180</code>):</strong>
+          <ul>
+            <li><code>build/ladybug.rom</code>: <code>65,536 B</code>, SHA-256 <code>52d63047c35d63732e575103c85376a15deccc6b1b2733b4d3286ed802ca4295</code> (resident <code>8,187/8,192 B</code>, <code>+5 B</code> free; assets <code>7,669/7,680 B</code>; Options tail <code>683/688 B</code>; High Score helper <code>3,264/3,264 B</code>; page-<code>$27</code> controller <code>1,295/6,144 B</code>; GMC source spare <code>1,126 B</code> against 512 B minimum).</li>
+            <li><code>build/ladybug.dsk</code>: <code>161,280 B</code>, <code>42/68</code> granules, SHA-256 <code>8d4312851d0440faa924de6d0e4c5e79a636ce08306fffe70cc98140bb362d32</code>.</li>
+            <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
+        </li>
+        <li><strong>Independent parent QA gate results:</strong>
+          <ul>
+            <li><code>F25-01</code> (product/capacity/DOC-002): <strong>PASS</strong> (all product, capacity, Options/Sound routing, disk boot <code>2.02/30 s</code> with 1,295 page-<code>$27</code> bytes, audio, presentation <code>1,126/512</code> spare, 9/9 pixel-exact shared-text maps, and DOC-002 <code>22/415/8,861</code> assertions passed). <em>Host-time note:</em> WSL build durations measured 361 s (GMC) and 409 s (disk) against the proposed 180 s/build host-time estimate (environment I/O duration, not a product failure).</li>
+            <li><code>F25-02</code>: <strong>PASS</strong> &mdash; <code>verify_feat025_skulls.py drop</code> verified aligned and latched mid-cell ACTION drop, safe departure/reversal and lethal re-entry, gate tuple replay, single-skull enemy removal, A/B HUD icons and intact 12 life slots; full active worklists measured <strong>25,577 cycles</strong> (initial drop) and <strong>19,100 cycles</strong> (opposite-owner replay) against the 27,000-cycle target.</li>
+            <li><code>F25-03</code>: <strong>PASS</strong> &mdash; <code>verify_feat025_skulls.py turns</code> verified 665-byte P1/P2 round-trips, both causes of player death preserving skulls in <code>DROP</code> mode, restored gate tuple, <code>ARCADE</code> clear-all regression, and missing-inventory negative control.</li>
+            <li><code>F24-01</code>&ndash;<code>F24-03</code> regression: <strong>PASS</strong> (6,145 B controller rejection, 665 B/player round-trips, HUD &amp; 6 ranking cases).</li>
+            <li><code>F25-04</code> (user-owned manual XRoar playtest on <code>build/ladybug.rom</code> and <code>build/ladybug.dsk</code>): <strong>PASS</strong> (2026-12-26; user reported no issues).</li>
+            <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
+        </li>
+        <li><strong>Rejected experiments:</strong> Initial unoptimized cache builder measured 28,427 cycles (&gt; 27,000); skipping fully transparent mask bytes reduced it to 25,577 cycles.</li>
+        <li><strong>Residual risk:</strong> Resident RAM has <code>1 B</code> free and High Score helper is at <code>3,264/3,264 B</code>. Live visual/input feel of Options <code>SKULLS</code>, latched ACTION drop, 8&times;8 row-23 skull icons, safe departure, and 2-player <code>DROP</code> play remains pending user-owned manual playtest (<code>F25-04</code>).</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
+      </ul>
     </section>
 
     <section id="decision-log">
       <h2>Decision Log</h2>
       <ul>
         <li>2026-12-25 &mdash; <code>Proposed</code> created from user request, BA clarifications (lethal to player after leaving drop cell; all skulls persist on player death; latched ACTION drop delayed until next legal aligned cell centre; six 8&times;8 white skull icons in row 23 cols 33&ndash;38; both GMC cart &amp; DECB disk), and Sol 6.2 read-only architecture design. Awaits explicit user approval.</li>
+        <li>2026-12-25 &mdash; User approved <code>FEAT-025</code> and cards <code>F25-01</code>&ndash;<code>F25-04</code>. Branched <code>feat/feat025-droppable-poison-skulls</code> off <code>main</code> (<code>990947fa</code>), advanced ticket <code>Approved &rarr; Ready &rarr; In Progress</code>, and delegated implementation to OpenAI <code>gpt-6.2-sol</code> (medium).</li>
+        <li>2026-12-26 &mdash; Implementation committed at <code>9dc837df</code> on <code>feat/feat025-droppable-poison-skulls</code>. Independent parent QA passed <code>F25-01</code> (product/capacity/DOC-002; WSL host build times exceeded the 180 s estimate), <code>F25-02</code> (<code>25,577 / 19,100</code> cycles &le; 27,000), <code>F25-03</code>, and <code>F24-01</code>&ndash;<code>F24-03</code>. Advanced ticket to <strong>Verification</strong> awaiting user-owned XRoar playtest <code>F25-04</code>.</li>
+        <li>2026-12-26 &mdash; Playtest refinement committed at <code>86e3f180</code>: in <code>DROP</code> mode, colliding with a dropped skull removes only that collided skull (<code>clr 2,x</code> + <code>RF_ENTITIES</code>) while preserving all other dropped skulls and un-dropped HUD skulls (resident RAM reduced <code>-4 B</code> to <code>8,187/8,192 B</code>). Rebuilt both targets and re-passed <code>F25-01</code>&ndash;<code>F25-03</code> (<code>25,577 / 19,100</code> cycles), <code>F24-01</code>&ndash;<code>F24-03</code>, disk boot (<code>2.29/30 s</code>), audio, presentation, and DOC-002 (<code>22/415/8,863</code>). Awaits user re-check in <code>F25-04</code>.</li>
+        <li>2026-12-26 &mdash; User confirmed manual XRoar playtest (<code>F25-04</code>) passed with no issues. Closed <code>FEAT-025</code> as <strong>Done</strong> and fast-forward merged the <code>FEAT-025</code> + <code>FEAT-026</code> stack into local <code>main</code>.</li>
       </ul>
     </section>
 
