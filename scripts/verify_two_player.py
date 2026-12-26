@@ -180,6 +180,7 @@ def state_probe(p):
     p.write(0x1D, 0x01, 0x20, 0x30)
     p.write(0x3C, 3, 5)
     p.write(0xA2FE, 2)
+    p.dump("p1-pre-edit-maze", 0xA000, 576)
     edit_maze(p, 0)
     p.write(0x23, 0)
     p.live("p1")
@@ -295,15 +296,10 @@ def verify_state(folder):
     if live_checked < 50:
         raise ValueError(f"expected >= 50 live flowers rendered, got {live_checked}")
     # Also verify specifically that the eaten flower cell cleared by edit_maze has all-zero pixels.
-    # edit_maze clears the first live flower from $A000 onward; compare against P2's untouched first-half flower.
-    p2_maze = (folder / "p2-saved").read_bytes()[19:19 + 576]
+    p1_pre_edit = (folder / "p1-pre-edit-maze").read_bytes()
     for idx in range(288):
-        if (p2_maze[idx] & 0x80) and not (p1_maze[idx] & 0x80):
-            # Skip if P1 has an entity at this cell
+        if (p1_pre_edit[idx] & 0x80) and not (p1_maze[idx] & 0x80):
             row, col = divmod(idx, 24)
-            ent_coords = {(p1_entities[k * 4], p1_entities[k * 4 + 1]) for k in range(12)}
-            if (col, row) in ent_coords:
-                continue
             fb_off = row * 1280 + (col + 8) * 4
             tile_bytes = b"".join(p1_fb[fb_off + r * 160:fb_off + r * 160 + 4] for r in range(8))
             if any(tile_bytes):

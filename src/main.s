@@ -4491,8 +4491,11 @@ cep_skull
         lslb
         addb    #(ENTITY_TABLE-4)&$FF
         cmpb    ENTITY_PTR+1
-        bne     cep_start_death
+        bne     cep_drop_hit
         rts
+cep_drop_hit
+        clr     2,x
+        bra     cep_skull_dirty
 cep_arcade_skull
         endc
         ldx     #ENTITY_TABLE
@@ -4502,15 +4505,12 @@ cep_skull_loop
         lda     2,x
         cmpa    #ENTITY_SKULL
         bne     cep_skull_next
-        lda     ,x
-        sta     ENTITY_X
-        lda     1,x
-        sta     ENTITY_Y
         clr     2,x
 cep_skull_next
         leax    4,x
         dec     ENTITY_WORK
         bne     cep_skull_loop
+cep_skull_dirty
         lda     RENDER_FLAGS
         ora     #RF_ENTITIES
         sta     RENDER_FLAGS
