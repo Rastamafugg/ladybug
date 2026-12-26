@@ -82,7 +82,7 @@ ki_wake_rows
         sta key_painted_select+2
         rts
 key_defaults
-        fcb 27,35,43,51,KB_FIXED_ENTER
+        fcb 27,35,43,51,59
 key_scan
         ; $D0 belongs to the instruction colour clock off menu screens.
         ; ks_local publishes every menu edge, including zero; capture clears locally.

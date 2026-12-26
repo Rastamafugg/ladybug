@@ -534,7 +534,7 @@ class SharedText:
         (self.args.output.parent / 'ladybug_keybinding_records.inc').write_text('\n'.join(lines) + '\n')
         return {'action_rows': action_rows, 'editable_action_count': 5,
                 'back_row': back_rows[0], 'value_bounds': [19, 32],
-                'default_physical_keys': [27, 35, 43, 51, 6],
+                'default_physical_keys': [27, 35, 43, 51, 59],
                 'fixed_menu_enter_physical_key': 6,
                 'legacy_blank_guide_cells': sorted(legacy_blank_cells),
                 'maximum_name_width': 11}
