@@ -357,7 +357,7 @@ class SharedText:
         if layer is None:raise ValueError((path,'missing Attract Title and Prompts'))
         cells=self.p.parse_csv(layer.find('data'),layer.get('name'))
         specs=((15,13,26,'1 PLAYER START'),(17,13,26,'2 PLAYER START'),
-               (19,15,21,'OPTIONS'),(21,15,21,'CREDITS'))
+               (19,13,19,'OPTIONS'),(21,13,19,'CREDITS'))
         attract_rows=[]
         for row,lo,hi,label in specs:
             row_gids=cells[row*40:(row+1)*40]
