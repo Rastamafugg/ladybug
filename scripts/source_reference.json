@@ -28,8 +28,6 @@
       "routines": [
         {
           "name": "tp_skull_dot_impl",
-          "profile": "state",
-          "purpose": "Queue the skull overlay again if a keyed dot update touches its footprint.",
           "reasons": [
             "called"
           ],
@@ -37,8 +35,6 @@
         },
         {
           "name": "tp_skull_tick_impl",
-          "profile": "state",
-          "purpose": "Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.",
           "reasons": [
             "called"
           ],
@@ -46,8 +42,6 @@
         },
         {
           "name": "skull_gate_intersects",
-          "profile": "state",
-          "purpose": "Test the entity footprint against the stored gate bounds.",
           "reasons": [
             "called"
           ],
@@ -55,8 +49,6 @@
         },
         {
           "name": "gate_entity_tuple",
-          "profile": "state",
-          "purpose": "Append the entity pointer, cache pointer, and framebuffer address to a gate record.",
           "reasons": [
             "called"
           ],
@@ -64,8 +56,6 @@
         },
         {
           "name": "tp_build_gate_lists_impl",
-          "profile": "state",
-          "purpose": "Build all twenty gate-entity replay records from the active stage entity table.",
           "reasons": [
             "called"
           ],
@@ -73,8 +63,6 @@
         },
         {
           "name": "hud_player_scores",
-          "profile": "render",
-          "purpose": "Paint the score and rank label fields for the selected BACK surface.",
           "reasons": [
             "called"
           ],
@@ -82,8 +70,6 @@
         },
         {
           "name": "hps_label",
-          "profile": "render",
-          "purpose": "Paint the three authored player rank glyphs.",
           "reasons": [
             "called"
           ],
@@ -91,8 +77,6 @@
         },
         {
           "name": "hps_blank_field",
-          "profile": "render",
-          "purpose": "Clear a player score field on the selected BACK stage surface.",
           "reasons": [
             "called"
           ],
@@ -100,8 +84,6 @@
         },
         {
           "name": "tp_reset_enemies_impl",
-          "profile": "state",
-          "purpose": "Reset enemy lifecycle, perimeter timer and pursuit for a new life.",
           "reasons": [
             "called"
           ],
@@ -109,8 +91,6 @@
         },
         {
           "name": "tp_new_session_impl",
-          "profile": "state",
-          "purpose": "Initialize player ownership and the unused player-two HUD record.",
           "reasons": [
             "called"
           ],
@@ -118,8 +98,6 @@
         },
         {
           "name": "tp_death_impl",
-          "profile": "state",
-          "purpose": "Record terminal retirement or save a player with a consumed reserve.",
           "reasons": [
             "called"
           ],
@@ -127,8 +105,6 @@
         },
         {
           "name": "tp_begin_turn_impl",
-          "profile": "state",
-          "purpose": "Restore an initialized player or prepare an independent fresh turn.",
           "reasons": [
             "called"
           ],
@@ -136,8 +112,6 @@
         },
         {
           "name": "tp_after_over_impl",
-          "profile": "state",
-          "purpose": "Select a survivor after the Game Over dwell.",
           "reasons": [
             "called"
           ],
@@ -145,8 +119,6 @@
         },
         {
           "name": "tp_name_next_impl",
-          "profile": "state",
-          "purpose": "Load the finished player score and stage in player order.",
           "reasons": [
             "called"
           ],
@@ -154,8 +126,6 @@
         },
         {
           "name": "tp_init_game_impl",
-          "profile": "state",
-          "purpose": "Initialize the complete-profile fresh gameplay record.",
           "reasons": [
             "called"
           ],
@@ -163,8 +133,6 @@
         },
         {
           "name": "tp_save",
-          "profile": "state",
-          "purpose": "Save the active player's live state to its snapshot.",
           "reasons": [
             "called"
           ],
@@ -172,8 +140,6 @@
         },
         {
           "name": "tp_restore",
-          "profile": "state",
-          "purpose": "Restore the active player's complete snapshot to live state.",
           "reasons": [
             "called"
           ],
@@ -181,8 +147,6 @@
         },
         {
           "name": "tp_snapshot_addr",
-          "profile": "state",
-          "purpose": "Resolve a zero-based player index to its snapshot memory.",
           "reasons": [
             "called"
           ],
@@ -190,8 +154,6 @@
         },
         {
           "name": "tp_copy_range",
-          "profile": "state",
-          "purpose": "Copy a bounded contiguous range of snapshot bytes.",
           "reasons": [
             "called"
           ],
@@ -199,8 +161,6 @@
         },
         {
           "name": "pause_check",
-          "profile": "pause",
-          "purpose": "Track BREAK through every phase and enter the menu only on an eligible live rising edge.",
           "reasons": [
             "called"
           ],
@@ -208,8 +168,6 @@
         },
         {
           "name": "pause_run",
-          "profile": "pause",
-          "purpose": "Freeze after pending publication, run the private pause loop and return a direct QUIT result.",
           "reasons": [
             "called"
           ],
@@ -217,8 +175,6 @@
         },
         {
           "name": "pause_publish",
-          "profile": "pause",
-          "purpose": "Wait for the dedicated VBLANK handler to consume a private display request.",
           "reasons": [
             "called"
           ],
@@ -226,8 +182,6 @@
         },
         {
           "name": "pause_irq",
-          "profile": "pause",
-          "purpose": "Acknowledge VBLANK and service pause scanout or selection without advancing gameplay time.",
           "reasons": [
             "called"
           ],
@@ -235,8 +189,6 @@
         },
         {
           "name": "pause_copy_front",
-          "profile": "pause",
-          "purpose": "Copy exactly 30720 visible FRONT bytes into compatibility surface C without changing A/B.",
           "reasons": [
             "called"
           ],
@@ -244,8 +196,6 @@
         },
         {
           "name": "pause_paint",
-          "profile": "pause",
-          "purpose": "Clear the full menu rectangle and paint its six authored green border masks and shared-font text.",
           "reasons": [
             "called"
           ],
@@ -253,8 +203,6 @@
         },
         {
           "name": "pause_paint_options",
-          "profile": "pause",
-          "purpose": "Repaint the two option labels on C using yellow selection and white unselected text.",
           "reasons": [
             "called"
           ],
@@ -262,8 +210,6 @@
         },
         {
           "name": "pause_text",
-          "profile": "pause",
-          "purpose": "Paint shared-font glyphs on C while preserving HUD scratch and borrowed mappings.",
           "reasons": [
             "called"
           ],
@@ -271,8 +217,6 @@
         },
         {
           "name": "pause_scan",
-          "profile": "pause",
-          "purpose": "Sample physical keyboard columns and fixed pause keys without admitting ACTION edges.",
           "reasons": [
             "called"
           ],
@@ -280,8 +224,6 @@
         },
         {
           "name": "pause_key_down",
-          "profile": "pause",
-          "purpose": "Test a physical switch in the private sampled keyboard rows while preserving indexes.",
           "reasons": [
             "called"
           ],
@@ -289,8 +231,6 @@
         },
         {
           "name": "pause_prime",
-          "profile": "pause",
-          "purpose": "Prime held gameplay and menu histories from live physical keys before releasing the pause.",
           "reasons": [
             "called"
           ],
@@ -298,8 +238,6 @@
         },
         {
           "name": "pause_audio_suspend",
-          "profile": "pause",
-          "purpose": "Save oscillator state and mute the selected backend without clearing semantic slots or queues.",
           "reasons": [
             "called"
           ],
@@ -307,8 +245,6 @@
         },
         {
           "name": "pause_audio_resume",
-          "profile": "pause",
-          "purpose": "Reinitialize sampled hardware, restore oscillator state and output retained slots without ticking.",
           "reasons": [
             "called"
           ],
@@ -316,8 +252,6 @@
         },
         {
           "name": "pause_audio_abort",
-          "profile": "pause",
-          "purpose": "Initialize the selected backend, remap its page after the initializer returns to gameplay mapping, and mute to abort all cues while retaining sound preferences.",
           "reasons": [
             "called"
           ],
@@ -325,8 +259,6 @@
         },
         {
           "name": "pause_audio_copy",
-          "profile": "pause",
-          "purpose": "Copy the six sampled oscillator bytes under caller-owned FIRQ exclusion.",
           "reasons": [
             "called"
           ],
@@ -334,8 +266,6 @@
         },
         {
           "name": "pause_menu_repeat",
-          "profile": "pause",
-          "purpose": "Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.",
           "reasons": [
             "called"
           ],
@@ -545,8 +475,6 @@
       "routines": [
         {
           "name": "skull_tick",
-          "profile": "state",
-          "purpose": "Dispatch an aligned pending drop or safe departure check through the page-$27 controller.",
           "reasons": [
             "called"
           ],
@@ -554,8 +482,6 @@
         },
         {
           "name": "skull_render_back",
-          "profile": "render",
-          "purpose": "Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.",
           "reasons": [
             "called"
           ],
@@ -563,8 +489,6 @@
         },
         {
           "name": "draw_entity_record",
-          "profile": "render",
-          "purpose": "Load an entity record into draw scratch and draw its native mask.",
           "reasons": [
             "called"
           ],
@@ -572,8 +496,6 @@
         },
         {
           "name": "entity_framebuffer",
-          "profile": "copy",
-          "purpose": "Resolve the current entity coordinate to its native framebuffer origin.",
           "reasons": [
             "called"
           ],
@@ -581,8 +503,6 @@
         },
         {
           "name": "ceo_preserve",
-          "profile": "render",
-          "purpose": "Close the cached run and advance past one transparent framebuffer byte.",
           "reasons": [
             "called"
           ],
@@ -590,8 +510,6 @@
         },
         {
           "name": "init_entities_live",
-          "profile": "state",
-          "purpose": "Initialize stage entities using the selected live skull rule.",
           "reasons": [
             "called"
           ],
@@ -599,8 +517,6 @@
         },
         {
           "name": "tp_hud_scores",
-          "profile": "render",
-          "purpose": "Draw player score fields through the banked painter while preserving PAR4.",
           "reasons": [
             "called"
           ],
@@ -608,8 +524,6 @@
         },
         {
           "name": "tp_call",
-          "profile": "state",
-          "purpose": "Map page $27 for one controller callback and restore caller PAR4 and condition codes.",
           "reasons": [
             "called"
           ],
@@ -617,8 +531,6 @@
         },
         {
           "name": "tp_new_session",
-          "profile": "state",
-          "purpose": "Reset alternating-session ownership for the selected player count.",
           "reasons": [
             "called"
           ],
@@ -626,8 +538,6 @@
         },
         {
           "name": "tp_death",
-          "profile": "state",
-          "purpose": "Save the active player and schedule the next eligible turn.",
           "reasons": [
             "called"
           ],
@@ -635,8 +545,6 @@
         },
         {
           "name": "tp_begin_turn",
-          "profile": "state",
-          "purpose": "Apply a pending handoff while preserving the framebuffer mapping.",
           "reasons": [
             "called"
           ],
@@ -644,8 +552,6 @@
         },
         {
           "name": "tp_name_next",
-          "profile": "state",
-          "purpose": "Load the next finished player's ranking candidate.",
           "reasons": [
             "called"
           ],
@@ -653,8 +559,6 @@
         },
         {
           "name": "tp_after_over",
-          "profile": "state",
-          "purpose": "Schedule the survivor after credits dwell on Game Over.",
           "reasons": [
             "called"
           ],
@@ -662,8 +566,6 @@
         },
         {
           "name": "tp_gameplay_reentry",
-          "profile": "state",
-          "purpose": "Restore gameplay mapping and invalidate both framebuffer ledgers.",
           "reasons": [
             "called"
           ],
@@ -671,8 +573,6 @@
         },
         {
           "name": "hud_active_stage",
-          "profile": "render",
-          "purpose": "Read the active stage or the authored Instructions preview stage.",
           "reasons": [
             "called"
           ],
@@ -680,188 +580,128 @@
         },
         {
           "name": "add_bonus_score",
-          "profile": "state",
-          "purpose": "Add bonus score.",
           "reasons": []
         },
         {
           "name": "add_dot_score",
-          "profile": "state",
-          "purpose": "Add dot score.",
           "reasons": []
         },
         {
           "name": "add_special_score",
-          "profile": "state",
-          "purpose": "Add special score.",
           "reasons": []
         },
         {
           "name": "apply_letter_pickup",
-          "profile": "state",
-          "purpose": "Update SPECIAL/EXTRA state; complete-profile letter fields are painted by the queued shared HUD refresh.",
           "reasons": []
         },
         {
           "name": "begin_score_popup",
-          "profile": "state",
-          "purpose": "Begin score popup.",
           "reasons": []
         },
         {
           "name": "blit_packed_sprite",
-          "profile": "render",
-          "purpose": "Blit packed sprite.",
           "reasons": []
         },
         {
           "name": "blit_tile",
-          "profile": "render",
-          "purpose": "Blit tile.",
           "reasons": []
         },
         {
           "name": "blit_transparent",
-          "profile": "render",
-          "purpose": "Blit transparent.",
           "reasons": []
         },
         {
           "name": "bonus_color_tick",
-          "profile": "state",
-          "purpose": "Advance bonus color state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "build_gate_entity_lists",
-          "profile": "copy",
-          "purpose": "Build gate entity lists.",
           "reasons": []
         },
         {
           "name": "cache_entity_operation",
-          "profile": "copy",
-          "purpose": "Cache entity operation.",
           "reasons": []
         },
         {
           "name": "cache_entity_overlay",
-          "profile": "copy",
-          "purpose": "Cache entity overlay.",
           "reasons": []
         },
         {
           "name": "can_move",
-          "profile": "movement",
-          "purpose": "Determine whether move.",
           "reasons": []
         },
         {
           "name": "check_entity_pickup",
-          "profile": "state",
-          "purpose": "Check entity pickup.",
           "reasons": []
         },
         {
           "name": "clear_life_marker",
-          "profile": "state",
-          "purpose": "Clear life marker.",
           "reasons": []
         },
         {
           "name": "death_tick",
-          "profile": "state",
-          "purpose": "Advance death state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "draw_all_gates",
-          "profile": "render",
-          "purpose": "Draw all gates.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_authored_hud_tile",
-          "profile": "render",
-          "purpose": "Resolve one HUD tile from screen_map at HUD_X/Y for the legacy life-marker painter.",
           "reasons": []
         },
         {
           "name": "draw_bcd_line",
-          "profile": "render",
-          "purpose": "Draw bcd line.",
           "reasons": []
         },
         {
           "name": "draw_cell_overlay",
-          "profile": "render",
-          "purpose": "Draw cell overlay.",
           "reasons": []
         },
         {
           "name": "draw_cell_tile",
-          "profile": "render",
-          "purpose": "Draw cell tile.",
           "reasons": []
         },
         {
           "name": "draw_death_frame",
-          "profile": "render",
-          "purpose": "Draw death frame using page-$39 right-aligned sparse streams, saving the 9th column for Angel.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_entities",
-          "profile": "render",
-          "purpose": "Draw entities.",
           "reasons": []
         },
         {
           "name": "draw_entity_object",
-          "profile": "render",
-          "purpose": "Draw entity object.",
           "reasons": []
         },
         {
           "name": "draw_gate",
-          "profile": "render",
-          "purpose": "Draw gate.",
           "reasons": []
         },
         {
           "name": "draw_gate_diagonal",
-          "profile": "render",
-          "purpose": "Draw gate diagonal.",
           "reasons": []
         },
         {
           "name": "draw_gate_entities",
-          "profile": "render",
-          "purpose": "Draw gate entities.",
           "reasons": []
         },
         {
           "name": "draw_gate_overlay",
-          "profile": "render",
-          "purpose": "Draw gate overlay.",
           "reasons": []
         },
         {
           "name": "draw_gate_transition",
-          "profile": "render",
-          "purpose": "Draw gate transition.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_hud",
-          "profile": "render",
-          "purpose": "Draw A-selected common HUD groups from the owner snapshot; Instructions uses nonzero B for its event descriptor, selected word groups use B=0 for a full row or B=1..7 for a column, and PAR5 is preserved.",
           "reasons": [
             "exported"
           ],
@@ -869,8 +709,6 @@
         },
         {
           "name": "dynamic_dispatch",
-          "profile": "render",
-          "purpose": "Resolve one generated tile descriptor to its native graphic or shared glyph painter.",
           "reasons": [
             "called"
           ],
@@ -878,8 +716,6 @@
         },
         {
           "name": "draw_shared_hud",
-          "profile": "render",
-          "purpose": "Shared entry alias to draw_hud; Instructions uses nonzero B for its event descriptor, selected word groups use B=0 for a full row or B=1..7 for one column.",
           "reasons": [
             "exported"
           ],
@@ -887,22 +723,16 @@
         },
         {
           "name": "draw_hud_digit",
-          "profile": "render",
-          "purpose": "Draw hud digit.",
           "reasons": []
         },
         {
           "name": "draw_hud_tile",
-          "profile": "render",
-          "purpose": "Draw hud tile.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "hud_fb_address",
-          "profile": "render",
-          "purpose": "Compute the framebuffer destination selected by HUD_X and HUD_Y.",
           "reasons": [
             "called"
           ],
@@ -910,107 +740,73 @@
         },
         {
           "name": "draw_life_marker",
-          "profile": "render",
-          "purpose": "Draw life marker.",
           "reasons": []
         },
         {
           "name": "draw_lives",
-          "profile": "render",
-          "purpose": "Draw lives.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_maze_state_cell",
-          "profile": "render",
-          "purpose": "Draw maze state cell.",
           "reasons": []
         },
         {
           "name": "draw_multiplier_hud",
-          "profile": "render",
-          "purpose": "Repaint all three generated multiplier fields, showing the owner multiplier in blue and the other values gray; Instructions forces all three inactive.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_multiplier_slot",
-          "profile": "render",
-          "purpose": "Draw one generated multiplier field with gray X and value before it is earned and blue X and value once the player's multiplier reaches it.",
           "reasons": [
             "called"
           ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-multiplier-slot",
-          "inputs": "A contains the multiplier value; HUD_X/HUD_Y and Y select the generated field coordinates and destination; HUD_BCD_BYTE contains the current player multiplier.",
-          "outputs": "Draws the multiplier graphic and recolors the matching field in the current BACK target.",
-          "clobbers": "A, B, condition codes, HUD_COLOR, HUD_BCD_COUNT, HUD_X, and the drawing scratch used by presentation_dispatch.",
-          "reads": "HUD_BCD_BYTE, PRESENTATION_MULTIPLIER_X_GRAPHIC, and PRESENTATION_MULTIPLIER_X_INACTIVE_GRAPHIC.",
-          "writes": "The selected field through presentation_dispatch and draw_recolored_map_tile.",
-          "invariants": "Called once for each generated x2, x3, and x5 field; PAR5 is restored by draw_multiplier_hud after all three calls."
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-multiplier-slot"
         },
         {
           "name": "draw_perimeter_box",
-          "profile": "render",
-          "purpose": "Draw perimeter box.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_player",
-          "profile": "render",
-          "purpose": "Draw player.",
           "reasons": []
         },
         {
           "name": "draw_popup_multiplier",
-          "profile": "render",
-          "purpose": "Draw popup multiplier.",
           "reasons": []
         },
         {
           "name": "draw_recolored_map_tile",
-          "profile": "render",
-          "purpose": "Draw recolored map tile.",
           "reasons": []
         },
         {
           "name": "draw_score_popup",
-          "profile": "render",
-          "purpose": "Draw score popup.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_screen",
-          "profile": "render",
-          "purpose": "Draw screen.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_vegetable_fb",
-          "profile": "render",
-          "purpose": "Draw vegetable index 0..17 at BACK destination X using page-$39 sparse streams and restore caller PAR5.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "draw_vegetable_hud",
-          "profile": "render",
-          "purpose": "Draw vegetable hud.",
           "reasons": []
         },
         {
           "name": "draw_word_progress_hud",
-          "profile": "render",
-          "purpose": "Save PAR5, map page $3D, call generated HUD_WORD_EXEC with A/B selection, and restore the exact caller mapping.",
           "reasons": [
             "exported"
           ],
@@ -1018,8 +814,6 @@
         },
         {
           "name": "dwph_word",
-          "profile": "render",
-          "purpose": "Draw one SPECIAL or EXTRA progress word by recoloring each generated letter tile from its progress bit.",
           "reasons": [
             "called"
           ],
@@ -1027,32 +821,22 @@
         },
         {
           "name": "eat_dot",
-          "profile": "state",
-          "purpose": "Consume the current maze dot, update score and remaining-dot state, and queue the required HUD or stage work.",
           "reasons": []
         },
         {
           "name": "enemy_collect",
-          "profile": "state",
-          "purpose": "Dispatch vegetable collection to the installed enemy runtime.",
           "reasons": []
         },
         {
           "name": "enemy_release",
-          "profile": "movement",
-          "purpose": "Dispatch an enemy release request to the installed enemy runtime.",
           "reasons": []
         },
         {
           "name": "enemy_tick",
-          "profile": "movement",
-          "purpose": "Advance enemy state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "entry",
-          "profile": "root",
-          "purpose": "Enter and initialize the stable resident runtime.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -1061,86 +845,60 @@
         },
         {
           "name": "erase_entity_footprints",
-          "profile": "render",
-          "purpose": "Restore authored cell pixels beneath every placed entity before runtime overlays are composed.",
           "reasons": []
         },
         {
           "name": "expose_player_background",
-          "profile": "render",
-          "purpose": "Expose the background beneath the player for persistent redraw.",
           "reasons": []
         },
         {
           "name": "finish_gate_animation",
-          "profile": "state",
-          "purpose": "Finish gate animation.",
           "reasons": []
         },
         {
           "name": "framebuffer_project_gate_only",
-          "profile": "framebuffer",
-          "purpose": "Promote pending gate-only intents into the normal framebuffer background worklist.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "gate_render_hidden",
-          "profile": "render",
-          "purpose": "Recompose a gate mutation on the mapped hidden framebuffer without changing visible ownership.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "init_enemy",
-          "profile": "state",
-          "purpose": "Initialize enemy.",
           "reasons": []
         },
         {
           "name": "init_entities",
-          "profile": "state",
-          "purpose": "Initialize entities.",
           "reasons": []
         },
         {
           "name": "init_game_state",
-          "profile": "state",
-          "purpose": "Initialize score, lives, stage, bonus, death, pickup, and render-protocol state for an Attract preview or fresh game; clear SPECIAL/EXTRA progress, reset multiplier, and seed the repeating score threshold.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "init_gate_state",
-          "profile": "state",
-          "purpose": "Initialize gate state.",
           "reasons": []
         },
         {
           "name": "init_joystick",
-          "profile": "state",
-          "purpose": "Initialize joystick.",
           "reasons": []
         },
         {
           "name": "init_maze_state",
-          "profile": "state",
-          "purpose": "Initialize maze state.",
           "reasons": []
         },
         {
           "name": "init_player",
-          "profile": "state",
-          "purpose": "Initialize player.",
           "reasons": []
         },
         {
           "name": "install_phase_tiles_for_screen",
-          "profile": "state",
-          "purpose": "Run the ordered fresh-game initializers after the level-start preparation wrapper restores gameplay mappings.",
           "reasons": [
             "exported"
           ],
@@ -1148,16 +906,12 @@
         },
         {
           "name": "irq_handler",
-          "profile": "framebuffer",
-          "purpose": "Service Vbord by delegating the sole framebuffer publication point, then return from interrupt.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "startup_gmc_entry",
-          "profile": "root",
-          "purpose": "Initialize resident state after GMC loading video is active and arm the temporary IRQ to delegate framebuffer commits.",
           "reasons": [
             "exported"
           ],
@@ -1165,82 +919,56 @@
         },
         {
           "name": "joy_read_axis",
-          "profile": "input",
-          "purpose": "Sample and normalize one joystick axis through the PIA comparator.",
           "reasons": []
         },
         {
           "name": "mark_gate_enemy_overlap",
-          "profile": "state",
-          "purpose": "Mark roaming enemy captures whose destinations intersect the current gate mutation.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "merge_sprite_byte",
-          "profile": "state",
-          "purpose": "Merge sprite byte.",
           "reasons": []
         },
         {
           "name": "next_stage",
-          "profile": "state",
-          "purpose": "Advance the stage and reinitialize maze, gate, entity, player, enemy, bonus, and render state; reset only the multiplier and retain SPECIAL/EXTRA progress.",
           "reasons": []
         },
         {
           "name": "perimeter_box_coordinates",
-          "profile": "copy",
-          "purpose": "Convert the active perimeter box index into its semantic screen coordinates.",
           "reasons": []
         },
         {
           "name": "perimeter_timer_tick",
-          "profile": "state",
-          "purpose": "Advance perimeter timer state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "pickup_tick",
-          "profile": "state",
-          "purpose": "Advance pickup state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "place_entity",
-          "profile": "state",
-          "purpose": "Place entity.",
           "reasons": []
         },
         {
           "name": "prepare_cell_tile",
-          "profile": "render",
-          "purpose": "Resolve one semantic maze cell and screen tile to framebuffer and tile-source pointers.",
           "reasons": []
         },
         {
           "name": "player_animation_tick",
-          "profile": "state",
-          "purpose": "Advance player animation state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "player_cell_offset",
-          "profile": "movement",
-          "purpose": "Convert the player's semantic cell coordinates into a row-major maze offset.",
           "reasons": []
         },
         {
           "name": "player_tick",
-          "profile": "movement",
-          "purpose": "Advance player state for one scheduled tick.",
           "reasons": []
         },
         {
           "name": "resident_enemy_player_contact",
-          "profile": "actor-contact",
-          "purpose": "Test the arcade eight-pixel player-enemy hitbox using the current sprite origins.",
           "reasons": [
             "exported"
           ],
@@ -1248,20 +976,14 @@
         },
         {
           "name": "queue_gate_render",
-          "profile": "state",
-          "purpose": "Record the current gate as pending framebuffer work.",
           "reasons": []
         },
         {
           "name": "read_joystick",
-          "profile": "input",
-          "purpose": "Sample joystick direction, suppressing player movement writes during wake-only samples.",
           "reasons": []
         },
         {
           "name": "read_stage_letter_variants",
-          "profile": "copy",
-          "purpose": "Copy the final three active entity variant bytes through the caller-mapped page-$34 alias into presentation scratch and return U=$C2, B=3.",
           "reasons": [
             "exported"
           ],
@@ -1269,14 +991,10 @@
         },
         {
           "name": "refresh_enemy_zone_dot",
-          "profile": "state",
-          "purpose": "Refresh enemy zone dot.",
           "reasons": []
         },
         {
           "name": "ai_chase_candidate",
-          "profile": "movement",
-          "purpose": "Prepare a non-reversing Arcade flow direction for the bank-3 chooser's live legality check.",
           "reasons": [
             "exported"
           ],
@@ -1284,85 +1002,59 @@
         },
         {
           "name": "ai_cell_index",
-          "profile": "movement",
-          "purpose": "Convert even maze coordinates to the row-major pursuit flow index.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ai-cell-index"
         },
         {
           "name": "ai_seed_coordinate",
-          "profile": "movement",
-          "purpose": "Round one player coordinate down to an even intersection and clamp it to the pursuit grid.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ai-seed-coordinate"
         },
         {
           "name": "ai_pursuit_tick",
-          "profile": "state",
-          "purpose": "Advance the live Arcade chase clocks and one bounded slice of the maze flow sweep.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ai-pursuit-tick"
         },
         {
           "name": "reload_box_timer",
-          "profile": "state",
-          "purpose": "Reload the gameplay perimeter timer from the selected difficulty curve or the Demo Easy curve.",
           "reasons": []
         },
         {
           "name": "reload_enemy_box_timer",
-          "profile": "state",
-          "purpose": "Route enemy lifecycle timer reloads through the shared difficulty curve.",
           "reasons": []
         },
         {
           "name": "render_frame",
-          "profile": "render",
-          "purpose": "Render frame.",
           "reasons": []
         },
         {
           "name": "replay_gate_entity_overlay",
-          "profile": "state",
-          "purpose": "Replay gate entity overlay.",
           "reasons": []
         },
         {
           "name": "reset_enemy_state",
-          "profile": "state",
-          "purpose": "Reset the enemy lifecycle, pursuit clocks, and flow field.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "reset_perimeter_visual",
-          "profile": "state",
-          "purpose": "Reset perimeter visual.",
           "reasons": []
         },
         {
           "name": "restore_entity_footprint",
-          "profile": "render",
-          "purpose": "Restore entity footprint.",
           "reasons": []
         },
         {
           "name": "restore_gate_background",
-          "profile": "render",
-          "purpose": "Restore gate background.",
           "reasons": []
         },
         {
           "name": "restore_gate_diagonal_dots",
-          "profile": "render",
-          "purpose": "Restore gate diagonal dots.",
           "reasons": []
         },
         {
           "name": "save_angel_col9",
-          "profile": "render",
-          "purpose": "Save the 9th byte column (rows 0..15 at PLAYER_FB+8) into the active BACK owner ledger when drawing Angel.",
           "reasons": [
             "called"
           ],
@@ -1370,8 +1062,6 @@
         },
         {
           "name": "restore_angel_col9",
-          "profile": "render",
-          "purpose": "Restore the saved 9th byte column (rows 0..15 at PLAYER_OLD_FB+8) for the active BACK owner if valid, then clear its valid flag.",
           "reasons": [
             "exported"
           ],
@@ -1379,57 +1069,34 @@
         },
         {
           "name": "restore_player",
-          "profile": "render",
-          "purpose": "Restore player.",
           "reasons": []
         },
         {
           "name": "rng_next",
-          "profile": "state",
-          "purpose": "Advance rng next and return its next value.",
           "reasons": []
         },
         {
           "name": "save_player",
-          "profile": "render",
-          "purpose": "Save player.",
           "reasons": []
         },
         {
           "name": "test_cell_offset",
-          "profile": "movement",
-          "purpose": "Test cell offset.",
           "reasons": []
         },
         {
           "name": "asset_draw_top_hud",
-          "profile": "render",
-          "purpose": "Draw the shared player score on every screen except demo, where its authored zero remains visible, then draw the committed TOP name and score.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-asset-draw-top-hud"
         },
         {
           "name": "draw_entry_score_flash",
-          "profile": "entry-score-flash",
-          "purpose": "Advance the credited entry flash and repaint the selected BACK score and label.",
           "reasons": [
             "exported"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-draw-entry-score-flash"
         },
         {
-          "name": "HUD_ENTRY_SCORE_EXEC",
-          "profile": "entry-score-flash",
-          "purpose": "Generated page-$3D address of the entry score painter with the selected pen in B.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-hud-entry-score-exec"
-        },
-        {
           "name": "hud_snapshot_init",
-          "profile": "copy",
-          "purpose": "Clear the shared HUD snapshot after boot streams retire, seed PART to the first stage, and copy TOP from the current table leader.",
           "reasons": [
             "called"
           ],
@@ -1437,8 +1104,6 @@
         },
         {
           "name": "hud_snapshot_capture_player",
-          "profile": "copy",
-          "purpose": "Copy the current player-owned score, stage, lives, multiplier, and SPECIAL/EXTRA progress into the shared snapshot before HUD drawing.",
           "reasons": [
             "called"
           ],
@@ -1446,8 +1111,6 @@
         },
         {
           "name": "check_bonus_life",
-          "profile": "score-bonus-life",
-          "purpose": "Award every reached score threshold during credited, living gameplay.",
           "reasons": [
             "called"
           ],
@@ -1455,8 +1118,6 @@
         },
         {
           "name": "check_special_bonus_life",
-          "profile": "score-bonus-life",
-          "purpose": "Award reached thresholds after the live SPECIAL route and Cue 11 finish, including thresholds crossed before six-digit rollover.",
           "reasons": [
             "called",
             "exported"
@@ -1465,8 +1126,6 @@
         },
         {
           "name": "hud_snapshot_refresh_top",
-          "profile": "copy",
-          "purpose": "Copy the committed ten-byte row-one score and name into the shared TOP snapshot.",
           "reasons": [
             "called",
             "exported"
@@ -1475,146 +1134,66 @@
         },
         {
           "name": "gameplay_dispatch",
-          "profile": "state",
-          "purpose": "Gameplay dispatch.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-gameplay-dispatch"
         },
         {
           "name": "initial_entry_tick",
-          "profile": "movement",
-          "purpose": "Initial entry tick.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-initial-entry-tick"
         },
         {
           "name": "keyboard_read_axis",
-          "profile": "input",
-          "purpose": "Keyboard read axis.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-keyboard-read-axis"
         },
         {
           "name": "nlt_delta",
-          "profile": "state",
-          "purpose": "Resolve a late-turn direction displacement.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-nlt-delta"
         },
         {
           "name": "presentation_dispatch",
-          "profile": "state",
-          "purpose": "Presentation dispatch.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-presentation-dispatch"
         },
         {
           "name": "primary_cache_mask",
-          "profile": "render",
-          "purpose": "Rebind cached primary/accent palette bits.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-primary-cache-mask"
         },
         {
           "name": "rebind_cache_value",
-          "profile": "render",
-          "purpose": "Rebind cached primary/accent palette bits.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-rebind-cache-value"
         },
         {
           "name": "replay_entity_overlay_common",
-          "profile": "render",
-          "purpose": "Replay entity overlay common.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-replay-entity-overlay-common"
         },
         {
           "name": "shared_mask",
-          "profile": "render",
-          "purpose": "Shared mask.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-shared-mask"
         },
         {
           "name": "life_marker_position",
-          "profile": "render",
-          "purpose": "Map reserve slots 0-11 to authored HUD tile roots; write HUD_X and HUD_Y only.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-life-marker-position"
         },
         {
           "name": "asset_draw_two_digits",
-          "profile": "render",
-          "purpose": "Draw a two-digit HUD value with a leading zero.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-asset-draw-two-digits"
         },
         {
           "name": "asset_draw_hud_digit",
-          "profile": "render",
-          "purpose": "Draw one shared-font HUD digit.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-asset-draw-hud-digit"
         },
         {
-          "name": "AD_CLOCK_EXEC",
-          "profile": "root",
-          "purpose": "Read an atomic raw VBlank snapshot through the fitted mapped gateway.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "routines.html#routine-resident-runtime-ad-clock-exec"
-        },
-        {
-          "name": "AD_RESET_EXEC",
-          "profile": "state",
-          "purpose": "Rebase adaptive phase time and clear both damage journals outside active publication.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "routines.html#routine-resident-runtime-ad-reset-exec"
-        },
-        {
-          "name": "AD_WORK_EXEC",
-          "profile": "framebuffer",
-          "purpose": "Execute the active logical batch, damage reduction, audio service and BACK publication transaction.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "routines.html#routine-resident-runtime-ad-work-exec"
-        },
-        {
-          "name": "AD_STAGE_CLEAR_EXEC",
-          "profile": "state",
-          "purpose": "Set stage-clear pending after all dots and bonuses are cleared.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "routines.html#routine-resident-runtime-ad-stage-clear-exec"
-        },
-        {
-          "name": "AD_SPECIAL_SCORE_EXEC",
-          "profile": "state",
-          "purpose": "Fixed low-RAM entry to the active-image SPECIAL 100,000-point reward and intermission flag helper.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ad-special-score-exec"
-        },
-        {
-          "name": "AD_EXTRA_COMPLETE_EXEC",
-          "profile": "state",
-          "purpose": "Fixed low-RAM entry to the active-image EXTRA completion, 255-saturating reserve life, and intermission flag helper.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-ad-extra-complete-exec"
-        },
-        {
           "name": "adaptive_install_active",
-          "profile": "copy",
-          "purpose": "Restore the active low-RAM driver from staged page $3D after a presentation overlay retires.",
           "reasons": [
             "called"
           ],
@@ -1622,32 +1201,17 @@
         },
         {
           "name": "presentation_key_service",
-          "profile": "input",
-          "purpose": "Call the bounded physical key component, restore the caller bank mapping, and advance directional menu repeat after a scan.",
           "reasons": []
         },
         {
           "name": "menu_repeat",
-          "profile": "input",
-          "purpose": "Call the relocated page-$27 directional repeat controller while preserving PAR4.",
           "reasons": [
             "called"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-menu-repeat"
         },
         {
-          "name": "KEY_SERVICE_EXEC",
-          "profile": "input",
-          "purpose": "Generated page-$3D entry address for key_service, placed after the audio runtime with $BA00 as the minimum.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-keybinding-runtime-key-service-exec"
-        },
-        {
           "name": "presentation_page24_resume",
-          "profile": "root",
-          "purpose": "Restore PAR5 to physical page $24, then resume the saved page-$24 presentation continuation after a resident borrow.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -1656,8 +1220,6 @@
         },
         {
           "name": "pickup_prepare_removed",
-          "profile": "state",
-          "purpose": "Resolve removed keyed entity and restore its four-cell footprint.",
           "reasons": [
             "called"
           ],
@@ -1665,8 +1227,6 @@
         },
         {
           "name": "pickup_prepare_nest",
-          "profile": "state",
-          "purpose": "Return the frozen keyed cell and its nest-column predicate.",
           "reasons": [
             "called"
           ],
@@ -1674,57 +1234,34 @@
         },
         {
           "name": "asset_draw_part_value",
-          "profile": "render",
-          "purpose": "Draw blank-or-hundreds followed by fixed two-digit part digits using existing immutable font tail.",
           "reasons": []
         },
         {
           "name": "marker_entry_begin",
-          "profile": "movement",
-          "purpose": "Arm an already-consumed HUD marker departure (clamping reserves above 11 to slot 11), seed logical exit padding, and derive its full-width framebuffer address.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-marker-entry-begin"
         },
         {
           "name": "reset_bonus_colour",
-          "profile": "state",
-          "purpose": "Initialize the existing collectible cycle red with thirty scheduled ticks and invalidate the existing entity colour cache at initial and next-stage boundaries.",
           "reasons": [],
           "semantic_id": "routines.html#routine-resident-runtime-reset-bonus-colour"
         },
         {
           "name": "cm_admit_from_test",
-          "profile": "movement-admission",
-          "purpose": "Classify one candidate cell against ordinary navigation or current gate state without committing gameplay or render state.",
           "reasons": []
         },
         {
           "name": "cm_commit",
-          "profile": "state",
-          "purpose": "Commit the deferred gate-state action, animation metadata, and existing gate redraw.",
           "reasons": []
         },
         {
           "name": "cm_step_test",
-          "profile": "movement-step",
-          "purpose": "Advance the probe origin by one cardinal cell using TEST_DIR without reading world state.",
           "reasons": []
         },
         {
           "name": "name_late_turn",
-          "profile": "name-late-turn",
-          "purpose": "Admit a safe name-entry snap, advance toward a legal next-center exit, or hold the cursor.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-name-late-turn"
-        },
-        {
-          "name": "HUD_WORD_EXEC",
-          "profile": "render",
-          "purpose": "Generated page-$3D address of the shared word painter at $BF00.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-resident-runtime-hud-word-exec"
         }
       ],
       "relocations": [
@@ -1762,7 +1299,13 @@
         "PRES_MODULE_DRAW_SCORE",
         "PRES_MODULE_DRAW_SCORE_SHORT",
         "SHARED_COLD_PTR",
-        "TP_PAUSE_IRQ"
+        "TP_PAUSE_IRQ",
+        "AD_CLOCK_EXEC",
+        "AD_EXTRA_COMPLETE_EXEC",
+        "AD_RESET_EXEC",
+        "AD_SPECIAL_SCORE_EXEC",
+        "AD_STAGE_CLEAR_EXEC",
+        "AD_WORK_EXEC"
       ],
       "label_classifications": [
         {
@@ -2325,148 +1868,102 @@
       "routines": [
         {
           "name": "actor_closure_draw",
-          "profile": "render",
-          "purpose": "Paint the entry score flash and draw the actors selected by the current BACK damage closure.",
           "reasons": []
         },
         {
           "name": "actor_closure_restore",
-          "profile": "render",
-          "purpose": "Restore background for the actors selected by the current damage closure.",
           "reasons": []
         },
         {
           "name": "blit_stage_sprite",
-          "profile": "render",
-          "purpose": "Blit stage sprite.",
           "reasons": []
         },
         {
           "name": "build_enemy_nest_cache",
-          "profile": "copy",
-          "purpose": "Build enemy nest cache.",
           "reasons": []
         },
         {
           "name": "capture_zone_bg",
-          "profile": "render",
-          "purpose": "Capture the current zone background before an actor overlay changes it.",
           "reasons": []
         },
         {
           "name": "compose_enemy_animation",
-          "profile": "render",
-          "purpose": "Compose enemy animation.",
           "reasons": []
         },
         {
           "name": "compose_enemy_zone",
-          "profile": "render",
-          "purpose": "Compose enemy zone.",
           "reasons": []
         },
         {
           "name": "copy_nest_128",
-          "profile": "copy",
-          "purpose": "Copy nest 128.",
           "reasons": []
         },
         {
           "name": "copy_two_fb_rows",
-          "profile": "copy",
-          "purpose": "Copy two fb rows.",
           "reasons": []
         },
         {
           "name": "draw_enemy_fb",
-          "profile": "render",
-          "purpose": "Draw enemy fb.",
           "reasons": []
         },
         {
           "name": "draw_enemy_stage",
-          "profile": "render",
-          "purpose": "Draw enemy stage.",
           "reasons": []
         },
         {
           "name": "draw_vegetable_stage",
-          "profile": "render",
-          "purpose": "Draw vegetable stage.",
           "reasons": []
         },
         {
           "name": "enemy_choose_direction",
-          "profile": "movement",
-          "purpose": "Try an Arcade pursuit direction against live legality before falling back to the existing non-reversing random scan.",
           "reasons": []
         },
         {
           "name": "enemy_collect_impl",
-          "profile": "state",
-          "purpose": "Resolve the vegetable collection transition and its enemy-state consequences.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "enemy_direction_legal",
-          "profile": "movement",
-          "purpose": "Test whether a proposed enemy direction is legal at the current semantic cell.",
           "reasons": []
         },
         {
           "name": "enemy_init_impl",
-          "profile": "state",
-          "purpose": "Reset enemy lifecycle state and mark enemy composition dirty.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "enemy_player_contact",
-          "profile": "actor-contact",
-          "purpose": "Tail-call the resident arcade hitbox check for the active enemy and player.",
           "reasons": []
         },
         {
           "name": "enemy_release_impl",
-          "profile": "movement",
-          "purpose": "Release an eligible enemy from the nest into authoritative gameplay state.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "enemy_render_impl",
-          "profile": "render",
-          "purpose": "Compose current enemy actors and their owner-local background history.",
           "reasons": []
         },
         {
           "name": "enemy_skull_test",
-          "profile": "movement",
-          "purpose": "Test whether the current enemy position triggers the skull interaction.",
           "reasons": []
         },
         {
           "name": "enemy_tick_impl",
-          "profile": "movement",
-          "purpose": "Advance enemy lifecycle, movement, contact, and render-intent state for one gameplay tick.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "frame_render_background",
-          "profile": "render",
-          "purpose": "Reconstruct BACK background work before actor overlays are drawn.",
           "reasons": []
         },
         {
           "name": "frame_render_impl",
-          "profile": "root",
-          "purpose": "Compose the selected BACK surface and arm its completed transaction.",
           "reasons": [
             "exported",
             "shared-state-mutating"
@@ -2475,324 +1972,218 @@
         },
         {
           "name": "framebuffer_back_meta",
-          "profile": "framebuffer",
-          "purpose": "Resolve the owner-local metadata record for the current BACK framebuffer.",
           "reasons": []
         },
         {
           "name": "framebuffer_begin_fallback",
-          "profile": "framebuffer",
-          "purpose": "Begin the bounded full-surface fallback transaction.",
           "reasons": []
         },
         {
           "name": "framebuffer_capture_a",
-          "profile": "framebuffer",
-          "purpose": "Capture owner-A restoration state for persistent A/B initialization.",
           "reasons": []
         },
         {
           "name": "framebuffer_capture_back",
-          "profile": "framebuffer",
-          "purpose": "Capture current BACK owner metadata after composition.",
           "reasons": []
         },
         {
           "name": "framebuffer_finish_back",
-          "profile": "framebuffer",
-          "purpose": "Finish the current BACK transaction and arm PENDING publication.",
           "reasons": []
         },
         {
           "name": "framebuffer_finish_fallback",
-          "profile": "framebuffer",
-          "purpose": "Finish the fallback full-surface transaction.",
           "reasons": []
         },
         {
           "name": "framebuffer_init_impl",
-          "profile": "framebuffer",
-          "purpose": "Initialize persistent A/B owner metadata and clone A pixels only for legacy startup.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "framebuffer_irq_impl",
-          "profile": "framebuffer",
-          "purpose": "Publish a completed PENDING framebuffer at Vbord and maintain frame counters.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "framebuffer_prepare_back",
-          "profile": "framebuffer",
-          "purpose": "Prepare owner-local history and damage state for the selected BACK framebuffer.",
           "reasons": []
         },
         {
           "name": "framebuffer_project_damage",
-          "profile": "framebuffer",
-          "purpose": "Project pending damage intents into the selected BACK worklist.",
           "reasons": []
         },
         {
           "name": "framebuffer_queue_damage",
-          "profile": "framebuffer",
-          "purpose": "Append one bounded damage intent to owner-local metadata.",
           "reasons": []
         },
         {
           "name": "gate_compose_impl",
-          "profile": "render",
-          "purpose": "Compose the selected gate mutation and its intersecting overlays into BACK.",
           "reasons": []
         },
         {
           "name": "gate_compute_region",
-          "profile": "copy",
-          "purpose": "Compute the bounded framebuffer region affected by the current gate.",
           "reasons": []
         },
         {
           "name": "gate_map_live",
-          "profile": "copy",
-          "purpose": "Map the live gate region used for final composition.",
           "reasons": []
         },
         {
           "name": "gate_map_shadow",
-          "profile": "copy",
-          "purpose": "Map the shadow gate region used for restoration.",
           "reasons": []
         },
         {
           "name": "gate_map_shadow_window",
-          "profile": "copy",
-          "purpose": "Map the page window containing the current shadow gate region.",
           "reasons": []
         },
         {
           "name": "gate_region_from_shadow",
-          "profile": "copy",
-          "purpose": "Translate a shadow-region identity into the live region representation.",
           "reasons": []
         },
         {
           "name": "gate_region_to_shadow",
-          "profile": "copy",
-          "purpose": "Translate a live gate region into its shadow representation.",
           "reasons": []
         },
         {
           "name": "gate_set_player_region",
-          "profile": "copy",
-          "purpose": "Add the player's footprint to the current gate damage region when they intersect.",
           "reasons": []
         },
         {
           "name": "merge_stage_pixel",
-          "profile": "render",
-          "purpose": "Merge stage pixel.",
           "reasons": []
         },
         {
           "name": "player_compose_impl",
-          "profile": "render",
-          "purpose": "Compose the player and its owner-local save-under history into BACK.",
           "reasons": []
         },
         {
           "name": "player_draw_impl",
-          "profile": "state",
-          "purpose": "Draw the selected player sparse stream into BACK.",
           "reasons": [
             "exported"
           ]
         },
         {
-          "name": "refresh_zone_bg_footprint",
-          "profile": "copy",
-          "purpose": "Refresh zone bg footprint.",
-          "reasons": []
-        },
-        {
           "name": "render_exposed_player",
-          "profile": "render",
-          "purpose": "Render exposed player.",
           "reasons": []
         },
         {
           "name": "render_perimeter_reset",
-          "profile": "render",
-          "purpose": "Render perimeter reset.",
           "reasons": []
         },
         {
           "name": "roam_bg_address",
-          "profile": "copy",
-          "purpose": "Resolve the background-ring address for one roaming actor slot.",
           "reasons": []
         },
         {
           "name": "roam_capture_ring_row",
-          "profile": "copy",
-          "purpose": "Capture one framebuffer row into a roaming actor background-ring slot.",
           "reasons": []
         },
         {
           "name": "roam_copy_bg_to_fb",
-          "profile": "copy",
-          "purpose": "Restore a roaming actor background record into framebuffer pixels.",
           "reasons": []
         },
         {
           "name": "roam_copy_fb_to_bg",
-          "profile": "copy",
-          "purpose": "Capture framebuffer pixels into a roaming actor background record.",
           "reasons": []
         },
         {
           "name": "roam_finish_shadow",
-          "profile": "copy",
-          "purpose": "Finalize shadow metadata after roaming actor restoration.",
           "reasons": []
         },
         {
           "name": "roam_mark_underlay",
-          "profile": "copy",
-          "purpose": "Mark the roaming actor underlay that must be captured after background work.",
           "reasons": []
         },
         {
           "name": "roam_old_slot",
-          "profile": "copy",
-          "purpose": "Resolve the prior background-ring slot for one roaming actor.",
           "reasons": []
         },
         {
           "name": "roam_prepare_shadow",
-          "profile": "copy",
-          "purpose": "Prepare shadow state for a roaming actor update.",
           "reasons": []
         },
         {
           "name": "roam_ring_slot",
-          "profile": "copy",
-          "purpose": "Resolve the current background-ring slot for one roaming actor.",
           "reasons": []
         },
         {
           "name": "roam_set_final_union",
-          "profile": "copy",
-          "purpose": "Commit the union of old and new roaming actor damage regions.",
           "reasons": []
         },
         {
           "name": "roam_snapshot_old",
-          "profile": "copy",
-          "purpose": "Snapshot the prior roaming actor position and background ownership.",
           "reasons": []
         },
         {
           "name": "roam_update_background",
-          "profile": "copy",
-          "purpose": "Update roaming actor background history after composition.",
           "reasons": []
         },
         {
           "name": "sparse_blit_fb",
-          "profile": "render",
-          "purpose": "Decode a sparse sprite stream directly into framebuffer pixels.",
           "reasons": []
         },
         {
           "name": "sparse_blit_stage",
-          "profile": "render",
-          "purpose": "Decode a sparse sprite stream into the bounded stage buffer.",
           "reasons": []
         },
         {
           "name": "sparse_enemy_stream",
-          "profile": "render",
-          "purpose": "Resolve the sparse stream for the selected enemy frame.",
           "reasons": []
         },
         {
           "name": "sparse_player_stream",
-          "profile": "render",
-          "purpose": "Resolve the sparse stream for the selected player frame.",
           "reasons": []
         },
         {
           "name": "bnc_copy",
-          "profile": "copy",
-          "purpose": "Copy the bounded nest-cache byte span.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-bnc-copy"
         },
         {
           "name": "colour_has_upper_bonus",
-          "profile": "render",
-          "purpose": "Colour has upper bonus.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-colour-has-upper-bonus"
         },
         {
           "name": "colour_prepare_nest",
-          "profile": "render",
-          "purpose": "Colour prepare nest.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-colour-prepare-nest"
         },
         {
           "name": "copy_fb_rows",
-          "profile": "copy",
-          "purpose": "Copy framebuffer rows with the framebuffer stride.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-copy-fb-rows"
         },
         {
           "name": "copy_native_row",
-          "profile": "copy",
-          "purpose": "Copy one eight-byte native row.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-copy-native-row"
         },
         {
           "name": "nest_active_in_zone",
-          "profile": "movement",
-          "purpose": "Nest active in zone.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-nest-active-in-zone"
         },
         {
           "name": "player_visible_rows",
-          "profile": "movement",
-          "purpose": "Player visible rows.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-player-visible-rows"
         },
         {
           "name": "restore_player_visible",
-          "profile": "render",
-          "purpose": "Restore player visible.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-restore-player-visible"
         },
         {
           "name": "rub_columns",
-          "profile": "copy",
-          "purpose": "Copy a bounded row run of one or two exposed background columns.",
           "reasons": [
             "Called by both physical row runs of bounded horizontal capture."
           ]
         },
         {
           "name": "player_entry_width",
-          "profile": "render",
-          "purpose": "Bound HUD entry width using the hydrated old or current framebuffer pointer; preserve full width for ordinary actors.",
           "reasons": [],
           "semantic_id": "routines.html#routine-enemy-runtime-player-entry-width"
         }
@@ -3178,8 +2569,6 @@
       "routines": [
         {
           "name": "menu_runtime_dispatch",
-          "profile": "presentation",
-          "purpose": "Call the page-$24 menu updater for fresh input or pending Attract repaint work, restore PAR5 to $34, and return to the caller.",
           "reasons": [
             "called"
           ],
@@ -3187,89 +2576,56 @@
         },
         {
           "name": "cold_ptr",
-          "profile": "copy",
-          "purpose": "Resolve a pointer into the currently mapped presentation cold payload.",
           "reasons": []
         },
         {
           "name": "cold_read_byte",
-          "profile": "copy",
-          "purpose": "Read one byte from the presentation cold payload while preserving mapping ownership.",
           "reasons": []
         },
         {
           "name": "colour_surface",
-          "profile": "render",
-          "purpose": "Apply a generated sparse nibble-colour stream to a selected 16-by-16 presentation surface.",
           "reasons": [
             "non-trivial"
           ]
         },
         {
           "name": "colour_tile",
-          "profile": "render",
-          "purpose": "Replace every nonzero packed pixel pair in one selected 8-by-8 instruction tile.",
           "reasons": [
             "non-trivial"
           ]
         },
         {
           "name": "draw_actor_overlay",
-          "profile": "render",
-          "purpose": "Draw the selected presentation actor stream into the current presentation destination.",
           "reasons": [
             "non-trivial"
           ]
         },
         {
           "name": "draw_cell",
-          "profile": "render",
-          "purpose": "Draw cell.",
           "reasons": []
         },
         {
           "name": "draw_tile_id",
-          "profile": "render",
-          "purpose": "Draw tile id.",
           "reasons": []
         },
         {
-          "name": "PRES_MAIN_DYNAMIC_TEXT",
-          "profile": "render",
-          "purpose": "Render one dynamic glyph or graphic descriptor at the supplied destination, routing glyphs to the shared mask-font renderer and graphics to the presentation blitter.",
-          "reasons": [
-            "called"
-          ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-pres-main-dynamic-text"
-        },
-        {
           "name": "gameplay_reentry",
-          "profile": "presentation",
-          "purpose": "Restore gameplay mappings and state after presentation releases the interval.",
           "reasons": []
         },
         {
           "name": "init_gameplay",
-          "profile": "presentation",
-          "purpose": "Prepare Attract preview and fresh-game Level Start before display; skip next-stage context so SPECIAL/EXTRA progress persists while its multiplier resets.",
           "reasons": []
         },
         {
           "name": "install_aux_runtime",
-          "profile": "presentation",
-          "purpose": "Install aux runtime.",
           "reasons": []
         },
         {
           "name": "map_back",
-          "profile": "copy",
-          "purpose": "Map back.",
           "reasons": []
         },
         {
           "name": "presentation_flow_tick",
-          "profile": "presentation",
-          "purpose": "Dispatch the current presentation interval and return retain or release status.",
           "reasons": [
             "exported",
             "shared-state-mutating"
@@ -3278,118 +2634,63 @@
         },
         {
           "name": "scan_keys",
-          "profile": "input",
-          "purpose": "Scan keys and, in complete profile, route an eligible automatic-loop wake.",
           "reasons": []
         },
         {
           "name": "start_screen",
-          "profile": "presentation",
-          "purpose": "Load the requested screen; clear menu repeat and shared P1 validity on complete-profile screen changes, initialize Instructions player fields to score zero, stage one, and no lives, multiplier, SPECIAL, or EXTRA progress before marking that snapshot ready; Level Start resets bonus state only for Attract preview or fresh-game context.",
           "reasons": []
         },
         {
           "name": "timer",
-          "profile": "presentation",
-          "purpose": "Advance and return the current presentation interval timer.",
           "reasons": []
         },
         {
           "name": "install_demo_runtime",
-          "profile": "presentation",
-          "purpose": "Install demo runtime.",
           "reasons": [],
           "semantic_id": "routines.html#routine-presentation-runtime-install-demo-runtime"
         },
         {
           "name": "install_highscore_runtime",
-          "profile": "presentation",
-          "purpose": "Install highscore runtime.",
           "reasons": [],
           "semantic_id": "routines.html#routine-presentation-runtime-install-highscore-runtime"
         },
         {
           "name": "install_instruction_runtime",
-          "profile": "presentation",
-          "purpose": "Install instruction runtime.",
           "reasons": [],
           "semantic_id": "routines.html#routine-presentation-runtime-install-instruction-runtime"
         },
         {
           "name": "start_screen_no_instruction_install",
-          "profile": "presentation",
-          "purpose": "Restart the selected map stream and map its BACK without reinstalling the Instructions runtime.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-start-screen-no-instruction-install"
         },
         {
           "name": "load_done_publish",
-          "profile": "presentation",
-          "purpose": "Queue the completed BACK for VBORD and enter the mode associated with the loaded screen.",
           "reasons": [
             "exported"
           ],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-load-done-publish"
         },
         {
-          "name": "MENU_SCAN",
-          "profile": "input",
-          "purpose": "Call the banked scanner, which may route a safe automatic-loop wake.",
-          "reasons": [],
-          "semantic_id": "routines.html#routine-presentation-runtime-menu-scan"
-        },
-        {
-          "name": "MENU_TICK",
-          "profile": "presentation",
-          "purpose": "Dispatch fresh Attract and menu input during selected-screen loading and Attract runtime.",
-          "reasons": [],
-          "semantic_id": "routines.html#routine-presentation-runtime-menu-tick"
-        },
-        {
           "name": "draw_score_value",
-          "profile": "presentation",
-          "purpose": "Render packed-BCD scores right-aligned within the caller-provided digit span using B as the HUD color, blanking leading zeroes, preserving internal zeroes, showing an all-zero value as one zero, and restoring the caller's PAR5 mapping before return.",
           "reasons": [
             "exported"
           ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value",
-          "inputs": "B selects the digit palette; X points to three packed-BCD bytes; Y points to a six-digit field.",
-          "outputs": "Draws the six-digit value with leading zeroes blanked, advances X by three bytes and Y by six tiles, preserves U, and restores PAR5.",
-          "clobbers": "A, B, condition codes, PRES_TMP_H/PRES_TMP_M/PRES_TMP_L, and HUD_COLOR; X and Y advance as specified.",
-          "reads": "Three packed-BCD bytes through X and the selected palette in B.",
-          "writes": "The destination field through PRES_MAIN_SHARED_MASK or PRES_MAIN_DYNAMIC_TEXT, plus the declared scratch bytes.",
-          "invariants": "Internal zeroes use numeric glyphs; leading cells are blanked while preserving the caller-provided field width; an all-zero value leaves one visible zero."
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value"
         },
         {
           "name": "draw_score_value_short",
-          "profile": "presentation",
-          "purpose": "Render two packed-BCD bytes through the shared score painter using B as the HUD color, blanking leading zeroes and restoring the caller's PAR5 mapping before return.",
           "reasons": [
             "exported"
           ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value-short",
-          "inputs": "B selects the digit palette; X points to two packed-BCD bytes; Y points to a four-digit field.",
-          "outputs": "Draws the four-digit value with leading zeroes blanked, advances X by two bytes and Y by four tiles, and restores PAR5.",
-          "clobbers": "A, B, condition codes, PRES_TMP_H/PRES_TMP_M/PRES_TMP_L, and HUD_COLOR; X and Y advance as specified. U is preserved.",
-          "reads": "Two packed-BCD bytes through X and the selected palette in B.",
-          "writes": "The destination field through PRES_MAIN_SHARED_MASK or PRES_MAIN_DYNAMIC_TEXT, plus the declared scratch bytes.",
-          "invariants": "Uses the same digit-formatting routine as six-digit scores; requires a four-cell destination and valid packed BCD."
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value-short"
         },
         {
           "name": "draw_score_value_digit",
-          "profile": "presentation",
-          "purpose": "Render one score digit in HUD_COLOR or a blank leading cell, set the significance flag when the first nonzero digit is encountered, and advance Y by one tile.",
           "reasons": [
             "called"
           ],
-          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value-digit",
-          "inputs": "A contains one unpacked decimal digit from 0 to 9; Y points to the next score tile; HUD_COLOR selects the digit palette; PRES_TMP_M records whether a significant digit has started.",
-          "outputs": "Draws one digit or blank tile, advances Y by 4 bytes, and sets PRES_TMP_M when the first nonzero digit is reached.",
-          "clobbers": "A, B, U, and condition codes; X is preserved; Y advances by 4 bytes.",
-          "reads": "A, HUD_COLOR, PRES_TMP_M, and the current tile-render context.",
-          "writes": "PRES_TMP_M when significance starts and the destination tile through PRES_MAIN_SHARED_MASK or PRES_MAIN_DYNAMIC_TEXT.",
-          "side_effects": "Draws one score tile and advances the score destination to the next tile.",
-          "invariants": "Leading zeroes before the first nonzero digit use the blank tile; later zeroes use the numeric glyph; HUD_COLOR selects the numeric glyph color; A must be from 0 to 9."
+          "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-presentation-runtime-draw-score-value-digit"
         }
       ],
       "relocations": [
@@ -3438,7 +2739,9 @@
         "PRESENTATION_INTERMISSION_STAGE_ENTRY",
         "HUD_P1_STAGE",
         "HUD_PLAYER_VALID",
-        "PRES_MAIN_TP_CALL"
+        "PRES_MAIN_TP_CALL",
+        "MENU_SCAN",
+        "MENU_TICK"
       ],
       "label_classifications": [
         {
@@ -3575,8 +2878,6 @@
       "routines": [
         {
           "name": "demo_runtime_tick",
-          "profile": "presentation",
-          "purpose": "Advance the deterministic release-demo route at eligible semantic cells.",
           "reasons": [
             "exported"
           ],
@@ -3652,56 +2953,38 @@
       "routines": [
         {
           "name": "apply_persistent_state",
-          "profile": "presentation",
-          "purpose": "Apply persistent state.",
           "reasons": []
         },
         {
           "name": "clear_target",
-          "profile": "render",
-          "purpose": "Clear target.",
           "reasons": []
         },
         {
           "name": "clear_target_x",
-          "profile": "render",
-          "purpose": "Clear target x.",
           "reasons": []
         },
         {
           "name": "draw_coin_reward",
-          "profile": "render",
-          "purpose": "Draw coin reward.",
           "reasons": []
         },
         {
           "name": "draw_life_reward",
-          "profile": "render",
-          "purpose": "Draw life reward.",
           "reasons": []
         },
         {
           "name": "draw_multiplier_pair",
-          "profile": "render",
-          "purpose": "Draw multiplier pair.",
           "reasons": []
         },
         {
           "name": "draw_multipliers",
-          "profile": "render",
-          "purpose": "Draw multipliers.",
           "reasons": []
         },
         {
           "name": "draw_value",
-          "profile": "render",
-          "purpose": "Draw value.",
           "reasons": []
         },
         {
           "name": "draw_hud_event_tiles",
-          "profile": "render",
-          "purpose": "Route one generated instruction event, its selected HUD group/item, and descriptor in X through the common renderer in the complete profile; draw locally in legacy profiles.",
           "reasons": [
             "called"
           ],
@@ -3709,14 +2992,10 @@
         },
         {
           "name": "event_ptr_a",
-          "profile": "copy",
-          "purpose": "Resolve the current development instruction event record into an address.",
           "reasons": []
         },
         {
           "name": "instruction_runtime_tick",
-          "profile": "presentation",
-          "purpose": "Advance the development instruction choreography and its persistent state.",
           "reasons": [
             "exported",
             "profile-selected"
@@ -3725,50 +3004,34 @@
         },
         {
           "name": "present_death",
-          "profile": "presentation",
-          "purpose": "Apply the development instruction death-presentation event.",
           "reasons": []
         },
         {
           "name": "present_player",
-          "profile": "presentation",
-          "purpose": "Apply the development instruction player-presentation event.",
           "reasons": []
         },
         {
           "name": "recolour_collectibles",
-          "profile": "render",
-          "purpose": "Recolour collectibles.",
           "reasons": []
         },
         {
           "name": "recolour_target",
-          "profile": "render",
-          "purpose": "Recolour target.",
           "reasons": []
         },
         {
           "name": "restore_actor",
-          "profile": "render",
-          "purpose": "Restore actor.",
           "reasons": []
         },
         {
           "name": "store_owner_state",
-          "profile": "presentation",
-          "purpose": "Store owner state.",
           "reasons": []
         },
         {
           "name": "sync_persistent_state",
-          "profile": "presentation",
-          "purpose": "Synchronize persistent state.",
           "reasons": []
         },
         {
           "name": "recolour_x",
-          "profile": "presentation",
-          "purpose": "Recolour x.",
           "reasons": [],
           "semantic_id": "routines.html#routine-development-instruction-runtime-recolour-x"
         }
@@ -3867,8 +3130,6 @@
       "routines": [
         {
           "name": "PERIMETER_RESET_HELPER",
-          "profile": "root",
-          "purpose": "Map and invoke the synthesized perimeter reset payload, then restore PAR5.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -3877,14 +3138,10 @@
         },
         {
           "name": "hold_copy_chunk",
-          "profile": "copy",
-          "purpose": "Copy one bounded chunk while constructing or restoring a held presentation surface.",
           "reasons": []
         },
         {
           "name": "presentation_attract_phase",
-          "profile": "presentation",
-          "purpose": "Advance the helper-owned attract overlay phase.",
           "reasons": []
         }
       ],
@@ -3952,8 +3209,6 @@
       "routines": [
         {
           "name": "boot_entry",
-          "profile": "boot",
-          "purpose": "Establish bootstrap mappings, start the complete-profile loading display, and transfer control into the low-RAM loader.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -3962,8 +3217,6 @@
         },
         {
           "name": "boot_loading_video",
-          "profile": "boot",
-          "purpose": "Clear framebuffer A while blanked, copy the Bank 0 logo and LOADING spans, install the temporary IRQ, and unblank at VBORD before relocating the loader.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -3972,8 +3225,6 @@
         },
         {
           "name": "boot_loading_irq",
-          "profile": "boot",
-          "purpose": "Acknowledge VBORD before framebuffer initialization, then delegate publication and animate dots until B becomes FRONT.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -3981,8 +3232,6 @@
         },
         {
           "name": "boot_loading_hydrate",
-          "profile": "boot",
-          "purpose": "Request the first Attract commit on B, then restore the normal vector after rendering Attract on A.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -3990,54 +3239,38 @@
         },
         {
           "name": "decompress_attract_surfaces",
-          "profile": "boot",
-          "purpose": "Decompress attract surfaces.",
           "reasons": []
         },
         {
           "name": "spr_byte_changed",
-          "profile": "boot",
-          "purpose": "Test whether synthesis changed the current perimeter-reset output byte.",
           "reasons": []
         },
         {
           "name": "synthesize_perimeter_reset",
-          "profile": "boot",
-          "purpose": "Synthesize perimeter reset.",
           "reasons": []
         },
         {
           "name": "decompress_gmc_streams",
-          "profile": "boot",
-          "purpose": "Decompress gmc streams.",
           "reasons": [],
           "semantic_id": "routines.html#routine-gmc-bootstrap-decompress-gmc-streams"
         },
         {
           "name": "decompress_staged_audio",
-          "profile": "boot",
-          "purpose": "Decompress staged audio.",
           "reasons": [],
           "semantic_id": "routines.html#routine-gmc-bootstrap-decompress-staged-audio"
         },
         {
           "name": "dgs_descriptor",
-          "profile": "boot",
-          "purpose": "Decode one staged compressed-stream descriptor.",
           "reasons": [],
           "semantic_id": "routines.html#routine-gmc-bootstrap-dgs-descriptor"
         },
         {
           "name": "decompress_presentation_atlas",
-          "profile": "boot",
-          "purpose": "Decompress the presentation atlas for its runtime destination.",
           "semantic_id": "routines.html#routine-gmc-bootstrap-decompress-presentation-atlas",
           "reasons": []
         },
         {
           "name": "copy_late_sparse_segments",
-          "profile": "boot",
-          "purpose": "Copy any delayed auxiliary records into page $24 through the cartridge window and restore all-RAM mode.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -4046,8 +3279,6 @@
         },
         {
           "name": "copy_sparse_payload",
-          "profile": "boot",
-          "purpose": "Copy one already-selected sparse descriptor payload and return with the table pointer advanced.",
           "reasons": [
             "called"
           ],
@@ -4055,16 +3286,12 @@
         },
         {
           "name": "boot_loading_decode",
-          "profile": "boot",
-          "purpose": "Expand the Loading span asset into temporary page $21 using the bounded existing LZSS decoder before resident staging.",
           "reasons": [
             "called"
           ]
         },
         {
           "name": "dgs_flags",
-          "profile": "boot",
-          "purpose": "Decode the exact bounded LZSS stream using the current source and destination endpoints, then consume the existing completion descriptor.",
           "reasons": [
             "called"
           ]
@@ -4215,106 +3442,76 @@
       "routines": [
         {
           "name": "audio_admit",
-          "profile": "audio",
-          "purpose": "Audio admit.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-admit"
         },
         {
           "name": "audio_advance_all",
-          "profile": "audio",
-          "purpose": "Audio advance all.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-advance-all"
         },
         {
           "name": "audio_advance_slot",
-          "profile": "audio",
-          "purpose": "Audio advance slot.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-advance-slot"
         },
         {
           "name": "audio_drain_busy",
-          "profile": "audio",
-          "purpose": "Audio drain busy.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-drain-busy"
         },
         {
           "name": "audio_enqueue_impl",
-          "profile": "audio",
-          "purpose": "Audio enqueue impl.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-enqueue-impl"
         },
         {
           "name": "audio_mix",
-          "profile": "audio",
-          "purpose": "Audio mix.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-mix"
         },
         {
           "name": "audio_mix_clear",
-          "profile": "audio",
-          "purpose": "Audio mix clear.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-mix-clear"
         },
         {
           "name": "audio_mix_slot",
-          "profile": "audio",
-          "purpose": "Audio mix slot.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-mix-slot"
         },
         {
           "name": "audio_mix_write",
-          "profile": "audio",
-          "purpose": "Publish the mixed output through the selected driver and refresh the semantic music-busy byte.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-mix-write"
         },
         {
           "name": "audio_hw_init",
-          "profile": "audio",
-          "purpose": "Initialize the selected driver and establish muted output while its audio page is mapped.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-init"
         },
         {
           "name": "audio_hw_mute",
-          "profile": "audio",
-          "purpose": "Silence the selected output without changing cue queues or slot lifetimes.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-mute"
         },
         {
           "name": "audio_hw_publish",
-          "profile": "audio",
-          "purpose": "Send the current mix to the selected sound device or publish an unbanked sample snapshot.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-hw-publish"
         },
         {
           "name": "audio_driver_init",
-          "profile": "audio",
-          "purpose": "Implement the selected backend's hardware initializer behind the shared vector.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-driver-init"
         },
         {
           "name": "audio_driver_mute",
-          "profile": "audio",
-          "purpose": "Implement the selected backend's hardware mute behind the shared vector.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-driver-mute"
         },
         {
           "name": "audio_install_page",
-          "profile": "audio",
-          "purpose": "Select AUDIO_ACTIVE_PAGE, copy its engine to low RAM, and tail-enter initialization.",
           "reasons": [
             "exported"
           ],
@@ -4322,8 +3519,6 @@
         },
         {
           "name": "audio_init_entry",
-          "profile": "audio",
-          "purpose": "Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.",
           "reasons": [
             "exported"
           ],
@@ -4331,99 +3526,71 @@
         },
         {
           "name": "audio_publish_status",
-          "profile": "audio",
-          "purpose": "Refresh the unbanked music-busy byte from current slot and queue state after output publication.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-publish-status"
         },
         {
           "name": "audio_music_busy",
-          "profile": "audio",
-          "purpose": "Audio music busy.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-music-busy"
         },
         {
           "name": "audio_music_dispatch",
-          "profile": "audio",
-          "purpose": "Audio music dispatch.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-music-dispatch"
         },
         {
           "name": "audio_poll_enqueue",
-          "profile": "audio",
-          "purpose": "Audio poll enqueue.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-poll-enqueue"
         },
         {
           "name": "audio_poll_gameplay",
-          "profile": "audio",
-          "purpose": "Admit live gameplay cues on state edges; Cue 5 runs to natural completion across enemy release.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-audio-runtime-audio-poll-gameplay"
         },
         {
           "name": "audio_poll_name",
-          "profile": "audio",
-          "purpose": "Audio poll name.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-poll-name"
         },
         {
           "name": "audio_priority_for_id",
-          "profile": "audio",
-          "purpose": "Audio priority for id.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-priority-for-id"
         },
         {
           "name": "audio_process_queue",
-          "profile": "audio",
-          "purpose": "Audio process queue.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-process-queue"
         },
         {
           "name": "audio_select_gmc",
-          "profile": "audio",
-          "purpose": "Audio select gmc.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-select-gmc"
         },
         {
           "name": "audio_slot_base",
-          "profile": "audio",
-          "purpose": "Audio slot base.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-slot-base"
         },
         {
           "name": "audio_tick",
-          "profile": "audio",
-          "purpose": "Audio tick.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-tick"
         },
         {
           "name": "audio_transition_guard",
-          "profile": "audio",
-          "purpose": "Audio transition guard.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-transition-guard"
         },
         {
           "name": "audio_write",
-          "profile": "audio",
-          "purpose": "Audio write.",
           "reasons": [],
           "semantic_id": "routines.html#routine-audio-runtime-audio-write"
         },
         {
           "name": "aas_clock",
-          "profile": "audio",
-          "purpose": "Read an atomic raw VBlank snapshot without changing caller IRQ state.",
           "reasons": [
             "called"
           ],
@@ -4431,8 +3598,6 @@
         },
         {
           "name": "aas_dirty",
-          "profile": "audio",
-          "purpose": "Detect semantic-state or queue changes before admitting audio; no note ages here.",
           "reasons": [
             "called"
           ],
@@ -4440,8 +3605,6 @@
         },
         {
           "name": "aas_prime",
-          "profile": "audio",
-          "purpose": "Decode only newly admitted zero-wait voices; never age an existing dwell.",
           "reasons": [
             "called"
           ],
@@ -4449,8 +3612,6 @@
         },
         {
           "name": "audio_adaptive_api",
-          "profile": "audio",
-          "purpose": "Separate elapsed-note service, semantic admission, audible publication and explicit phase rebase.",
           "reasons": [
             "called"
           ],
@@ -4837,114 +3998,77 @@
       "binary": "ladybug-highscore-runtime.bin",
       "routines": [
         {
-          "name": "HIGHSCORE_PHASE_HELPER_ADDRESS",
-          "profile": "presentation",
-          "purpose": "Highscore phase helper address.",
-          "reasons": [],
-          "semantic_id": "routines.html#routine-highscore-runtime-highscore-phase-helper-address"
-        },
-        {
           "name": "capture_cursor",
-          "profile": "presentation",
-          "purpose": "Capture cursor.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-capture-cursor"
         },
         {
           "name": "capture_initial",
-          "profile": "presentation",
-          "purpose": "Capture initial.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-capture-initial"
         },
         {
           "name": "capture_owner",
-          "profile": "presentation",
-          "purpose": "Capture owner.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-capture-owner"
         },
         {
           "name": "draw_cursor",
-          "profile": "presentation",
-          "purpose": "Draw cursor.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-draw-cursor"
         },
         {
           "name": "draw_entry_scores",
-          "profile": "presentation",
-          "purpose": "Draw entry scores.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-draw-entry-scores"
         },
         {
           "name": "draw_name_fields",
-          "profile": "presentation",
-          "purpose": "Draw name fields.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-draw-name-fields"
         },
         {
           "name": "draw_record_name",
-          "profile": "presentation",
-          "purpose": "Draw record name.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-draw-record-name"
         },
         {
           "name": "draw_score",
-          "profile": "presentation",
-          "purpose": "Tail-call the shared presentation score painter for record and name-entry score fields.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-helper-draw-score"
         },
         {
           "name": "init_scores",
-          "profile": "presentation",
-          "purpose": "Initialize all nine ranking rows to 10,000 with the default name, once per runtime session.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-init-scores"
         },
         {
           "name": "name_advance",
-          "profile": "presentation",
-          "purpose": "Name advance.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-name-advance"
         },
         {
           "name": "name_can_move",
-          "profile": "name-edge-probe",
-          "purpose": "Return the requested name-entry edge and its full cell mask from probe coordinates.",
           "reasons": [],
           "semantic_id": "../../wiki/internal/implementation/routine-catalog.html#routine-highscore-runtime-name-can-move"
         },
         {
           "name": "name_cell_arrival",
-          "profile": "presentation",
-          "purpose": "Name cell arrival.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-name-cell-arrival"
         },
         {
           "name": "name_tick",
-          "profile": "presentation",
-          "purpose": "Name tick.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-name-tick"
         },
         {
           "name": "restore_cursor",
-          "profile": "presentation",
-          "purpose": "Restore cursor.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-restore-cursor"
         },
         {
           "name": "update_name_frame",
-          "profile": "presentation",
-          "purpose": "Update name frame.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-runtime-update-name-frame"
         }
@@ -4958,7 +4082,8 @@
         "PRES_MODULE_COLD_PTR",
         "PRES_MODULE_DRAW_TILE",
         "PRES_MODULE_MAP_BACK",
-        "PRES_MODULE_DRAW_SCORE"
+        "PRES_MODULE_DRAW_SCORE",
+        "HIGHSCORE_PHASE_HELPER_ADDRESS"
       ],
       "label_classifications": [
         {
@@ -5012,6 +4137,7 @@
       "defines": {
         "HIGHSCORE_TEST_PROFILE": 1,
         "HIGHSCORE_PHASE_HELPER": 0,
+        "HIGHSCORE_PHASE_HELPER_ADDRESS": 44096,
         "COMPLETE_PHASE_AUX": 1
       },
       "entrypoints": []
@@ -5047,8 +4173,6 @@
       "routines": [
         {
           "name": "highscore_next_player",
-          "profile": "state",
-          "purpose": "Qualify the next finished player against the current table.",
           "reasons": [
             "called"
           ],
@@ -5056,8 +4180,6 @@
         },
         {
           "name": "menu_sound_cycle",
-          "profile": "presentation",
-          "purpose": "Forward Sound sub-menu input from the High Score helper to the Options tail.",
           "reasons": [
             "called"
           ],
@@ -5065,29 +4187,21 @@
         },
         {
           "name": "highscore_commit_name",
-          "profile": "presentation",
-          "purpose": "Commit the accepted name and score into the ranking table, then refresh TOP from row one.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-highscore-commit-name"
         },
         {
           "name": "highscore_prepare_name",
-          "profile": "presentation",
-          "purpose": "Highscore prepare name.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-highscore-prepare-name"
         },
         {
           "name": "stage_panel_char",
-          "profile": "presentation",
-          "purpose": "Stage panel char.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-stage-panel-char"
         },
         {
           "name": "presentation_panel_slice",
-          "profile": "presentation",
-          "purpose": "Dispatch only the final High Score logo slice; shared HUD fields are painted after the complete map load and unrelated slices remain unchanged.",
           "reasons": [
             "called"
           ],
@@ -5095,43 +4209,31 @@
         },
         {
           "name": "stage_panel_text",
-          "profile": "presentation",
-          "purpose": "Stage panel text.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-stage-panel-text"
         },
         {
           "name": "stage_select",
-          "profile": "presentation",
-          "purpose": "Stage select.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-stage-select"
         },
         {
           "name": "menu_load_finish",
-          "profile": "presentation",
-          "purpose": "Paint authored menu rows; Options keeps selector brackets, while high-score selection changes text colour only.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-menu-load-finish"
         },
         {
           "name": "menu_scan",
-          "profile": "presentation",
-          "purpose": "Scan input and route safe automatic-loop wake while preserving local menu edges.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-menu-scan"
         },
         {
           "name": "menu_tick",
-          "profile": "presentation",
-          "purpose": "Dispatch Attract input and both High Score returns; advance the shared 558-tick High Score interval after initial publication, consuming input without gameplay mutation.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-menu-tick"
         },
         {
           "name": "menu_paint_rows",
-          "profile": "presentation",
-          "purpose": "Draw authored menu labels using green for the selected row and grey for remaining rows.",
           "reasons": [
             "called"
           ],
@@ -5139,29 +4241,16 @@
         },
         {
           "name": "menu_paint_options",
-          "profile": "presentation",
-          "purpose": "Paint Options labels and replace all eight cells of each right-justified value field on the prepared framebuffer.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-menu-paint-options"
         },
         {
           "name": "menu_updated",
-          "profile": "presentation",
-          "purpose": "Paint current menu fields on the prepared BACK owner, retire its dirty bit and publish through the existing framebuffer callback.",
           "reasons": [],
           "semantic_id": "routines.html#routine-highscore-helper-menu-updated"
         },
         {
           "name": "logo_vbord_clock",
-          "profile": "presentation",
-          "purpose": "Advance the shared attract and high-score logo phase from an IRQ-atomic VBLANK sample.",
-          "inputs": "FRAMES, PRES_SCREEN, the reserved three-byte clock at $A8FD-$A8FF, and the caller's PAR4 mapping.",
-          "outputs": "A 0/1 logo phase; the clock advances once per complete 31-frame interval and is reinitialized when the screen token changes.",
-          "clobbers": "A, B, D, U, X; condition codes and PAR4 are restored.",
-          "reads": "IRQ-owned u16 FRAMES at $0002, PRES_SCREEN, the caller's PAR4, and clock state through PAR4 page $34.",
-          "writes": "The reserved clock state through PAR4 page $34 and phase-exclusive D2/E3 logo-owner cache invalidation on a screen change. D3 actor phase is untouched.",
-          "side_effects": "Masks IRQ while sampling FRAMES; temporarily maps PAR4 to page $34 and restores it before return.",
-          "invariants": "Never writes PRES_TIMER; restores caller PAR4 and CC; uses only the reserved $A8FD-$A8FF state and existing helper owner.",
           "reasons": [
             "called"
           ],
@@ -5169,8 +4258,6 @@
         },
         {
           "name": "logo_tick",
-          "profile": "presentation",
-          "purpose": "Advance the shared logo phase on Attract and High Score; High Score also advances its timer. When the phase changes, redraw changing logo tiles on BACK if publication is idle. Cache the active screen's generated Tiled root when the screen changes; add each shared root-relative offset to form a tile destination.",
           "reasons": [
             "called"
           ],
@@ -5178,8 +4265,6 @@
         },
         {
           "name": "draw_score",
-          "profile": "presentation",
-          "purpose": "Tail-call the shared presentation score painter for record and name-entry values.",
           "reasons": [
             "called"
           ],
@@ -5740,8 +4825,6 @@
       "routines": [
         {
           "name": "menu_paint_sound",
-          "profile": "presentation",
-          "purpose": "Paint the disk-only SOUND label at row 18 with the current Options selection colour.",
           "reasons": [
             "called"
           ],
@@ -5749,8 +4832,6 @@
         },
         {
           "name": "menu_sound_visible",
-          "profile": "presentation",
-          "purpose": "Test the supplied Sound row bit against the current provider mask while preserving B and X.",
           "reasons": [
             "called"
           ],
@@ -5758,8 +4839,6 @@
         },
         {
           "name": "menu_sound_switch",
-          "profile": "presentation",
-          "purpose": "Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.",
           "reasons": [
             "called"
           ],
@@ -5767,8 +4846,6 @@
         },
         {
           "name": "menu_sound_gate",
-          "profile": "presentation",
-          "purpose": "Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.",
           "reasons": [
             "called"
           ],
@@ -5776,8 +4853,6 @@
         },
         {
           "name": "options_paint",
-          "profile": "presentation",
-          "purpose": "Paint Options rows and values or paint the disk-only Sound sub-menu on the prepared BACK surface.",
           "reasons": [
             "exported"
           ],
@@ -5785,8 +4860,6 @@
         },
         {
           "name": "options_cycle",
-          "profile": "presentation",
-          "purpose": "Dispatch repeated Sound sub-menu input, update provider settings and return to Options on BACK.",
           "reasons": [
             "exported"
           ],
@@ -5954,8 +5027,6 @@
       "routines": [
         {
           "name": "sound_panel_paint",
-          "profile": "presentation",
-          "purpose": "Paint compact provider-specific Sound rows into prepared BACK below the PAR4 window, using the caller-supplied visibility mask.",
           "reasons": [
             "exported"
           ],
@@ -5963,8 +5034,6 @@
         },
         {
           "name": "menu_sound_text",
-          "profile": "presentation",
-          "purpose": "Render one packed Sound label or value through the page-24 glyph interface.",
           "reasons": [
             "called"
           ],
@@ -6060,70 +5129,48 @@
       "routines": [
         {
           "name": "key_service",
-          "profile": "keybindings",
-          "purpose": "Dispatch physical input, authored menu painting, capture navigation or default initialization.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "key_init",
-          "profile": "keybindings",
-          "purpose": "Restore five gameplay defaults and initialize physical-input history and wake state.",
           "reasons": []
         },
         {
           "name": "key_scan",
-          "profile": "keybindings",
-          "purpose": "Sample eight physical columns, latch fresh wake edges, and produce held actions and menu edges.",
           "reasons": []
         },
         {
           "name": "key_down",
-          "profile": "keybindings",
-          "purpose": "Test one column-times-eight-plus-row physical switch while preserving caller indexes.",
           "reasons": []
         },
         {
           "name": "key_capture",
-          "profile": "keybindings",
-          "purpose": "Reject conflicting or ambiguous keys and consume accepted or cancelled capture through release.",
           "reasons": []
         },
         {
           "name": "key_tick",
-          "profile": "keybindings",
-          "purpose": "Navigate five gameplay actions and BACK with wrap-around, or begin waiting for a replacement switch.",
           "reasons": []
         },
         {
           "name": "key_paint",
-          "profile": "keybindings",
-          "purpose": "Repaint all hydrated rows or only the previous and current selected rows for the prepared owner.",
           "reasons": []
         },
         {
           "name": "key_waiting",
-          "profile": "keybindings",
-          "purpose": "Report whether the current row owns active capture parentheses.",
           "reasons": []
         },
         {
           "name": "key_name",
-          "profile": "keybindings",
-          "purpose": "Resolve a physical switch to its single glyph or descriptive key name.",
           "reasons": []
         },
         {
           "name": "key_text",
-          "profile": "keybindings",
-          "purpose": "Paint an authored length-delimited glyph run.",
           "reasons": []
         },
         {
           "name": "key_char",
-          "profile": "keybindings",
-          "purpose": "Paint one source glyph through the resident shared mask renderer.",
           "reasons": []
         }
       ],
@@ -6578,28 +5625,20 @@
       "routines": [
         {
           "name": "rate_reset",
-          "profile": "state",
-          "purpose": "Reset retired bootstrap rate state for the current part.",
           "reasons": []
         },
         {
           "name": "rate_tick",
-          "profile": "state",
-          "purpose": "Advance elapsed time before the preserved freeze and shared movement admission gate.",
           "reasons": [
             "exported"
           ]
         },
         {
           "name": "rate_select",
-          "profile": "state",
-          "purpose": "Select the approved arcade default part and saturated elapsed fractional addend.",
           "reasons": []
         },
         {
           "name": "rate_enemy_init_shim",
-          "profile": "state",
-          "purpose": "Reset rate state then tail-call the true enemy initializer without resident growth.",
           "reasons": [
             "exported"
           ]
@@ -6648,8 +5687,6 @@
       "routines": [
         {
           "name": "hesp_destination",
-          "profile": "render",
-          "purpose": "Select the active player's framebuffer field destination.",
           "reasons": [
             "called"
           ],
@@ -6657,8 +5694,6 @@
         },
         {
           "name": "hud_word_paint",
-          "profile": "render",
-          "purpose": "Paint the selected SPECIAL/EXTRA row fully or repaint one changed letter column.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -6667,8 +5702,6 @@
         },
         {
           "name": "dwph_paint_word",
-          "profile": "render",
-          "purpose": "Recolor one generated word row from its owner bits, using the requested column when nonzero.",
           "reasons": [
             "called"
           ],
@@ -6676,8 +5709,6 @@
         },
         {
           "name": "hud_entry_score_paint",
-          "profile": "render",
-          "purpose": "Recolor the selected BACK player label and score using the ink pen in B.",
           "reasons": [
             "exported"
           ],
@@ -6685,8 +5716,6 @@
         },
         {
           "name": "repaint_entry_score_rows",
-          "profile": "render",
-          "purpose": "Set the ink pen in eight rows of a BACK HUD field while preserving its glyph pixels.",
           "reasons": [
             "called"
           ],
@@ -6755,8 +5784,6 @@
       "routines": [
         {
           "name": "intermission_stage_entry",
-          "profile": "copy",
-          "purpose": "Copy the page-$24 intermission overlay into low RAM $0300 and jump to its stage/intermission dispatcher at $0303.",
           "reasons": [
             "exported"
           ],
@@ -6809,8 +5836,6 @@
       "routines": [
         {
           "name": "intermission_tick",
-          "profile": "presentation",
-          "purpose": "Advance the non-skippable EXTRA or SPECIAL intermission animation, wait for full route and celebration audio completion, and hand off cleanly to Level Start.",
           "reasons": [
             "exported"
           ],
@@ -6818,8 +5843,6 @@
         },
         {
           "name": "intermission_stage_entry_low",
-          "profile": "presentation",
-          "purpose": "Restore PAR5 to $34 and either run the plain next-stage handoff or initialize MODE_INTERMISSION from PRES_INTERMISSION.",
           "reasons": [
             "exported",
             "hardware-touching"
@@ -6828,8 +5851,6 @@
         },
         {
           "name": "im_draw_scene",
-          "profile": "render",
-          "purpose": "Render the 24x24 EVD1 event scene from physical pages $26/$25 into BACK columns 8-31 and restore PAR5 to $34.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -6838,8 +5859,6 @@
         },
         {
           "name": "im_draw_sprite",
-          "profile": "render",
-          "purpose": "Save owner-local underlay and draw the animated Lady Bug sparse sprite at the current route coordinate, restoring PAR5 to $34.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -6848,8 +5867,6 @@
         },
         {
           "name": "im_load_segment",
-          "profile": "presentation",
-          "purpose": "Read the next (dir, steps) route segment from page $26, chaining from the EXTRA shared route into the selected reserve-slot connector, and restore PAR5 to $34.",
           "reasons": [
             "called",
             "hardware-touching"
@@ -7464,17 +6481,17 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 124
+            "line": 348
           },
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 267
+            "line": 1269
           },
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 511
+            "line": 1425
           }
         ],
         "verifier": "python3 scripts/verify_gmc_boot.py with natural and forced phases",
@@ -7499,7 +6516,7 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 124
+            "line": 348
           }
         ],
         "verifier": "startup and natural phases of scripts/verify_gmc_boot.py plus retained first-FRONT identity",
@@ -7524,7 +6541,7 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 253
+            "line": 1335
           }
         ],
         "verifier": "natural presentation phase of scripts/verify_gmc_boot.py",
@@ -7548,7 +6565,12 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 564
+            "line": 1423
+          },
+          {
+            "module": "presentation-runtime",
+            "file": "src/presentation_runtime.s",
+            "line": 1425
           }
         ],
         "verifier": "natural presentation plus forced gameplay phases of scripts/verify_gmc_boot.py",
@@ -7572,7 +6594,12 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 634
+            "line": 1691
+          },
+          {
+            "module": "resident-runtime",
+            "file": "src/main.s",
+            "line": 7032
           }
         ],
         "verifier": "forced demo-death phase of scripts/verify_gmc_boot.py",
@@ -7595,7 +6622,12 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 645
+            "line": 1703
+          },
+          {
+            "module": "highscore-helper",
+            "file": "src/shared_text_stage.inc",
+            "line": 3069
           }
         ],
         "verifier": "natural loop-return marker and retained title FRONT identity",
@@ -7618,7 +6650,7 @@
           {
             "module": "highscore-helper",
             "file": "src/shared_text_stage.inc",
-            "line": 1020
+            "line": 3034
           }
         ],
         "verifier": "source-reference call/state trace; cabinet-credit acceptance is retired by FEAT-010",
@@ -7640,9 +6672,14 @@
         ],
         "source": [
           {
-            "module": "presentation-runtime",
-            "file": "src/presentation_runtime.s",
-            "line": 319
+            "module": "highscore-helper",
+            "file": "src/shared_text_stage.inc",
+            "line": 3223
+          },
+          {
+            "module": "highscore-helper",
+            "file": "src/shared_text_stage.inc",
+            "line": 3226
           }
         ],
         "verifier": "source-reference control trace plus FEAT-010 NO-CREDIT-FLOW and PICKUP-RETENTION acceptance",
@@ -7666,7 +6703,12 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 610
+            "line": 1450
+          },
+          {
+            "module": "resident-runtime",
+            "file": "src/main.s",
+            "line": 8901
           }
         ],
         "verifier": "forced gameplay integration phase of scripts/verify_gmc_boot.py",
@@ -7689,7 +6731,7 @@
           {
             "module": "development-instruction-runtime",
             "file": "src/instruction_runtime.s",
-            "line": 1
+            "line": 325
           }
         ],
         "verifier": "source-only module representation plus explicit profile/exclusion manifest",
@@ -7712,17 +6754,17 @@
           {
             "module": "gmc-bootstrap",
             "file": "src/gmc_bootstrap.s",
-            "line": 186
+            "line": 716
           },
           {
             "module": "gmc-bootstrap",
             "file": "src/gmc_bootstrap.s",
-            "line": 258
+            "line": 731
           },
           {
             "module": "gmc-bootstrap",
             "file": "src/gmc_bootstrap.s",
-            "line": 307
+            "line": 809
           }
         ],
         "verifier": "python3 scripts/verify_gmc_boot.py --startup-only",
@@ -7744,12 +6786,12 @@
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 512
+            "line": 1264
           },
           {
             "module": "presentation-runtime",
             "file": "src/presentation_runtime.s",
-            "line": 521
+            "line": 1269
           }
         ],
         "verifier": "generated addresses.html and module-presentation-runtime.html anchor inspection",
@@ -7772,17 +6814,17 @@
           {
             "module": "enemy-runtime",
             "file": "src/enemy_runtime.s",
-            "line": 1237
+            "line": 3133
           },
           {
             "module": "enemy-runtime",
             "file": "src/enemy_runtime.s",
-            "line": 1239
+            "line": 3134
           },
           {
             "module": "enemy-runtime",
             "file": "src/enemy_runtime.s",
-            "line": 1241
+            "line": 3135
           }
         ],
         "verifier": "generated memory-reference list plus natural FRONT capture",
@@ -7856,179 +6898,6 @@
     }
   ],
   "routine_catalog": "../../wiki/internal/implementation/routine-catalog.html",
-  "contract_profiles": {
-    "entry-score-flash": {
-      "inputs": "Mapped BACK after background repair. The banked entry takes the selected pen in B and requires PAR5 to map page $3D.",
-      "outputs": "Selected fields use the current flash pen with their digit and label shapes intact. The flash entry returns INITIAL_ENTRY_STATE in A.",
-      "clobbers": "A, B, X, Y and condition codes.",
-      "reads": "PRES_MODE, INITIAL_ENTRY_STATE, RENDER_FLAGS, FB_BACK_ID, the HUD entry phase and pen bytes, and selected BACK field pixels.",
-      "writes": "HUD entry phase and selected owner pen, HUD_COLOR, HUD_BYTE, and the selected BACK active-player label and score.",
-      "side_effects": "None outside the declared display state and BACK pixels.",
-      "invariants": "No FRONT writes, score-value changes or Demo painting. Restore the caller's PAR5 mapping. Final entry publication uses green."
-    },
-    "root": {
-      "inputs": "Entry-specific machine state and the shared direct-page protocol named by the routine purpose",
-      "outputs": "Control transfers or status values defined by the routine purpose",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless the caller-facing entry contract states otherwise",
-      "reads": "Always-mapped direct-page protocol state plus the module-owned state required by the selected operation",
-      "writes": "Module-owned state and mapped hardware registers required to establish or dispatch the operation",
-      "side_effects": "May change mapping, interrupt, rendering, or lifecycle ownership as stated by the routine purpose",
-      "invariants": "The stack remains balanced and every temporary PAR mapping is restored or deliberately handed off before return"
-    },
-    "score-bonus-life": {
-      "inputs": "PAR5 maps page $34; the SPECIAL entry is called only when exiting a live SPECIAL intermission after the reward and its audio drain.",
-      "outputs": "Up to 255 reserve lives, next packed BCD threshold or zero, and RF_LIVES for normal HUD redraw when a threshold is crossed.",
-      "clobbers": "A, B, D, X, and condition codes except interrupt mask bits.",
-      "reads": "PRES_MODE, DEATH_STATE, SCORE_BCD, MENU_BONUS_LIFE, NEXT_BONUS_BCD, LIVES, and RENDER_FLAGS.",
-      "writes": "NEXT_BONUS_BCD, LIVES, RENDER_FLAGS, and the mapped audio queue.",
-      "side_effects": "Requests dedicated extra-life Cue 14 for each crossing; the audio queue coalesces duplicate requests. No intermission is requested.",
-      "invariants": "Restores PAR5 to $34; zero interval or threshold makes no awards; an increment beyond $99 disables further awards for this game."
-    },
-    "state": {
-      "inputs": "Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller",
-      "outputs": "Updated authoritative state and condition codes used by the immediate caller",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "Owned direct-page and page-$34 state needed for the operation",
-      "writes": "Only the owned state fields and render intents required by the operation",
-      "side_effects": "May enqueue rendering work but does not publish FRONT",
-      "invariants": "Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned"
-    },
-    "render": {
-      "inputs": "Current render intent, selected actor or tile state, and a valid BACK or staging destination",
-      "outputs": "Updated destination pixels and any owner-local history required by later restoration",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "Authoritative gameplay state, immutable art streams, and current owner-local background metadata",
-      "writes": "BACK or staging pixels, render scratch, and owner-local save-under or damage metadata",
-      "side_effects": "Changes a non-visible composition surface or its metadata",
-      "invariants": "The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return"
-    },
-    "framebuffer": {
-      "inputs": "ACTIVE/PENDING state, BACK identity, owner metadata, and the current worklist",
-      "outputs": "A prepared, captured, finished, or published framebuffer transaction as named by the routine",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless the fixed entry contract narrows them",
-      "reads": "Always-mapped framebuffer protocol bytes and owner-local metadata",
-      "writes": "Framebuffer protocol bytes, BACK pixels, owner-local metadata, and GIME display offset only at IRQ publication",
-      "side_effects": "Advances one bounded phase of the persistent A/B transaction",
-      "invariants": "Foreground code may arm PENDING but only Vbord IRQ publishes FRONT; mapping-sensitive pointers do not outlive PAR changes"
-    },
-    "movement": {
-      "inputs": "Current actor coordinates, direction, maze topology, gate state, and collision state",
-      "outputs": "A legality result, selected direction, contact result, or updated actor state",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "Authoritative actor records, maze and gate tables, and movement scratch",
-      "writes": "Owned actor state, collision flags, and render intents required by the movement result",
-      "side_effects": "May change authoritative gameplay state and queue later composition",
-      "invariants": "Movement remains on legal semantic cells and does not write framebuffer pixels directly"
-    },
-    "copy": {
-      "inputs": "Source and destination identities, bounded count or stream metadata, and any required mapped page",
-      "outputs": "Copied, decoded, merged, cached, or addressed data plus caller-visible pointer progress",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "The declared source stream, table, framebuffer rows, or metadata record",
-      "writes": "Only the declared bounded destination record, cache, row range, or scratch fields",
-      "side_effects": "May temporarily map a required GIME page while moving or decoding data",
-      "invariants": "Counts and destination bounds are honored; any temporary GIME mapping is restored before returning unless the routine contract explicitly states otherwise"
-    },
-    "presentation": {
-      "inputs": "Presentation state, interval timer, input edges, current map, and the selected auxiliary profile",
-      "outputs": "Updated presentation state and the dispatcher retain/release status when applicable",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "Presentation direct-page state, cold payloads, authored map streams, and input state",
-      "writes": "Presentation state, mapped BACK pixels, and presentation-owned persistent metadata",
-      "side_effects": "May retain the foreground interval or produce a complete presentation surface",
-      "invariants": "Gameplay simulation begins only after release; hidden hydration may prepare initial-stage state and hold it unchanged until release; FRONT publication remains IRQ-owned"
-    },
-    "input": {
-      "inputs": "PIA input state, prior sampled state, and axis or key selection",
-      "outputs": "Normalized input state, edge bits, or axis sample",
-      "clobbers": "A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present",
-      "reads": "PIA registers and prior input samples",
-      "writes": "Owned input state and temporary PIA scan selection",
-      "side_effects": "Temporarily drives keyboard or joystick scan hardware",
-      "invariants": "PIA control and drive state are restored to the runtime convention before return"
-    },
-    "boot": {
-      "inputs": "The declared cartridge bank, staged payload, destination identity, and bootstrap mapping state",
-      "outputs": "Installed runtime bytes or a non-returning transfer to the next boot phase",
-      "clobbers": "All CPU registers and condition codes",
-      "reads": "Cartridge-staged payloads, generated size symbols, and bootstrap tables",
-      "writes": "Declared RAM destinations, PAR registers, boot scratch, and decompressed surfaces",
-      "side_effects": "Changes MMU mappings and copies or synthesizes executable/data payloads",
-      "invariants": "Authored, staged, and destination byte identities remain distinct and every transfer obeys its generated size bound"
-    },
-    "audio": {
-      "inputs": "Cue IDs, slot state and foreground phase; detailed register arguments remain at the source call site",
-      "outputs": "Updated audio queue, voice selection, status or PSG output as named by the routine",
-      "clobbers": "A, B, D, X, Y, U and condition codes unless source saves a narrower set",
-      "reads": "Audio direct-page bytes, active-page cue streams and slots, and polled gameplay/name state",
-      "writes": "Audio-owned queue, scratch, slots, mix shadows and sound/interface registers as required by the operation",
-      "side_effects": "May select sound output and program the chosen driver; foreground callers own the bank-restoring gateway",
-      "invariants": "Audio-owned scratch is not game scratch; non-audio caller returns through the guarded bank-restoring gateway"
-    },
-    "keybindings": {
-      "inputs": "Physical CoCo switch columns, session bindings, capture state and prepared menu BACK; B selects scan, paint, menu tick or reset.",
-      "outputs": "Five held gameplay actions, fresh fixed menu edges, retained bindings or selected menu pixels; menu tick returns B=$FF to retain or B=6 to return.",
-      "clobbers": "A, B, D, X, Y, U and condition codes except source-preserved registers; every stack return is balanced.",
-      "reads": "PIA keyboard rows, current screen ID from the generated presentation map, retired-boot-area bindings/capture state, immutable font masks and authored key-name/menu records.",
-      "writes": "Unbanked low RAM $0287-$029A and menu-owned edge/selection/dirty bytes; prepared BACK pixels and module-local owner selection cache.",
-      "side_effects": "Capture suppresses global and local consumers through accepted-key release; painting calls the resident mask renderer without changing PAR5.",
-      "invariants": "The page-$3D stream places key_service at generated KEY_SERVICE_EXEC=max($BA00,audio runtime end); caller gateway restores its PAR5; bindings reset at startup and never persist to storage."
-    },
-    "movement-step": {
-      "inputs": "TEST_X/Y origin coordinates and cardinal TEST_DIR",
-      "outputs": "TEST_X/Y advanced by one cell along TEST_DIR",
-      "clobbers": "B and condition codes; A, X, Y, and U are preserved",
-      "reads": "TEST_DIR and the current TEST_X/Y scratch coordinates",
-      "writes": "Only the selected TEST_X or TEST_Y probe coordinate",
-      "side_effects": "Advances the probe coordinate without reading maze, gate, actor, or rendering state",
-      "invariants": "Exactly one cardinal coordinate changes by one cell; authoritative actor coordinates, gate state, and rendering remain untouched"
-    },
-    "name-late-turn": {
-      "inputs": "X points to the name-edge probe; TEST_X/Y hold the current name-entry anchor; PLAYER_WANT holds the active cardinal request",
-      "outputs": "A=1 handles a snap or hold; A=0 lets the caller start, advance, or reverse",
-      "clobbers": "A, B, U and condition codes; X is preserved",
-      "reads": "PLAYER_WANT, PLAYER_DIR, PLAYER_FB, TURN_OLD, TURN_SNAP, remaining name steps, and the name-edge probe result",
-      "writes": "Probe scratch and, on snap admission or continuation, name movement state",
-      "side_effects": "Tests the current edge and six-pixel hazard; a rejected request may probe a straight exit at the next center",
-      "invariants": "Lookahead leaves live coordinates, pose, remaining steps, snap state and attempted facing intact; stack and callback X are preserved"
-    },
-    "name-edge-probe": {
-      "inputs": "A is cardinal N/E/S/W (0 through 3); TEST_X/Y hold a screen-space name-entry anchor",
-      "outputs": "A is zero for a closed edge and nonzero for an open edge; B is the full cell mask, and Z reflects A",
-      "clobbers": "A, B, X and condition codes",
-      "reads": "TEST_X/Y and one byte of the cold name-entry edge and hazard table",
-      "writes": "PRES_NAME_TILE scratch and PAR5",
-      "side_effects": "Temporarily maps the cold payload and returns with PAR5=$34",
-      "invariants": "The low nibble gives cardinal edges and the high nibble gives six-pixel sweep hazards; probe and live coordinates are preserved"
-    },
-    "actor-contact": {
-      "inputs": "X points to an active enemy record; both sprite origins use the gameplay framebuffer layout",
-      "outputs": "C set when both axis separations are at most eight pixels; C clear otherwise",
-      "clobbers": "A, B, D, and condition codes except interrupt mask bits",
-      "reads": "PLAYER_FB and the enemy framebuffer pointer at 1,X",
-      "writes": "None",
-      "side_effects": "None",
-      "invariants": "X is preserved; both origins share two-pixel row parity and are within the same 160-byte-wide logical framebuffer"
-    },
-    "movement-admission": {
-      "inputs": "TEST_X/Y origin coordinates, cardinal TEST_DIR, maze navigation and gate tables, and current GATE_STATE",
-      "outputs": "C set on admission; A=0 for ordinary or no-action admission, or A=1..4 for a deferred gate-state action; B is the animation style only when A is nonzero",
-      "clobbers": "A, B, D, X, and condition codes; TEST_X/Y and GATE_ID/X/Y are probe scratch",
-      "reads": "TEST_DIR, TEST_X/Y, maze_nav, maze_gate_owner, maze_gates, and GATE_STATE",
-      "writes": "TEST_X/Y and GATE_ID/X/Y probe scratch only; never GATE_STATE, GATE_ANIM_STYLE, GATE_ANIM_ID, GATE_COMPOSE_MODE, actor records, or render surfaces",
-      "side_effects": "Classifies a move and any endpoint rotation action without committing a gate or queueing a redraw",
-      "invariants": "A=0 means ordinary/no-action admission; A=1..4 encodes new gate state A-1 and B carries the requested style; authoritative world and visible rendering remain unchanged"
-    },
-    "pause": {
-      "inputs": "PAR4 maps page $27; BREAK history, current foreground phase, selected FRONT and backend identify the bounded pause transaction.",
-      "outputs": "A returns one for QUIT or zero for continued gameplay; surface C shows the private menu only while paused.",
-      "clobbers": "A, B, D, X, Y, U and condition codes; caller mapping and interrupt mask are restored by tp_call.",
-      "reads": "Physical keyboard, immutable shared font, visible FRONT, selected audio page and authoritative gameplay phase.",
-      "writes": "Pause state, physical input histories, surface C, audio hardware and explicitly retired requests on QUIT.",
-      "side_effects": "Temporarily maps FRONT and C pages; suspends audio output and publishes only private scanout requests at VBLANK.",
-      "invariants": "A/B pixels, framebuffer owners, save-unders, ledgers, FRAMES and adaptive debt remain unchanged through pause and resume; all borrowed mappings and shared HUD scratch are restored."
-    }
-  },
   "ownership_audit": {
     "required": [
       "menu-sound-wave",

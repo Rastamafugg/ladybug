@@ -1,28 +1,6 @@
 ; FEAT-011 EXTRA and SPECIAL intermission runtime.
 ; Staged in physical page $24 at $B920 and copied into phase-exclusive low RAM
 ; $0300-$06A9 when handling complete-profile stage/intermission transitions.
-; DOC-002 source-contract mirror begins. Canonical definitions:
-; wiki/internal/implementation/routine-catalog.html
-; DOC-002 source-contract mirror profile presentation Inputs: Presentation state, interval timer, input edges, current map, and the selected auxiliary profile
-; DOC-002 source-contract mirror profile presentation Outputs: Updated presentation state and the dispatcher retain/release status when applicable
-; DOC-002 source-contract mirror profile presentation Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile presentation Reads: Presentation direct-page state, cold payloads, authored map streams, and input state
-; DOC-002 source-contract mirror profile presentation Writes: Presentation state, mapped BACK pixels, and presentation-owned persistent metadata
-; DOC-002 source-contract mirror profile presentation Side effects: May retain the foreground interval or produce a complete presentation surface
-; DOC-002 source-contract mirror profile presentation Invariants: Gameplay simulation begins only after release; hidden hydration may prepare initial-stage state and hold it unchanged until release; FRONT publication remains IRQ-owned
-; DOC-002 source-contract mirror profile render Inputs: Current render intent, selected actor or tile state, and a valid BACK or staging destination
-; DOC-002 source-contract mirror profile render Outputs: Updated destination pixels and any owner-local history required by later restoration
-; DOC-002 source-contract mirror profile render Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile render Reads: Authoritative gameplay state, immutable art streams, and current owner-local background metadata
-; DOC-002 source-contract mirror profile render Writes: BACK or staging pixels, render scratch, and owner-local save-under or damage metadata
-; DOC-002 source-contract mirror profile render Side effects: Changes a non-visible composition surface or its metadata
-; DOC-002 source-contract mirror profile render Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
-; DOC-002 source-contract mirror contract intermission_tick profile=presentation: Advance the non-skippable EXTRA or SPECIAL intermission animation, wait for full route and celebration audio completion, and hand off cleanly to Level Start.
-; DOC-002 source-contract mirror contract intermission_stage_entry_low profile=presentation: Restore PAR5 to $34 and either run the plain next-stage handoff or initialize MODE_INTERMISSION from PRES_INTERMISSION.
-; DOC-002 source-contract mirror contract im_draw_scene profile=render: Render the 24x24 EVD1 event scene from physical pages $26/$25 into BACK columns 8-31 and restore PAR5 to $34.
-; DOC-002 source-contract mirror contract im_draw_sprite profile=render: Save owner-local underlay and draw the animated Lady Bug sparse sprite at the current route coordinate, restoring PAR5 to $34.
-; DOC-002 source-contract mirror contract im_load_segment profile=presentation: Read the next (dir, steps) route segment from page $26, chaining from the EXTRA shared route into the selected reserve-slot connector, and restore PAR5 to $34.
-; DOC-002 source-contract mirror ends.
 
         pragma  nodollarlocal,6809
         setdp   $00
@@ -203,8 +181,7 @@ PRES_CONTEXT_NEXT_STAGE equ 2
 ; Writes: BACK pixels, owner underlays, route, score/lives and next-stage state.
 ; Side effects: Enqueues celebration audio once and queues completed frames.
 ; Invariants: Award occurs at route arrival; Level Start waits for both final frames and the music gate.
-; Other entry points:
-;   im_tick - Implementation reached with the installed overlay and active intermission state.
+; Other entry points: None
 ; === End ===
 intermission_tick
         lbra    im_tick          ; Continue at im_tick.
@@ -324,6 +301,21 @@ im_route_selected
 ; Every tick discards start and menu edges. Reward state advances only while it owns a
 ; renderable BACK. Completion requires the route to terminate, both framebuffer owners to
 ; show arrival, the dwell to expire and celebration music to clear.
+; === Subroutine ===
+; Name: im_tick
+; Type: Subroutine
+; Category: presentation
+; Summary: Execute one intermission tick and hand off after arrival, dwell, and audio complete.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: Installed $0300 overlay, MODE_INTERMISSION active.
+; Returns: A=1 retains foreground for intermission or Level Start.
+; Clobbers: A, B, X, Y, U, CC via runtime helpers.
+; Reads: Owner masks, route, dwell, music busy and reward state.
+; Writes: BACK pixels, owner underlays, route, score/lives and next-stage state.
+; Side effects: Enqueues celebration audio once and queues completed frames.
+; Invariants: Award occurs at route arrival; Level Start waits for both final frames and the music gate.
+; Other entry points: None
+; === End ===
 im_tick
         clr     <PRES_EVENT             ; non-skippable: discard menu/start edges
         tst     im_route_done    ; Test the arrival latch for zero or a set sign bit.

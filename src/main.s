@@ -1,218 +1,10 @@
-; DOC-002 source-contract mirror contract skull_tick profile=state: Dispatch an aligned pending drop or safe departure check through the page-$27 controller.
-; DOC-002 source-contract mirror contract skull_render_back profile=render: Apply pending skull overlays and inventory changes to the selected actor-free BACK surface.
-; DOC-002 source-contract mirror contract draw_entity_record profile=render: Load an entity record into draw scratch and draw its native mask.
-; DOC-002 source-contract mirror contract entity_framebuffer profile=copy: Resolve the current entity coordinate to its native framebuffer origin.
-; DOC-002 source-contract mirror contract ceo_preserve profile=render: Close the cached run and advance past one transparent framebuffer byte.
-; DOC-002 source-contract mirror contract init_entities_live profile=state: Initialize stage entities using the selected live skull rule.
-; DOC-002 source-contract mirror contract tp_hud_scores profile=render: Draw player score fields through the banked painter while preserving PAR4.
-; DOC-002 source-contract mirror contract tp_call profile=state: Map page $27 for one controller callback and restore caller PAR4 and condition codes.
-; DOC-002 source-contract mirror contract hud_active_stage profile=render: Read the active stage or the authored Instructions preview stage.
-; DOC-002 source-contract mirror contract tp_gameplay_reentry profile=state: Restore gameplay mapping and invalidate both framebuffer ledgers.
-; DOC-002 source-contract mirror contract tp_after_over profile=state: Schedule the survivor after credits dwell on Game Over.
-; DOC-002 source-contract mirror contract tp_name_next profile=state: Load the next finished player's ranking candidate.
-; DOC-002 source-contract mirror contract tp_begin_turn profile=state: Apply a pending handoff while preserving the framebuffer mapping.
-; DOC-002 source-contract mirror contract tp_death profile=state: Save the active player and schedule the next eligible turn.
-; DOC-002 source-contract mirror contract tp_new_session profile=state: Reset alternating-session ownership for the selected player count.
-; DOC-002 source-contract mirror contract reset_bonus_colour profile=state: Initialize the existing collectible cycle red with thirty scheduled ticks and invalidate the existing entity colour cache at initial and next-stage boundaries.
-; DOC-002 source-contract mirror contract presentation_key_service profile=input: Call the bounded physical key component, restore the caller bank mapping, and advance directional menu repeat after a scan.
-; DOC-002 source-contract mirror contract menu_repeat profile=input: Call the relocated page-$27 directional repeat controller while preserving PAR4.
-; DOC-002 source-contract mirror contract KEY_SERVICE_EXEC profile=input: Generated page-$3D entry address for key_service, placed after the audio runtime with $BA00 as the minimum.
-; DOC-002 source-contract mirror contract asset_draw_hud_digit profile=render: Draw one shared-font HUD digit.
-; DOC-002 source-contract mirror contract asset_draw_two_digits profile=render: Draw a two-digit HUD value with a leading zero.
-; DOC-002 source-contract mirror contract life_marker_position profile=render: Map reserve slots 0-11 to authored HUD tile roots; write HUD_X and HUD_Y only.
-; DOC-002 source-contract mirror contract adaptive_install_active profile=copy: Restore the active low-RAM driver from staged page $3D after a presentation overlay retires.
-; DOC-002 source-contract mirror contract AD_WORK_EXEC profile=framebuffer: Execute the active logical batch, damage reduction, audio service and BACK publication transaction.
-; DOC-002 source-contract mirror contract AD_RESET_EXEC profile=state: Rebase adaptive phase time and clear both damage journals outside active publication.
-; DOC-002 source-contract mirror contract AD_CLOCK_EXEC profile=root: Read an atomic raw VBlank snapshot through the fitted mapped gateway.
         include "adaptive_interface.inc"
         ifndef ADAPTIVE_RENDERING
 ADAPTIVE_RENDERING equ 0
         endc
-; DOC-002 source-contract mirror contract asset_draw_top_hud profile=render: Draw the shared player score on every screen except demo, where its authored zero remains visible, then draw the committed TOP name and score.
-; DOC-002 source-contract mirror contract hud_snapshot_init profile=copy: Clear the shared HUD snapshot after boot streams retire, seed PART to the first stage, and copy TOP from the current table leader.
-; DOC-002 source-contract mirror contract hud_snapshot_capture_player profile=copy: Copy the current player-owned score, stage, lives, multiplier, and SPECIAL/EXTRA progress into the shared snapshot before HUD drawing.
-; DOC-002 source-contract mirror contract check_bonus_life profile=score-bonus-life: Award every reached score threshold during credited, living gameplay.
-; DOC-002 source-contract mirror contract check_special_bonus_life profile=score-bonus-life: Award reached thresholds after the live SPECIAL route and Cue 11 finish, including thresholds crossed before six-digit rollover.
-; DOC-002 source-contract mirror profile score-bonus-life Inputs: PAR5 maps page $34; the SPECIAL entry is called only when exiting a live SPECIAL intermission after the reward and its audio drain.
-; DOC-002 source-contract mirror profile score-bonus-life Outputs: Up to 255 reserve lives, next packed BCD threshold or zero, and RF_LIVES for normal HUD redraw when a threshold is crossed.
-; DOC-002 source-contract mirror profile score-bonus-life Clobbers: A, B, D, X, and condition codes except interrupt mask bits.
-; DOC-002 source-contract mirror profile score-bonus-life Reads: PRES_MODE, DEATH_STATE, SCORE_BCD, MENU_BONUS_LIFE, NEXT_BONUS_BCD, LIVES, and RENDER_FLAGS.
-; DOC-002 source-contract mirror profile score-bonus-life Writes: NEXT_BONUS_BCD, LIVES, RENDER_FLAGS, and the mapped audio queue.
-; DOC-002 source-contract mirror profile score-bonus-life Side effects: Requests dedicated extra-life Cue 14 for each crossing; the audio queue coalesces duplicate requests. No intermission is requested.
-; DOC-002 source-contract mirror profile score-bonus-life Invariants: Restores PAR5 to $34; zero interval or threshold makes no awards; an increment beyond $99 disables further awards for this game.
-; DOC-002 source-contract mirror contract hud_snapshot_refresh_top profile=copy: Copy the committed ten-byte row-one score and name into the shared TOP snapshot.
-; DOC-002 source-contract mirror contract draw_shared_hud profile=render: Shared entry alias to draw_hud; Instructions uses nonzero B for its event descriptor, selected word groups use B=0 for a full row or B=1..7 for one column.
-; DOC-002 source-contract mirror contract HUD_WORD_EXEC profile=render: Generated page-$3D address of the shared word painter at $BF00.
-; DOC-002 source-contract mirror contract dynamic_dispatch profile=render: Resolve one generated tile descriptor to its native graphic or shared glyph painter.
-; DOC-002 source-contract mirror contract gameplay_dispatch profile=state: Gameplay dispatch.
-; DOC-002 source-contract mirror contract initial_entry_tick profile=movement: Initial entry tick.
-; DOC-002 source-contract mirror contract keyboard_read_axis profile=input: Keyboard read axis.
-; DOC-002 source-contract mirror contract nlt_delta profile=state: Resolve a late-turn direction displacement.
-; DOC-002 source-contract mirror contract presentation_dispatch profile=state: Presentation dispatch.
-; DOC-002 source-contract mirror contract presentation_page24_resume profile=root: Restore PAR5 to physical page $24, then resume the saved page-$24 presentation continuation after a resident borrow.
-; DOC-002 source-contract mirror contract primary_cache_mask profile=render: Rebind cached primary/accent palette bits.
-; DOC-002 source-contract mirror contract rebind_cache_value profile=render: Rebind cached primary/accent palette bits.
-; DOC-002 source-contract mirror contract replay_entity_overlay_common profile=render: Replay entity overlay common.
-; DOC-002 source-contract mirror contract shared_mask profile=render: Shared mask.
 ;==============================================================================
 ; Ladybug — main.s
 ;==============================================================================
-; DOC-002 source-contract mirror begins. Canonical definitions:
-; wiki/internal/implementation/routine-catalog.html
-; DOC-002 source-contract mirror profile copy Inputs: Source and destination identities, bounded count or stream metadata, and any required mapped page
-; DOC-002 source-contract mirror profile copy Outputs: Copied, decoded, merged, cached, or addressed data plus caller-visible pointer progress
-; DOC-002 source-contract mirror profile copy Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile copy Reads: The declared source stream, table, framebuffer rows, or metadata record
-; DOC-002 source-contract mirror profile copy Writes: Only the declared bounded destination record, cache, row range, or scratch fields
-; DOC-002 source-contract mirror profile copy Side effects: May temporarily map a required GIME page while moving or decoding data
-; DOC-002 source-contract mirror profile copy Invariants: Counts and destination bounds are honored; any temporary GIME mapping is restored before returning unless the routine contract explicitly states otherwise
-; DOC-002 source-contract mirror profile framebuffer Inputs: ACTIVE/PENDING state, BACK identity, owner metadata, and the current worklist
-; DOC-002 source-contract mirror profile framebuffer Outputs: A prepared, captured, finished, or published framebuffer transaction as named by the routine
-; DOC-002 source-contract mirror profile framebuffer Clobbers: A, B, D, X, Y, U, and condition codes unless the fixed entry contract narrows them
-; DOC-002 source-contract mirror profile framebuffer Reads: Always-mapped framebuffer protocol bytes and owner-local metadata
-; DOC-002 source-contract mirror profile framebuffer Writes: Framebuffer protocol bytes, BACK pixels, owner-local metadata, and GIME display offset only at IRQ publication
-; DOC-002 source-contract mirror profile framebuffer Side effects: Advances one bounded phase of the persistent A/B transaction
-; DOC-002 source-contract mirror profile framebuffer Invariants: Foreground code may arm PENDING but only Vbord IRQ publishes FRONT; mapping-sensitive pointers do not outlive PAR changes
-; DOC-002 source-contract mirror profile input Inputs: PIA input state, prior sampled state, and axis or key selection
-; DOC-002 source-contract mirror profile input Outputs: Normalized input state, edge bits, or axis sample
-; DOC-002 source-contract mirror profile input Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile input Reads: PIA registers and prior input samples
-; DOC-002 source-contract mirror profile input Writes: Owned input state and temporary PIA scan selection
-; DOC-002 source-contract mirror profile input Side effects: Temporarily drives keyboard or joystick scan hardware
-; DOC-002 source-contract mirror profile input Invariants: PIA control and drive state are restored to the runtime convention before return
-; DOC-002 source-contract mirror profile movement Inputs: Current actor coordinates, direction, maze topology, gate state, and collision state
-; DOC-002 source-contract mirror profile movement Outputs: A legality result, selected direction, contact result, or updated actor state
-; DOC-002 source-contract mirror profile movement Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile movement Reads: Authoritative actor records, maze and gate tables, and movement scratch
-; DOC-002 source-contract mirror profile movement Writes: Owned actor state, collision flags, and render intents required by the movement result
-; DOC-002 source-contract mirror profile movement Side effects: May change authoritative gameplay state and queue later composition
-; DOC-002 source-contract mirror profile movement Invariants: Movement remains on legal semantic cells and does not write framebuffer pixels directly
-; DOC-002 source-contract mirror profile render Inputs: Current render intent, selected actor or tile state, and a valid BACK or staging destination
-; DOC-002 source-contract mirror profile render Outputs: Updated destination pixels and any owner-local history required by later restoration
-; DOC-002 source-contract mirror profile render Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile render Reads: Authoritative gameplay state, immutable art streams, and current owner-local background metadata
-; DOC-002 source-contract mirror profile render Writes: BACK or staging pixels, render scratch, and owner-local save-under or damage metadata
-; DOC-002 source-contract mirror profile render Side effects: Changes a non-visible composition surface or its metadata
-; DOC-002 source-contract mirror profile render Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
-; DOC-002 source-contract mirror profile root Inputs: Entry-specific machine state and the shared direct-page protocol named by the routine purpose
-; DOC-002 source-contract mirror profile root Outputs: Control transfers or status values defined by the routine purpose
-; DOC-002 source-contract mirror profile root Clobbers: A, B, D, X, Y, U, and condition codes unless the caller-facing entry contract states otherwise
-; DOC-002 source-contract mirror profile root Reads: Always-mapped direct-page protocol state plus the module-owned state required by the selected operation
-; DOC-002 source-contract mirror profile root Writes: Module-owned state and mapped hardware registers required to establish or dispatch the operation
-; DOC-002 source-contract mirror profile root Side effects: May change mapping, interrupt, rendering, or lifecycle ownership as stated by the routine purpose
-; DOC-002 source-contract mirror profile root Invariants: The stack remains balanced and every temporary PAR mapping is restored or deliberately handed off before return
-; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
-; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
-; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile state Reads: Owned direct-page and page-$34 state needed for the operation
-; DOC-002 source-contract mirror profile state Writes: Only the owned state fields and render intents required by the operation
-; DOC-002 source-contract mirror profile state Side effects: May enqueue rendering work but does not publish FRONT
-; DOC-002 source-contract mirror profile state Invariants: Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned
-; DOC-002 source-contract mirror contract add_bonus_score profile=state: Add bonus score.
-; DOC-002 source-contract mirror contract add_dot_score profile=state: Add dot score.
-; DOC-002 source-contract mirror contract add_special_score profile=state: Add special score.
-; DOC-002 source-contract mirror contract apply_letter_pickup profile=state: Update SPECIAL/EXTRA state; complete-profile letter fields are painted by the queued shared HUD refresh.
-; DOC-002 source-contract mirror contract begin_score_popup profile=state: Begin score popup.
-; DOC-002 source-contract mirror contract blit_packed_sprite profile=render: Blit packed sprite.
-; DOC-002 source-contract mirror contract blit_tile profile=render: Blit tile.
-; DOC-002 source-contract mirror contract blit_transparent profile=render: Blit transparent.
-; DOC-002 source-contract mirror contract bonus_color_tick profile=state: Advance bonus color state for one scheduled tick.
-; DOC-002 source-contract mirror contract build_gate_entity_lists profile=copy: Build gate entity lists.
-; DOC-002 source-contract mirror contract cache_entity_operation profile=copy: Cache entity operation.
-; DOC-002 source-contract mirror contract cache_entity_overlay profile=copy: Cache entity overlay.
-; DOC-002 source-contract mirror contract can_move profile=movement: Determine whether move.
-; DOC-002 source-contract mirror contract check_entity_pickup profile=state: Check entity pickup.
-; DOC-002 source-contract mirror contract AD_STAGE_CLEAR_EXEC profile=state: Set stage-clear pending after all dots and bonuses are cleared.
-; DOC-002 source-contract mirror contract AD_SPECIAL_SCORE_EXEC profile=state: Fixed low-RAM entry to the active-image SPECIAL 100,000-point reward and intermission flag helper.
-; DOC-002 source-contract mirror contract AD_EXTRA_COMPLETE_EXEC profile=state: Fixed low-RAM entry to the active-image EXTRA completion, 255-saturating reserve life, and intermission flag helper.
-; DOC-002 source-contract mirror contract clear_life_marker profile=state: Clear life marker.
-; DOC-002 source-contract mirror contract death_tick profile=state: Advance death state for one scheduled tick.
-; DOC-002 source-contract mirror contract draw_all_gates profile=render: Draw all gates.
-; DOC-002 source-contract mirror contract draw_authored_hud_tile profile=render: Draw authored hud tile.
-; DOC-002 source-contract mirror contract draw_bcd_line profile=render: Draw bcd line.
-; DOC-002 source-contract mirror contract draw_cell_overlay profile=render: Draw cell overlay.
-; DOC-002 source-contract mirror contract draw_cell_tile profile=render: Draw cell tile.
-; DOC-002 source-contract mirror contract draw_death_frame profile=render: Draw death frame using page-$39 right-aligned sparse streams, saving the 9th column for Angel.
-; DOC-002 source-contract mirror contract draw_entities profile=render: Draw entities.
-; DOC-002 source-contract mirror contract draw_entity_object profile=render: Draw entity object.
-; DOC-002 source-contract mirror contract draw_gate profile=render: Draw gate.
-; DOC-002 source-contract mirror contract draw_gate_diagonal profile=render: Draw gate diagonal.
-; DOC-002 source-contract mirror contract draw_gate_entities profile=render: Draw gate entities.
-; DOC-002 source-contract mirror contract draw_gate_overlay profile=render: Draw gate overlay.
-; DOC-002 source-contract mirror contract draw_gate_transition profile=render: Draw gate transition.
-; DOC-002 source-contract mirror contract draw_hud profile=render: Draw A-selected common HUD groups from the owner snapshot; Instructions uses nonzero B for its event descriptor, selected word groups use B=0 for a full row or B=1..7 for a column, and PAR5 is preserved.
-; DOC-002 source-contract mirror contract draw_hud_digit profile=render: Draw hud digit.
-; DOC-002 source-contract mirror contract draw_hud_tile profile=render: Draw hud tile.
-; DOC-002 source-contract mirror contract draw_life_marker profile=render: Draw life marker.
-; DOC-002 source-contract mirror contract draw_lives profile=render: Draw lives.
-; DOC-002 source-contract mirror contract draw_maze_state_cell profile=render: Draw maze state cell.
-; DOC-002 source-contract mirror contract draw_multiplier_hud profile=render: Repaint all three generated multiplier fields, showing the owner multiplier in blue and the other values gray; Instructions forces all three inactive.
-; DOC-002 source-contract mirror contract draw_perimeter_box profile=render: Draw perimeter box.
-; DOC-002 source-contract mirror contract draw_player profile=render: Draw player.
-; DOC-002 source-contract mirror contract draw_popup_multiplier profile=render: Draw popup multiplier.
-; DOC-002 source-contract mirror contract draw_recolored_map_tile profile=render: Draw recolored map tile.
-; DOC-002 source-contract mirror contract draw_score_popup profile=render: Draw score popup.
-; DOC-002 source-contract mirror contract draw_screen profile=render: Draw screen.
-; DOC-002 source-contract mirror contract draw_vegetable_fb profile=render: Draw vegetable index 0..17 at BACK destination X using page-$39 sparse streams and restore caller PAR5.
-; DOC-002 source-contract mirror contract draw_vegetable_hud profile=render: Draw vegetable hud.
-; DOC-002 source-contract mirror contract draw_word_progress_hud profile=render: Save PAR5, map page $3D, call generated HUD_WORD_EXEC with A/B selection, and restore the exact caller mapping.
-; DOC-002 source-contract mirror contract dwph_word profile=render: Draw one SPECIAL or EXTRA progress word by recoloring each generated letter tile from its progress bit.
-; DOC-002 source-contract mirror contract eat_dot profile=state: Consume the current maze dot, update score and remaining-dot state, and queue the required HUD or stage work.
-; DOC-002 source-contract mirror contract enemy_collect profile=state: Dispatch vegetable collection to the installed enemy runtime.
-; DOC-002 source-contract mirror contract enemy_release profile=movement: Dispatch an enemy release request to the installed enemy runtime.
-; DOC-002 source-contract mirror contract enemy_tick profile=movement: Advance enemy state for one scheduled tick.
-; DOC-002 source-contract mirror contract entry profile=root: Enter and initialize the stable resident runtime.
-; DOC-002 source-contract mirror contract startup_gmc_entry profile=root: Initialize resident state after GMC loading video is active and arm the temporary IRQ to delegate framebuffer commits.
-; DOC-002 source-contract mirror contract erase_entity_footprints profile=render: Restore authored cell pixels beneath every placed entity before runtime overlays are composed.
-; DOC-002 source-contract mirror contract expose_player_background profile=render: Expose the background beneath the player for persistent redraw.
-; DOC-002 source-contract mirror contract finish_gate_animation profile=state: Finish gate animation.
-; DOC-002 source-contract mirror contract framebuffer_project_gate_only profile=framebuffer: Promote pending gate-only intents into the normal framebuffer background worklist.
-; DOC-002 source-contract mirror contract gate_render_hidden profile=render: Recompose a gate mutation on the mapped hidden framebuffer without changing visible ownership.
-; DOC-002 source-contract mirror contract init_enemy profile=state: Initialize enemy.
-; DOC-002 source-contract mirror contract init_entities profile=state: Initialize entities.
-; DOC-002 source-contract mirror contract init_game_state profile=state: Initialize score, lives, stage, bonus, death, pickup, and render-protocol state for an Attract preview or fresh game; clear SPECIAL/EXTRA progress, reset multiplier, and seed the repeating score threshold.
-; DOC-002 source-contract mirror contract init_gate_state profile=state: Initialize gate state.
-; DOC-002 source-contract mirror contract init_joystick profile=state: Initialize joystick.
-; DOC-002 source-contract mirror contract init_maze_state profile=state: Initialize maze state.
-; DOC-002 source-contract mirror contract init_player profile=state: Initialize player.
-; DOC-002 source-contract mirror contract install_phase_tiles_for_screen profile=state: Run the ordered fresh-game initializers after the level-start preparation wrapper restores gameplay mappings.
-; DOC-002 source-contract mirror contract read_stage_letter_variants profile=copy: Copy the final three active entity variant bytes through the caller-mapped page-$34 alias into presentation scratch and return U=$C2, B=3.
-; DOC-002 source-contract mirror contract irq_handler profile=framebuffer: Service Vbord by delegating the sole framebuffer publication point, then return from interrupt.
-; DOC-002 source-contract mirror contract joy_read_axis profile=input: Sample and normalize one joystick axis through the PIA comparator.
-; DOC-002 source-contract mirror contract mark_gate_enemy_overlap profile=state: Mark roaming enemy captures whose destinations intersect the current gate mutation.
-; DOC-002 source-contract mirror contract merge_sprite_byte profile=state: Merge sprite byte.
-; DOC-002 source-contract mirror contract next_stage profile=state: Advance the stage and reinitialize maze, gate, entity, player, enemy, bonus, and render state; reset only the multiplier and retain SPECIAL/EXTRA progress.
-; DOC-002 source-contract mirror contract perimeter_box_coordinates profile=copy: Convert the active perimeter box index into its semantic screen coordinates.
-; DOC-002 source-contract mirror contract perimeter_timer_tick profile=state: Advance perimeter timer state for one scheduled tick.
-; DOC-002 source-contract mirror contract pickup_tick profile=state: Advance pickup state for one scheduled tick.
-; DOC-002 source-contract mirror contract place_entity profile=state: Place entity.
-; DOC-002 source-contract mirror contract prepare_cell_tile profile=render: Resolve one semantic maze cell and screen tile to framebuffer and tile-source pointers.
-; DOC-002 source-contract mirror contract player_animation_tick profile=state: Advance player animation state for one scheduled tick.
-; DOC-002 source-contract mirror contract player_cell_offset profile=movement: Convert the player's semantic cell coordinates into a row-major maze offset.
-; DOC-002 source-contract mirror contract player_tick profile=movement: Advance player state for one scheduled tick.
-; DOC-002 source-contract mirror contract queue_gate_render profile=state: Record the current gate as pending framebuffer work.
-; DOC-002 source-contract mirror contract read_joystick profile=input: Sample joystick direction, suppressing player movement writes during wake-only samples.
-; DOC-002 source-contract mirror contract refresh_enemy_zone_dot profile=state: Refresh enemy zone dot.
-; DOC-002 source-contract mirror contract ai_chase_candidate profile=movement: Prepare a non-reversing Arcade flow direction for the bank-3 chooser's live legality check.
-; DOC-002 source-contract mirror contract ai_cell_index profile=movement: Convert even maze coordinates to the row-major pursuit flow index.
-; DOC-002 source-contract mirror contract ai_seed_coordinate profile=movement: Round one player coordinate down to an even intersection and clamp it to the pursuit grid.
-; DOC-002 source-contract mirror contract ai_pursuit_tick profile=state: Advance the live Arcade chase clocks and one bounded slice of the maze flow sweep.
-; DOC-002 source-contract mirror contract reload_box_timer profile=state: Reload the gameplay perimeter timer from the selected difficulty curve or the Demo Easy curve.
-; DOC-002 source-contract mirror contract reload_enemy_box_timer profile=state: Route enemy lifecycle timer reloads through the shared difficulty curve.
-; DOC-002 source-contract mirror contract render_frame profile=render: Render frame.
-; DOC-002 source-contract mirror contract replay_gate_entity_overlay profile=state: Replay gate entity overlay.
-; DOC-002 source-contract mirror contract reset_enemy_state profile=state: Reset the enemy lifecycle, pursuit clocks, and flow field.
-; DOC-002 source-contract mirror contract reset_perimeter_visual profile=state: Reset perimeter visual.
-; DOC-002 source-contract mirror contract restore_entity_footprint profile=render: Restore entity footprint.
-; DOC-002 source-contract mirror contract restore_gate_background profile=render: Restore gate background.
-; DOC-002 source-contract mirror contract restore_gate_diagonal_dots profile=render: Restore gate diagonal dots.
-; DOC-002 source-contract mirror contract restore_angel_col9 profile=render: Restore the saved 9th byte column (rows 0..15 at PLAYER_OLD_FB+8) for the active BACK owner if valid, then clear its valid flag.
-; DOC-002 source-contract mirror contract restore_player profile=render: Restore player.
-; DOC-002 source-contract mirror contract rng_next profile=state: Advance rng next and return its next value.
-; DOC-002 source-contract mirror contract save_angel_col9 profile=render: Save the 9th byte column (rows 0..15 at PLAYER_FB+8) into the active BACK owner ledger when drawing Angel.
-; DOC-002 source-contract mirror contract save_player profile=render: Save player.
-; DOC-002 source-contract mirror contract test_cell_offset profile=movement: Test cell offset.
-; DOC-002 source-contract mirror ends.
 ; Phase 4: joystick-driven Lady Bug movement over the authored screen.
 ;
 ; Builds on Phase 2.3 (hi-res 320×192×16 + MMU + palette + IRQ tick) by:
@@ -2146,7 +1938,6 @@ iet_wait_music
         tst     AUDIO_MUSIC_PUBLISHED_BUSY ; Check whether AUDIO_MUSIC_PUBLISHED_BUSY before choosing a path.
         lbne    iet_done                ; Nonzero result from the AUDIO_MUSIC_PUBLISHED_BUSY test takes iet_done.
         clr     DEATH_TIMER             ; Reset death age plus initial-entry wait/padding sentinel to its zero state.
-; DOC-002 source-contract mirror contract marker_entry_begin profile=movement: Arm an already-consumed HUD marker departure (clamping reserves above 11 to slot 11), seed logical exit padding, and derive its full-width framebuffer address.
 ; === Subroutine ===
 ; Name: marker_entry_begin
 ; Type: Subroutine
@@ -2353,7 +2144,6 @@ igs_defaults
         clr     BOX_INDEX               ; Reset clockwise perimeter position, 0..91 to its zero state.
         clr     BOX_PHASE               ; Reset 0=White-to-Green, 1=Green-to-White to its zero state.
         endc
-; DOC-002 source-contract mirror contract reset_bonus_colour profile=state: Initialize the level collectible cycle red for thirty scheduled ticks and invalidate its existing cache.
 ; === Subroutine ===
 ; Name: reset_bonus_colour
 ; Type: Subroutine
@@ -2797,7 +2587,6 @@ dms_draw_inactive
         ldb     #PRESENTATION_MULTIPLIER_X_INACTIVE_GRAPHIC ; Select #PRESENTATION_MULTIPLIER_X_INACTIVE_GRAPHIC for the next operation.
 dms_draw
         pshs    y                       ; Keep Y on the stack across the next operation.
-; DOC-002 source-contract mirror contract draw_multiplier_slot profile=render: Draw one generated multiplier field with gray X and value before it is earned and blue X and value once the player's multiplier reaches it.
         jsr     presentation_dispatch   ; Decode a presentation tile ID as a native graphic or shared text glyph.
         puls    y                       ; Recover Y for the next operation.
         inc     HUD_X                   ; Advance HUD tile column, record the new state.
@@ -3451,7 +3240,6 @@ dhd_store
         endc
 
         ifne COMPLETE_PROFILE
-; DOC-002 source-contract mirror contract asset_draw_part_value profile=render: Draw blank-or-hundreds followed by fixed two-digit part digits using existing immutable font tail.
 ; === Subroutine ===
 ; Name: asset_draw_part_value
 ; Type: Subroutine
@@ -3570,7 +3358,6 @@ clm_row
         bne     clm_row                 ; Repeat clm_row while the counter or cursor has work remaining.
         rts                             ; Return to the caller.
 
-; DOC-002 source-contract mirror contract hud_fb_address profile=render: Compute the framebuffer destination selected by HUD_X and HUD_Y.
 ; === Subroutine ===
 ; Name: hud_fb_address
 ; Type: Subroutine
@@ -4327,6 +4114,21 @@ replay_gate_entity_overlay
         clr     OBJ_ACCENT              ; Reset sparse replay mode or accent pen to its zero state.
 
 ; Fall-through or indirect entry in current assembled source; inspect adjacent instructions.
+; === Subroutine ===
+; Name: replay_entity_primary_overlay
+; Type: Subroutine
+; Category: maze-and-actors
+; Summary: Enter the common entity overlay replay directly with the prepared accent pen.
+; Deep dive: maze-gates-and-enemy-motion
+; Arguments: X = BACK origin, U = sparse cache slot, OBJ_ACCENT = replay mode, Y = preserve lookup for colour modes.
+; Returns: None
+; Clobbers: A, B, X, U and CC.
+; Reads: OBJ_ACCENT, OBJ_VALUE, OBJ_PRIMARY, OBJ_BYTES, OBJ_ROWS and the selected source tile, mask or existing destination pixels as applicable.
+; Writes: OBJ_ROWS, OBJ_BYTES, OBJ_PRIMARY
+; Side effects: Changes a non-visible composition surface or its metadata
+; Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
+; Other entry points: None
+; === End ===
 replay_entity_primary_overlay
 ; === Subroutine ===
 ; Name: replay_entity_overlay_common
@@ -4341,7 +4143,7 @@ replay_entity_primary_overlay
 ; Writes: OBJ_ROWS, OBJ_BYTES, OBJ_PRIMARY
 ; Side effects: Changes a non-visible composition surface or its metadata
 ; Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
-; Other entry points: replay_entity_primary_overlay - Same X, U and OBJ_ACCENT inputs as the common entry.
+; Other entry points: None
 ; === End ===
 replay_entity_overlay_common
         lda     ,u+                     ; Test U stream, advancing 1 byte while loading the working value into A.
@@ -9395,15 +9197,6 @@ nlt_deltas
         endc
 
         ifne COMPLETE_PROFILE
-; DOC-002 source-contract mirror contract draw_entry_score_flash profile=entry-score-flash: Advance the credited entry flash and repaint the selected BACK score and label.
-; DOC-002 source-contract mirror contract HUD_ENTRY_SCORE_EXEC profile=entry-score-flash: Generated page-$3D address of the entry score painter with the selected pen in B.
-; DOC-002 source-contract mirror profile entry-score-flash Inputs: Mapped BACK after background repair. The banked entry takes the selected pen in B and requires PAR5 to map page $3D.
-; DOC-002 source-contract mirror profile entry-score-flash Outputs: Selected fields use the current flash pen with their digit and label shapes intact. The flash entry returns INITIAL_ENTRY_STATE in A.
-; DOC-002 source-contract mirror profile entry-score-flash Clobbers: A, B, X, Y and condition codes.
-; DOC-002 source-contract mirror profile entry-score-flash Reads: PRES_MODE, INITIAL_ENTRY_STATE, RENDER_FLAGS, FB_BACK_ID, the HUD entry phase and pen bytes, and selected BACK field pixels.
-; DOC-002 source-contract mirror profile entry-score-flash Writes: HUD entry phase and selected owner pen, HUD_COLOR, HUD_BYTE, and the selected BACK active-player label and score.
-; DOC-002 source-contract mirror profile entry-score-flash Side effects: None outside the declared display state and BACK pixels.
-; DOC-002 source-contract mirror profile entry-score-flash Invariants: No FRONT writes, score-value changes or Demo painting. Restore the caller's PAR5 mapping. Final entry publication uses green.
 ; === Subroutine ===
 ; Name: draw_entry_score_flash
 ; Type: Subroutine
@@ -9465,7 +9258,7 @@ desf_done
 ; Writes: Thirty HUD snapshot bytes followed by initialized P1 stage and committed TOP fields.
 ; Side effects: Falls through to hud_snapshot_refresh_top.
 ; Invariants: The startup path has finished using the storage for boot streams.
-; Other entry points: hud_snapshot_refresh_top - U points to an accessible committed ten-byte ranking record.
+; Other entry points: None
 ; === End ===
 hud_snapshot_init
         ldx     #HUD_SHARED_BASE        ; Use #HUD_SHARED_BASE as the X cursor base.
@@ -9624,14 +9417,6 @@ cbl_done
         rts                             ; Return to the caller.
         endc
 
-; DOC-002 source-contract mirror contract resident_enemy_player_contact profile=actor-contact: Test the arcade eight-pixel player-enemy hitbox using the current sprite origins.
-; DOC-002 source-contract mirror profile actor-contact Inputs: X points to an active enemy record; both sprite origins use the gameplay framebuffer layout
-; DOC-002 source-contract mirror profile actor-contact Outputs: C set when both axis separations are at most eight pixels; C clear otherwise
-; DOC-002 source-contract mirror profile actor-contact Clobbers: A, B, D, and condition codes except interrupt mask bits
-; DOC-002 source-contract mirror profile actor-contact Reads: PLAYER_FB and the enemy framebuffer pointer at 1,X
-; DOC-002 source-contract mirror profile actor-contact Writes: None
-; DOC-002 source-contract mirror profile actor-contact Side effects: None
-; DOC-002 source-contract mirror profile actor-contact Invariants: X is preserved; both origins share two-pixel row parity and are within the same 160-byte-wide logical framebuffer
 ;
 ; The two-pixel strides are 1 byte horizontally and 320 bytes vertically.
 ; Contact windows span four bytes either side of 0, 320, 640, 960 and
@@ -9674,8 +9459,6 @@ repc_done
         rts                             ; Return with carry clear.
 
 ; PERF-008 helper contract mirrors for keyed pickup background repair.
-; DOC-002 source-contract mirror contract pickup_prepare_removed profile=state: Resolve removed keyed entity and restore its four-cell footprint.
-; DOC-002 source-contract mirror contract pickup_prepare_nest profile=state: Return the frozen keyed cell and its nest-column predicate.
 
 
 resident_end
@@ -9891,29 +9674,3 @@ pickup_prepare_nest
 asset_end
 
         end
-
-; DOC-002 source-contract mirror contract cm_admit_from_test profile=movement-admission: Classify one candidate cell against ordinary navigation or current gate state without committing gameplay or render state.
-; DOC-002 source-contract mirror contract cm_commit profile=state: Commit the deferred gate-state action, animation metadata, and existing gate redraw.
-; DOC-002 source-contract mirror contract cm_step_test profile=movement-step: Advance the probe origin by one cardinal cell using TEST_DIR without reading world state.
-; DOC-002 source-contract mirror contract name_late_turn profile=name-late-turn: Admit a safe name-entry snap, advance toward a legal next-center exit, or hold the cursor.
-; DOC-002 source-contract mirror profile name-late-turn Inputs: X points to the name-edge probe; TEST_X/Y hold the current name-entry anchor; PLAYER_WANT holds the active cardinal request
-; DOC-002 source-contract mirror profile name-late-turn Outputs: A=1 handles a snap or hold; A=0 lets the caller start, advance, or reverse
-; DOC-002 source-contract mirror profile name-late-turn Clobbers: A, B, U and condition codes; X is preserved
-; DOC-002 source-contract mirror profile name-late-turn Reads: PLAYER_WANT, PLAYER_DIR, PLAYER_FB, TURN_OLD, TURN_SNAP, remaining name steps, and the name-edge probe result
-; DOC-002 source-contract mirror profile name-late-turn Writes: Probe scratch and, on snap admission or continuation, name movement state
-; DOC-002 source-contract mirror profile name-late-turn Side effects: Tests the current edge and six-pixel hazard; a rejected request may probe a straight exit at the next center
-; DOC-002 source-contract mirror profile name-late-turn Invariants: Lookahead leaves live coordinates, pose, remaining steps, snap state and attempted facing intact; stack and callback X are preserved
-; DOC-002 source-contract mirror profile movement-step Inputs: TEST_X/Y origin coordinates and cardinal TEST_DIR
-; DOC-002 source-contract mirror profile movement-step Outputs: TEST_X/Y advanced by one cell along TEST_DIR
-; DOC-002 source-contract mirror profile movement-step Clobbers: B and condition codes; A, X, Y, and U are preserved
-; DOC-002 source-contract mirror profile movement-step Reads: TEST_DIR and the current TEST_X/Y scratch coordinates
-; DOC-002 source-contract mirror profile movement-step Writes: Only the selected TEST_X or TEST_Y probe coordinate
-; DOC-002 source-contract mirror profile movement-step Side effects: Advances the probe coordinate without reading maze, gate, actor, or rendering state
-; DOC-002 source-contract mirror profile movement-step Invariants: Exactly one cardinal coordinate changes by one cell; authoritative actor coordinates, gate state, and rendering remain untouched
-; DOC-002 source-contract mirror profile movement-admission Inputs: TEST_X/Y origin coordinates, cardinal TEST_DIR, maze navigation and gate tables, and current GATE_STATE
-; DOC-002 source-contract mirror profile movement-admission Outputs: C set on admission; A=0 for ordinary or no-action admission, or A=1..4 for a deferred gate-state action; B is the animation style only when A is nonzero
-; DOC-002 source-contract mirror profile movement-admission Clobbers: A, B, D, X, and condition codes; TEST_X/Y and GATE_ID/X/Y are probe scratch
-; DOC-002 source-contract mirror profile movement-admission Reads: TEST_DIR, TEST_X/Y, maze_nav, maze_gate_owner, maze_gates, and GATE_STATE
-; DOC-002 source-contract mirror profile movement-admission Writes: TEST_X/Y and GATE_ID/X/Y probe scratch only; never GATE_STATE, GATE_ANIM_STYLE, GATE_ANIM_ID, GATE_COMPOSE_MODE, actor records, or render surfaces
-; DOC-002 source-contract mirror profile movement-admission Side effects: Classifies a move and any endpoint rotation action without committing a gate or queueing a redraw
-; DOC-002 source-contract mirror profile movement-admission Invariants: A=0 means ordinary/no-action admission; A=1..4 encodes new gate state A-1 and B carries the requested style; authoritative world and visible rendering remain unchanged

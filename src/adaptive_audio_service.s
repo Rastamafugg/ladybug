@@ -5,7 +5,7 @@
 ; === Subroutine ===
 ; Name: audio_adaptive_api
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Dispatch one adaptive foreground audio operation by phase.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = 0 elapsed, 1 admit, 2 publish, or 3 rebase
@@ -31,7 +31,7 @@ audio_adaptive_api
 ; === Subroutine ===
 ; Name: aas_clock
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Read the raw vertical-blank count atomically against the normal interrupt.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -51,7 +51,7 @@ aas_clock
 ; === Subroutine ===
 ; Name: aas_rebase
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Anchor elapsed service to the current raw clock and clear lateness.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -73,7 +73,7 @@ aas_rebase
 ; === Subroutine ===
 ; Name: aas_elapsed
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Apply elapsed raw ticks to voice dwells with at most one stream boundary per slot.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -138,7 +138,7 @@ aas_elapsed_next
 ; === Subroutine ===
 ; Name: aas_admit
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Poll changed gameplay semantics without aging any active voice.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -179,7 +179,7 @@ aas_demo
 ; === Subroutine ===
 ; Name: aas_output
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Prime zero-wait voices and publish the backend snapshot.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -200,7 +200,7 @@ aas_ok
 ; === Subroutine ===
 ; Name: aas_prime
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Decode occupied zero-wait voice records to their next dwell or end.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -240,7 +240,7 @@ aas_prime_next
 ; === Subroutine ===
 ; Name: aas_dirty
 ; Type: Subroutine
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Report whether a semantic poll or pending admission is needed.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -301,7 +301,7 @@ aas_dirty_yes
 ; === Variable ===
 ; Name: audio_adaptive_last
 ; Type: Variable
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Previous atomic raw vertical-blank clock snapshot.
 ; Deep dive: audio-events-and-backends
 ; Reads: Elapsed service
@@ -314,7 +314,7 @@ audio_adaptive_last rmb 2
 ; === Variable ===
 ; Name: audio_adaptive_delta
 ; Type: Variable
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Raw elapsed tick count for the current scan.
 ; Deep dive: audio-events-and-backends
 ; Reads: Elapsed voice loop
@@ -327,7 +327,7 @@ audio_adaptive_delta rmb 2
 ; === Variable ===
 ; Name: audio_adaptive_late
 ; Type: Variable
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Sticky marker that a note boundary was delivered after its due tick.
 ; Deep dive: audio-events-and-backends
 ; Reads: Adaptive diagnostics
@@ -339,7 +339,7 @@ audio_adaptive_late fcb 0
 ; === Table ===
 ; Name: audio_adaptive_stage
 ; Type: Table
-; Category: Adaptive audio
+; Category: adaptive-audio
 ; Summary: Staged executable image for active adaptive scheduling.
 ; Deep dive: audio-events-and-backends
 ; Reads: Adaptive installer

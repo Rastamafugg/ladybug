@@ -329,7 +329,15 @@ def build_project_reference(
             calls = tuple(c for c in calls if (c.source_file, c.source_line) in active or c.kind in (CallKind.FIXED_JUMP, CallKind.INDIRECT))
         routine_config = {str(record["name"]): record for record in item.get("routines", [])}
         external_symbols = {str(value) for value in item.get("external_symbols", [])}
-        declared_external_symbols.extend((module_id, name) for name in external_symbols)
+        # The build receipt checks registered -D values against the invocation.
+        # An emitted -D symbol can bind an import without a source declaration.
+        command_line_imports = (
+            item.get("defines", {}).keys() & {symbol.name for symbol in symbols}
+            if receipt else set()
+        )
+        declared_external_symbols.extend(
+            (module_id, name) for name in external_symbols - command_line_imports
+        )
         required: dict[str, set[str]] = {}
         for edge in calls:
             if edge.kind in (CallKind.DIRECT, CallKind.FIXED_JUMP, CallKind.INDIRECT) and edge.target not in external_symbols:

@@ -1,18 +1,3 @@
-; DOC-002 source-contract mirror contract hesp_destination profile=render: Select the active player's framebuffer field destination.
-; DOC-002 source-contract mirror begins. Canonical definitions:
-; wiki/internal/implementation/routine-catalog.html
-; DOC-002 source-contract mirror profile render Inputs: Current render intent, selected actor or tile state, and a valid BACK or staging destination
-; DOC-002 source-contract mirror profile render Outputs: Updated destination pixels and any owner-local history required by later restoration
-; DOC-002 source-contract mirror profile render Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile render Reads: Authoritative gameplay state, immutable art streams, and current owner-local background metadata
-; DOC-002 source-contract mirror profile render Writes: BACK or staging pixels, render scratch, and owner-local save-under or damage metadata
-; DOC-002 source-contract mirror profile render Side effects: Changes a non-visible composition surface or its metadata
-; DOC-002 source-contract mirror profile render Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
-; DOC-002 source-contract mirror contract hud_word_paint profile=render: Paint the selected SPECIAL/EXTRA row fully or repaint one changed letter column.
-; DOC-002 source-contract mirror contract dwph_paint_word profile=render: Recolor one generated word row from its owner bits, using the requested column when nonzero.
-; DOC-002 source-contract mirror contract hud_entry_score_paint profile=render: Recolor the selected BACK player label and score using the ink pen in B.
-; DOC-002 source-contract mirror contract repaint_entry_score_rows profile=render: Set the ink pen in eight rows of a BACK HUD field while preserving its glyph pixels.
-; DOC-002 source-contract mirror ends.
 
         pragma  nodollarlocal,6809
         setdp   $00
@@ -24,7 +9,7 @@
 ; === Variable ===
 ; Name: SPECIAL_BITS
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Held SPECIAL letters as a low-to-high progress mask.
 ; Deep dive: scores-turns-and-pause
 ; Reads: hud_word_paint.
@@ -37,7 +22,7 @@ SPECIAL_BITS equ $003C
 ; === Variable ===
 ; Name: EXTRA_BITS
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Held EXTRA letters as a low-to-high progress mask.
 ; Deep dive: scores-turns-and-pause
 ; Reads: hud_word_paint.
@@ -58,7 +43,7 @@ HUD_P1_EXTRA_BITS equ $02A7
 ; === Workspace ===
 ; Name: HUD_X
 ; Type: Workspace
-; Category: Rendering
+; Category: rendering
 ; Summary: Adjacent tile X/Y cursor bytes in direct-page HUD scratch.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Word painters and tile helper.
@@ -72,7 +57,7 @@ HUD_Y equ $0028
 ; === Variable ===
 ; Name: HUD_COLOR
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Current four-bit ink pen used by the shared HUD drawing path.
 ; Deep dive: scores-turns-and-pause
 ; Reads: HUD renderer and nibble repaint loop.
@@ -85,7 +70,7 @@ HUD_COLOR equ $0029
 ; === Variable ===
 ; Name: HUD_BYTE
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Scratch byte reused for a column selector or a duplicated pixel pen.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Word and entry score painters.
@@ -98,7 +83,7 @@ HUD_BYTE equ $002A
 ; === Variable ===
 ; Name: HUD_COUNT
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Selected word's tile width or remaining full-row tile count.
 ; Deep dive: scores-turns-and-pause
 ; Reads: dwph_paint_word.
@@ -111,7 +96,7 @@ HUD_COUNT equ $002B
 ; === Variable ===
 ; Name: HUD_BCD_BYTE
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Scratch holding the shifting progress mask for the current word.
 ; Deep dive: scores-turns-and-pause
 ; Reads: dwph_paint_word.
@@ -124,7 +109,7 @@ HUD_BCD_BYTE equ $002D
 ; === Variable ===
 ; Name: HUD_BCD_COUNT
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Saved active pen while drawing alternating active and inactive tiles.
 ; Deep dive: scores-turns-and-pause
 ; Reads: dwph_paint_word.
@@ -141,7 +126,7 @@ HUD_BCD_COUNT equ $002E
 ; === Subroutine ===
 ; Name: hud_word_paint
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Paint SPECIAL and EXTRA progress rows or one changed letter column.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A = word group mask, B = 0 for a full row or a one-based column.
@@ -159,7 +144,7 @@ hud_word_paint
 ; === Subroutine ===
 ; Name: hud_entry_score_paint
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Flash the active player's score and rank label using the requested ink.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: B = ink pen nibble, BACK mapped by the caller.
@@ -224,7 +209,7 @@ hwp_done
 ; === Subroutine ===
 ; Name: dwph_paint_word
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Apply one word's progress mask to the requested tiles.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: Caller saved selector B at 3,S. HUD_X/Y, HUD_COUNT, HUD_COLOR and HUD_BCD_BYTE describe the row.
@@ -323,7 +308,7 @@ hesp_done
 ; === Subroutine ===
 ; Name: hesp_destination
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Translate a player-one HUD field address to its active-player counterpart.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = P1 field address.
@@ -346,7 +331,7 @@ hesp_destination
 ; === Subroutine ===
 ; Name: repaint_entry_score_rows
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Change the pen in eight raster rows while preserving the glyph mask.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = field origin, B = positive bytes per row, HUD_COLOR = pen, HUD_BYTE = duplicated pen.

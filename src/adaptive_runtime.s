@@ -8,7 +8,7 @@
 ; === Variable ===
 ; Name: FRAMES
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Interrupt-owned sixteen-bit raw frame clock at direct-page $0002.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_clock.
@@ -21,7 +21,7 @@ FRAMES equ $0002
 ; === Variable ===
 ; Name: FB_RENDER_PENDING
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Publication-pending byte that blocks new adaptive simulation.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -34,7 +34,7 @@ FB_RENDER_PENDING equ $0091
 ; === Variable ===
 ; Name: FB_COMMIT_SEQ
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Sixteen-bit sequence number for completed framebuffer publications.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Barrier admission.
@@ -47,7 +47,7 @@ FB_COMMIT_SEQ equ $0092
 ; === Variable ===
 ; Name: PRES_MODE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Current presentation phase used to distinguish live play from demo.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Tick and batch admission.
@@ -60,7 +60,7 @@ PRES_MODE equ $00A5
 ; === Workspace ===
 ; Name: INTENTS
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Sixteen-byte foreground render-intent packet at direct-page $007F.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Append and drawing callbacks.
@@ -73,7 +73,7 @@ INTENTS equ $007F
 ; === Variable ===
 ; Name: PLAYER_CELL
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Two-byte player cell coordinate used as the retained dot coverage key.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Append and dot-key comparison.
@@ -87,7 +87,7 @@ PLAYER_CELL equ $0009
 ; === Workspace ===
 ; Name: HISTORY_A
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Framebuffer A retained damage history: eight eighteen-byte records (144 bytes).
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce for owner zero.
@@ -101,7 +101,7 @@ HISTORY_A equ $BC04
 ; === Workspace ===
 ; Name: HISTORY_B
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Framebuffer B retained damage history: eight eighteen-byte records (144 bytes).
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce for owner one.
@@ -115,7 +115,7 @@ HISTORY_B equ $BC94
 ; === Workspace ===
 ; Name: STATE
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Thirty-two-byte adaptive clock, cadence, journal-count and reducer workspace.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Adaptive scheduler and foreground bindings.
@@ -128,7 +128,7 @@ STATE equ $BD24
 ; === Variable ===
 ; Name: AD_LAST
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word holding the last sampled raw frame clock.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Elapsed-debt calculation.
@@ -141,7 +141,7 @@ AD_LAST equ STATE
 ; === Variable ===
 ; Name: AD_SIM
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word logical simulation clock advanced once per admitted tick.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Tick binding parity.
@@ -154,7 +154,7 @@ AD_SIM equ STATE+2
 ; === Variable ===
 ; Name: AD_DEBT
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word of elapsed raw frame ticks not yet handled by simulation.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Batch admission.
@@ -167,7 +167,7 @@ AD_DEBT equ STATE+4
 ; === Variable ===
 ; Name: AD_AUDIO
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word timestamp for elapsed audio service.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Adaptive audio service.
@@ -180,7 +180,7 @@ AD_AUDIO equ STATE+6
 ; === Variable ===
 ; Name: AD_BEGIN
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word raw-clock timestamp at the beginning of measured foreground work.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_complete.
@@ -193,7 +193,7 @@ AD_BEGIN equ STATE+8
 ; === Variable ===
 ; Name: AD_END
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word completion clock, with high byte reused as a static-rebuild marker during rendering.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_work and adaptive_complete.
@@ -206,7 +206,7 @@ AD_END equ STATE+10
 ; === Variable ===
 ; Name: AD_DUE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word raw-clock deadline for the next admitted composition.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -219,7 +219,7 @@ AD_DUE equ STATE+12
 ; === Variable ===
 ; Name: AD_COMMIT
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word framebuffer commit sequence captured for a transient barrier.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -232,7 +232,7 @@ AD_COMMIT equ STATE+14
 ; === Variable ===
 ; Name: AD_RATE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte cadence interval in raw frame ticks: one or two.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Next deadline calculation.
@@ -245,7 +245,7 @@ AD_RATE equ STATE+16
 ; === Variable ===
 ; Name: AD_QUICK
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte count of consecutive completions within one raw clock tick.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Cadence promotion.
@@ -258,7 +258,7 @@ AD_QUICK equ STATE+17
 ; === Variable ===
 ; Name: AD_BATCH
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte shared between logical step budget and reducer newer-record index.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Step loop or newer-record loop.
@@ -271,7 +271,7 @@ AD_BATCH equ STATE+18
 ; === Variable ===
 ; Name: AD_BARRIER
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte requiring the latest transient image to publish before more simulation.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -284,7 +284,7 @@ AD_BARRIER equ STATE+19
 ; === Variable ===
 ; Name: AD_COUNT_A
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte count of complete retained records for framebuffer A.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Capacity check and owner reduction.
@@ -297,7 +297,7 @@ AD_COUNT_A equ STATE+20
 ; === Variable ===
 ; Name: AD_COUNT_B
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte count of complete retained records for framebuffer B.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Capacity check and owner reduction.
@@ -310,7 +310,7 @@ AD_COUNT_B equ STATE+21
 ; === Variable ===
 ; Name: AD_FAULT
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte latched adaptive refusal flags.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -323,7 +323,7 @@ AD_FAULT equ STATE+22
 ; === Variable ===
 ; Name: AD_INDEX
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte current reducer record index.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Merge, class traversal and newer-record search.
@@ -336,7 +336,7 @@ AD_INDEX equ STATE+23
 ; === Variable ===
 ; Name: AD_PTR
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word base pointer for the selected owner history.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Record addressing.
@@ -349,7 +349,7 @@ AD_PTR equ STATE+24
 ; === Variable ===
 ; Name: AD_SCAN
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word pointer to the current keyed record across a newer-record search.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adr_newer and selected record reload.
@@ -362,7 +362,7 @@ AD_SCAN equ STATE+26
 ; === Variable ===
 ; Name: AD_MODE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte presentation mode sampled when a batch begins.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Phase-transition comparison.
@@ -375,7 +375,7 @@ AD_MODE equ STATE+28
 ; === Variable ===
 ; Name: AD_TOTAL
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte selected owner record count captured for reduction.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Reducer loop bounds.
@@ -388,7 +388,7 @@ AD_TOTAL equ STATE+29
 ; === Variable ===
 ; Name: AD_CLASS
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte keyed class iterator: dot, box, letter, primary gate, secondary gate.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Presence tests, comparison and callback dispatch.
@@ -401,7 +401,7 @@ AD_CLASS equ STATE+30
 ; === Variable ===
 ; Name: AD_RESET
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Byte index immediately after the latest whole-box reset record.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Box-class starting index.
@@ -420,7 +420,7 @@ AD_RESET equ STATE+31
 ; === Variable ===
 ; Name: TICK_CALLBACK
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Default component-test simulation callback address; builder installs AD_TICK_EXEC.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_batch.
@@ -433,7 +433,7 @@ TICK_CALLBACK equ $1800
 ; === Variable ===
 ; Name: GLOBAL_CALLBACK
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Default component-test global drawing callback; builder installs AD_GLOBAL_EXEC.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce.
@@ -446,7 +446,7 @@ GLOBAL_CALLBACK equ $1803
 ; === Variable ===
 ; Name: KEY_CALLBACK
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Default component-test keyed drawing callback; builder installs AD_KEY_EXEC.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce.
@@ -459,7 +459,7 @@ KEY_CALLBACK equ $1806
 ; === Variable ===
 ; Name: AUDIO_CALLBACK
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Reserved component-test audio callback address; unused by this core.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: None in core.
@@ -473,7 +473,7 @@ AUDIO_CALLBACK equ $1809
 ; === Subroutine ===
 ; Name: adaptive_start
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Expose the isolated core branch-vector slots without moving scheduler code.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Call a three-byte vector slot; PAR5 maps physical $34.
@@ -497,7 +497,7 @@ adaptive_start
 ; === Subroutine ===
 ; Name: adaptive_clock
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Snapshot the interrupt-owned frame clock without tearing its two bytes.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: None.
@@ -518,7 +518,7 @@ adaptive_clock
 ; === Subroutine ===
 ; Name: adaptive_reset
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Clear retained damage and scheduler state, then establish the initial clock and cadence.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: PAR5 maps physical $34; no pending users of journal contents.
@@ -550,7 +550,7 @@ ar_clear
 ; === Subroutine ===
 ; Name: adaptive_batch
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Admit up to two logical ticks when publication, debt and journal capacity permit.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Current clocks, publication state and intent packet; callbacks installed.
@@ -667,7 +667,7 @@ ab_none
 ; === Subroutine ===
 ; Name: adaptive_append
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Append one complete filtered intent record to each framebuffer history.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: INTENTS = sixteen-byte packet; PLAYER_CELL = two-byte dot key.
@@ -706,7 +706,7 @@ aa_fault
 ; === Subroutine ===
 ; Name: aa_record
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Copy an eighteen-byte record while excluding transient actor and popup damage.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: U = history base; A = zero-based free record index below eight.
@@ -751,7 +751,7 @@ aa_copy
 ; === Subroutine ===
 ; Name: adaptive_reduce
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Replay whole-layer damage and only the latest surviving keyed coverage for one owner.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: A = framebuffer owner 0 or 1; buffer-old actors already restored.
@@ -916,7 +916,7 @@ adr_restore
 ; === Subroutine ===
 ; Name: adr_present
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Test whether an eighteen-byte record carries the requested keyed damage class.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: U = record start; AD_CLASS = 0 dot, 1 box, 2 letter, 3 primary gate, 4 secondary gate.
@@ -967,7 +967,7 @@ ap_no
 ; === Subroutine ===
 ; Name: adr_newer
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Search later records for coverage that supersedes the current keyed item.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: AD_SCAN = current record; AD_INDEX = its index; AD_CLASS selects key.
@@ -1040,7 +1040,7 @@ an_yes
 ; === Subroutine ===
 ; Name: adr_load
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Load one retained packet and its cell key into the callback-facing live fields.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: U = selected eighteen-byte record.
@@ -1079,7 +1079,7 @@ adr_load
 ; === Subroutine ===
 ; Name: adaptive_complete
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Measure completed work, choose publication cadence and consume only its owner history.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: A = completed owner 0 or 1; AD_BEGIN marks the work interval.

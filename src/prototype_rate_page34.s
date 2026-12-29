@@ -1,17 +1,6 @@
 ; Integrated BUG-087 page-$34 enemy-rate helper.
 ; Called only while PAR5 maps physical page $34. The timer lives just after
 ; the resident pursuit state. Low RAM $029C-$029F holds the remaining clock.
-; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
-; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
-; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile state Reads: Owned direct-page and page-$34 state needed for the operation
-; DOC-002 source-contract mirror profile state Writes: Only the owned state fields and render intents required by the operation
-; DOC-002 source-contract mirror profile state Side effects: May enqueue rendering work but does not publish FRONT
-; DOC-002 source-contract mirror profile state Invariants: Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned
-; DOC-002 source-contract mirror contract rate_reset profile=state: Reset retired bootstrap rate state for the current part.
-; DOC-002 source-contract mirror contract rate_tick profile=state: Advance elapsed time before the preserved freeze and shared movement admission gate.
-; DOC-002 source-contract mirror contract rate_select profile=state: Select the approved arcade default part and saturated elapsed fractional addend.
-; DOC-002 source-contract mirror contract rate_enemy_init_shim profile=state: Reset rate state then tail-call the true enemy initializer without resident growth.
         setdp   $00
 ; === Variable ===
 ; Name: STAGE

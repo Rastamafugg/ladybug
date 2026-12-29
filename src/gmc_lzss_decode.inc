@@ -7,7 +7,7 @@
 ; === Subroutine ===
 ; Name: dgs_flags
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Decode one exact-length LZSS stream using flags consumed least significant bit first.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Arguments: U = source, Y = destination, DP = $02. BOOT_SRC_END and BOOT_DEST_END are exclusive.

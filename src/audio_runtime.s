@@ -1,46 +1,6 @@
-; DOC-002 source-contract mirror contract audio_init_entry profile=audio: Reset the mapped backend queues and slots, initialize hardware, and exit through the unbanked return gateway to PAR5 page 34.
-; DOC-002 source-contract mirror contract audio_adaptive_api profile=audio: Separate elapsed-note service, semantic admission, audible publication and explicit phase rebase.
-; DOC-002 source-contract mirror contract aas_prime profile=audio: Decode only newly admitted zero-wait voices; never age an existing dwell.
-; DOC-002 source-contract mirror contract aas_dirty profile=audio: Detect semantic-state or queue changes before admitting audio; no note ages here.
-; DOC-002 source-contract mirror contract aas_clock profile=audio: Read an atomic raw VBlank snapshot without changing caller IRQ state.
         ifndef ADAPTIVE_RENDERING
 ADAPTIVE_RENDERING equ 0
         endc
-; DOC-002 source-contract mirror contract audio_admit profile=audio: Audio admit.
-; DOC-002 source-contract mirror contract audio_advance_all profile=audio: Audio advance all.
-; DOC-002 source-contract mirror contract audio_advance_slot profile=audio: Audio advance slot.
-; DOC-002 source-contract mirror contract audio_drain_busy profile=audio: Audio drain busy.
-; DOC-002 source-contract mirror contract audio_enqueue_impl profile=audio: Audio enqueue impl.
-; DOC-002 source-contract mirror contract audio_mix profile=audio: Audio mix.
-; DOC-002 source-contract mirror contract audio_mix_clear profile=audio: Audio mix clear.
-; DOC-002 source-contract mirror contract audio_mix_slot profile=audio: Audio mix slot.
-; DOC-002 source-contract mirror contract audio_mix_write profile=audio: Publish the mixed output through the selected driver and refresh the semantic music-busy byte.
-; DOC-002 source-contract mirror contract audio_hw_init profile=audio: Initialize the selected driver and establish muted output while its audio page is mapped.
-; DOC-002 source-contract mirror contract audio_hw_mute profile=audio: Silence the selected output without changing cue queues or slot lifetimes.
-; DOC-002 source-contract mirror contract audio_driver_init profile=audio: Implement the selected backend's hardware initializer behind the shared vector.
-; DOC-002 source-contract mirror contract audio_driver_mute profile=audio: Implement the selected backend's hardware mute behind the shared vector.
-; DOC-002 source-contract mirror contract audio_install_page profile=audio: Select AUDIO_ACTIVE_PAGE, copy its engine to low RAM, and tail-enter initialization.
-; DOC-002 source-contract mirror contract audio_hw_publish profile=audio: Send the current mix to the selected sound device or publish an unbanked sample snapshot.
-; DOC-002 source-contract mirror contract audio_publish_status profile=audio: Refresh the unbanked music-busy byte from current slot and queue state after output publication.
-; DOC-002 source-contract mirror contract audio_music_busy profile=audio: Audio music busy.
-; DOC-002 source-contract mirror contract audio_music_dispatch profile=audio: Audio music dispatch.
-; DOC-002 source-contract mirror contract audio_poll_enqueue profile=audio: Audio poll enqueue.
-; DOC-002 source-contract mirror contract audio_poll_gameplay profile=audio: Admit live gameplay cues on state edges; Cue 5 runs to natural completion across enemy release.
-; DOC-002 source-contract mirror contract audio_poll_name profile=audio: Audio poll name.
-; DOC-002 source-contract mirror contract audio_priority_for_id profile=audio: Audio priority for id.
-; DOC-002 source-contract mirror contract audio_process_queue profile=audio: Audio process queue.
-; DOC-002 source-contract mirror contract audio_select_gmc profile=audio: Audio select gmc.
-; DOC-002 source-contract mirror contract audio_slot_base profile=audio: Audio slot base.
-; DOC-002 source-contract mirror contract audio_tick profile=audio: Audio tick.
-; DOC-002 source-contract mirror contract audio_transition_guard profile=audio: Audio transition guard.
-; DOC-002 source-contract mirror contract audio_write profile=audio: Audio write.
-; DOC-002 source-contract mirror profile audio Inputs: Cue IDs, slot state and foreground phase; detailed register arguments remain at the source call site
-; DOC-002 source-contract mirror profile audio Outputs: Updated audio queue, voice selection, status or PSG output as named by the routine
-; DOC-002 source-contract mirror profile audio Clobbers: A, B, D, X, Y, U and condition codes unless source saves a narrower set
-; DOC-002 source-contract mirror profile audio Reads: Audio direct-page bytes, active-page cue streams and slots, and polled gameplay/name state
-; DOC-002 source-contract mirror profile audio Writes: Audio-owned queue, scratch, slots, mix shadows and sound/interface registers as required by the operation
-; DOC-002 source-contract mirror profile audio Side effects: May select sound output and program the chosen driver; foreground callers own the bank-restoring gateway
-; DOC-002 source-contract mirror profile audio Invariants: Audio-owned scratch is not game scratch; non-audio caller returns through the guarded bank-restoring gateway
 ; Foreground audio sequencer with a build-selected driver.
 ; The assembled image is copied to physical page $3D.  The first bounded
 ; engine section is copied to low RAM $0300 after presentation handoff.
@@ -54,7 +14,7 @@ ADAPTIVE_RENDERING equ 0
 ; === Variable ===
 ; Name: PAR5
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Page Address Register governing $A000 through $BFFF.
 ; Deep dive: audio-events-and-backends
 ; Reads: Bank guards
@@ -66,7 +26,7 @@ PAR5        equ $FFA5
 ; === Variable ===
 ; Name: GIME_INIT0
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: GIME base configuration register.
 ; Deep dive: audio-events-and-backends
 ; Reads: None in this module
@@ -78,7 +38,7 @@ GIME_INIT0  equ $FF90
 ; === Variable ===
 ; Name: SND_DATA
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game Master Cartridge SN76489 write port.
 ; Deep dive: audio-events-and-backends
 ; Reads: None
@@ -90,7 +50,7 @@ SND_DATA    equ $FF41
 ; === Variable ===
 ; Name: PIA1_CRA
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: First analog selector control on peripheral interface adapter 1.
 ; Deep dive: audio-events-and-backends
 ; Reads: None in audio
@@ -102,7 +62,7 @@ PIA1_CRA    equ $FF01
 ; === Variable ===
 ; Name: PIA1_CRB
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Second analog selector control on peripheral interface adapter 1.
 ; Deep dive: audio-events-and-backends
 ; Reads: None in audio
@@ -114,7 +74,7 @@ PIA1_CRB    equ $FF03
 ; === Variable ===
 ; Name: PIA2_CRB
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Analog audio gate and port B control on peripheral interface adapter 2.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled init and internal DAC interrupt
@@ -126,7 +86,7 @@ PIA2_CRB    equ $FF23
 ; === Workspace ===
 ; Name: AUDIO_RAM
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Base of the low-RAM copy of the foreground audio engine.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident foreground callers
@@ -148,7 +108,7 @@ AUDIO_SAMPLED equ 0
 ; === Variable ===
 ; Name: AUDIO_Q_HEAD
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Byte offset of the next effect pair to dequeue.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_process_queue and full-ring scan
@@ -160,7 +120,7 @@ AUDIO_Q_HEAD       equ $00EC
 ; === Variable ===
 ; Name: AUDIO_Q_TAIL
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Byte offset at which to append the next effect pair.
 ; Deep dive: audio-events-and-backends
 ; Reads: Effect enqueue
@@ -172,7 +132,7 @@ AUDIO_Q_TAIL       equ $00ED
 ; === Variable ===
 ; Name: AUDIO_Q_COUNT
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Number of pending effect pairs in the ring.
 ; Deep dive: audio-events-and-backends
 ; Reads: Enqueue, drain and adaptive work guard
@@ -184,7 +144,7 @@ AUDIO_Q_COUNT      equ $00EE
 ; === Variable ===
 ; Name: AUDIO_Q_OVERFLOW
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Saturating loss/contention counter for effect requests.
 ; Deep dive: audio-events-and-backends
 ; Reads: Drop and replacement paths
@@ -196,7 +156,7 @@ AUDIO_Q_OVERFLOW   equ $00EF
 ; === Variable ===
 ; Name: AUDIO_INSTALLED
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Foreground audio engine readiness flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Service gate and mix-shadow initialization
@@ -208,7 +168,7 @@ AUDIO_INSTALLED    equ $00F0
 ; === Workspace ===
 ; Name: AUDIO_Q_DATA
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Eight direct-page bytes holding four effect ID and parameter pairs.
 ; Deep dive: audio-events-and-backends
 ; Reads: Effect dequeue and replacement scan
@@ -220,7 +180,7 @@ AUDIO_Q_DATA       equ $00F1
 ; === Variable ===
 ; Name: AUDIO_SAVED_ID
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Working cue ID shared by enqueue and admission paths.
 ; Deep dive: audio-events-and-backends
 ; Reads: Queue append, effect replacement and descriptor lookup
@@ -232,7 +192,7 @@ AUDIO_SAVED_ID     equ $00F9
 ; === Variable ===
 ; Name: AUDIO_SAVED_PARAM
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Working event parameter for an effect pair.
 ; Deep dive: audio-events-and-backends
 ; Reads: Effect append and replacement
@@ -245,7 +205,7 @@ AUDIO_SAVED_PARAM  equ $00FA
 ; === Variable ===
 ; Name: AUDIO_WORK_SLOT
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Active loop slot index or a temporary replacement scan counter.
 ; Deep dive: audio-events-and-backends
 ; Reads: Slot lookup, scans and mixer
@@ -257,7 +217,7 @@ AUDIO_WORK_SLOT    equ $00FB
 ; === Variable ===
 ; Name: AUDIO_WORK_VOICE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Per-command tone index or scratch offset for an effect scan.
 ; Deep dive: audio-events-and-backends
 ; Reads: Decoder, mixer, GMC publisher and full-ring scan
@@ -269,7 +229,7 @@ AUDIO_WORK_VOICE   equ $00FC
 ; === Variable ===
 ; Name: AUDIO_MIX_COUNT
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Number of tone channels already claimed in this mix.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_mix_slot
@@ -281,7 +241,7 @@ AUDIO_MIX_COUNT    equ $00FD
 ; === Variable ===
 ; Name: AUDIO_BEST_SLOT
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Winning candidate slot or effect ring byte offset.
 ; Deep dive: audio-events-and-backends
 ; Reads: Admission, mixer and full-ring replacement
@@ -293,7 +253,7 @@ AUDIO_BEST_SLOT    equ $00FE
 ; === Variable ===
 ; Name: AUDIO_BEST_PRI
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Best priority seen in the current scan.
 ; Deep dive: audio-events-and-backends
 ; Reads: Admission, mixer and full-ring replacement
@@ -308,7 +268,7 @@ AUDIO_BEST_PRI     equ $00FF
 ; === Variable ===
 ; Name: AUDIO_MUSIC_PUBLISHED_BUSY
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Resident snapshot of semantic music occupancy.
 ; Deep dive: audio-events-and-backends
 ; Reads: Entry state and other resident readers
@@ -320,7 +280,7 @@ AUDIO_MUSIC_PUBLISHED_BUSY equ $02D4
 ; === Variable ===
 ; Name: AUDIO_LAST_MODE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous live life-entry marker used to detect a new maze entry.
 ; Deep dive: audio-events-and-backends
 ; Reads: Fixed and adaptive audio services
@@ -333,7 +293,7 @@ AUDIO_LAST_MODE equ $02DC
 ; === Variable ===
 ; Name: PRES_MODE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Direct-page presentation phase consulted by the sequencer.
 ; Deep dive: audio-events-and-backends
 ; Reads: Foreground audio handlers
@@ -350,7 +310,7 @@ MODE_DEMO equ 4
 ; === Variable ===
 ; Name: AUDIO_SLOT_BYTES
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Stride of a sequencer voice record.
 ; Deep dive: audio-events-and-backends
 ; Reads: Slot allocation and mixer key walk
@@ -365,7 +325,7 @@ AUDIO_SLOT_BYTES equ 28
 ; === Subroutine ===
 ; Name: audio_engine_start
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Enter the copied foreground service vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -382,7 +342,7 @@ audio_engine_start
 ; === Subroutine ===
 ; Name: audio_init_entry
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Enter the shared backend initializer through its fixed banked vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped in PAR5
@@ -399,7 +359,7 @@ audio_init_entry
 ; === Subroutine ===
 ; Name: audio_enqueue_entry
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Enter the cue dispatcher through the copied engine vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = cue ID, B = parameter
@@ -418,7 +378,7 @@ audio_enqueue_entry
 ; === Subroutine ===
 ; Name: audio_service_impl
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Run one installed foreground tick and restore the game page.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -440,7 +400,7 @@ audio_service_impl
 ; === Subroutine ===
 ; Name: audio_tick
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Poll the active phase, admit pending cues, advance voices and publish one mix.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -490,7 +450,7 @@ audio_service_done
 ; === Subroutine ===
 ; Name: audio_init_impl
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Reset sequencer state and install the resident dispatch and drain gateways.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped in PAR5
@@ -569,7 +529,7 @@ audio_init_slot_loop
 ; === Subroutine ===
 ; Name: audio_enqueue_impl
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Tail-dispatch a request to music, effects, or deferred stop handling.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = cue ID, B = parameter
@@ -587,7 +547,7 @@ audio_enqueue_impl
 ; === Subroutine ===
 ; Name: audio_effect_enqueue
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Append an effect pair to the ring or attempt priority replacement when full.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = effect ID, B = parameter
@@ -633,7 +593,7 @@ audio_enqueue_done
 ; === Subroutine ===
 ; Name: audio_process_queue
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Consume queued effect pairs in ring order and attempt to assign each a slot.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -670,7 +630,7 @@ audio_process_done
 ; === Subroutine ===
 ; Name: audio_admit
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Install a cue descriptor in its reserved or selected voice record.
 ; Deep dive: audio-events-and-backends
 ; Arguments: AUDIO_SAVED_ID = cue ID
@@ -787,7 +747,7 @@ audio_admit_drop
 ; === Subroutine ===
 ; Name: audio_slot_base
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Look up the selected voice record.
 ; Deep dive: audio-events-and-backends
 ; Arguments: AUDIO_WORK_SLOT = slot index 0 through 3
@@ -809,7 +769,7 @@ audio_slot_base
 ; === Subroutine ===
 ; Name: audio_advance_all
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Age every occupied voice by one ordinary audio tick.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -845,7 +805,7 @@ audio_advance_skip
 ; === Subroutine ===
 ; Name: audio_advance_slot
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Decode commands until one dwell is scheduled or the cue ends.
 ; Deep dive: audio-events-and-backends
 ; Arguments: X = active voice record
@@ -946,7 +906,7 @@ audio_engine_end
 ; === Subroutine ===
 ; Name: audio_service_gateway_bytes
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Gate service by phase, then map the backend and dispatch from resident RAM.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Call the installed copy, with a caller return address on S
@@ -985,7 +945,7 @@ audio_service_gateway_end
 ; === Subroutine ===
 ; Name: audio_install_page
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Copy the selected backend's bounded engine and tail-enter its initializer.
 ; Deep dive: audio-events-and-backends
 ; Arguments: AUDIO_ACTIVE_PAGE already selected
@@ -1016,7 +976,7 @@ audio_install_loop
 ; === Subroutine ===
 ; Name: audio_hw_init
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Tail-dispatch through the fixed hardware-init vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -1033,7 +993,7 @@ audio_hw_init
 ; === Subroutine ===
 ; Name: audio_hw_mute
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Tail-dispatch through the fixed hardware-mute vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -1054,7 +1014,7 @@ audio_hw_mute
 ; === Variable ===
 ; Name: AUDIO_GAME_DOTS
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the remaining ordinary dots.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1066,7 +1026,7 @@ AUDIO_GAME_DOTS     equ $0025
 ; === Variable ===
 ; Name: AUDIO_GAME_STAGE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the stage transition flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1078,7 +1038,7 @@ AUDIO_GAME_STAGE    equ $0026
 ; === Variable ===
 ; Name: AUDIO_GAME_BONUS
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the remaining bonus pickups.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1090,7 +1050,7 @@ AUDIO_GAME_BONUS    equ $0033
 ; === Variable ===
 ; Name: AUDIO_GAME_SPECIAL
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the special-award flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1102,7 +1062,7 @@ AUDIO_GAME_SPECIAL  equ $003C
 ; === Variable ===
 ; Name: AUDIO_GAME_EXTRA
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the extra-life flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1114,7 +1074,7 @@ AUDIO_GAME_EXTRA    equ $003D
 ; === Variable ===
 ; Name: AUDIO_GAME_BOX
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the enemy release-box counter.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1126,7 +1086,7 @@ AUDIO_GAME_BOX      equ $004B
 ; === Variable ===
 ; Name: AUDIO_GAME_DEATH
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the death phase.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1138,7 +1098,7 @@ AUDIO_GAME_DEATH    equ $004D
 ; === Variable ===
 ; Name: AUDIO_GAME_GATE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the gate activity latch.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1150,7 +1110,7 @@ AUDIO_GAME_GATE     equ $0019
 ; === Variable ===
 ; Name: AUDIO_GAME_ACTIVE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the number of active enemies.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1162,7 +1122,7 @@ AUDIO_GAME_ACTIVE   equ $0058
 ; === Variable ===
 ; Name: AUDIO_GAME_RELEASE
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the release state.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1174,7 +1134,7 @@ AUDIO_GAME_RELEASE  equ $0059
 ; === Variable ===
 ; Name: AUDIO_GAME_VEG
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Game-owned direct-page byte for the vegetable state.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll
@@ -1187,7 +1147,7 @@ AUDIO_GAME_VEG      equ $005A
 ; === Subroutine ===
 ; Name: audio_poll_gameplay
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Convert live gameplay transitions into queued requests.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Live gameplay owns the sampled state
@@ -1344,7 +1304,7 @@ audio_poll_death_saved
 ; === Subroutine ===
 ; Name: audio_mix_write
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Publish output and then refresh semantic music status.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1367,7 +1327,7 @@ audio_mix_write
 ; === Subroutine ===
 ; Name: audio_publish_status
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Copy the current music-busy predicate to resident RAM.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1387,7 +1347,7 @@ audio_publish_status
 ; === Subroutine ===
 ; Name: audio_poll_enqueue
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Submit a semantic poll cue with no parameter.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = cue ID
@@ -1407,7 +1367,7 @@ audio_poll_enqueue
 ; === Variable ===
 ; Name: audio_poll_dots
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the remaining ordinary dots.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1420,7 +1380,7 @@ audio_poll_dots
 ; === Variable ===
 ; Name: audio_poll_bonus
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the remaining bonus pickups.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1433,7 +1393,7 @@ audio_poll_bonus
 ; === Variable ===
 ; Name: audio_poll_box
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the enemy release-box counter.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1446,7 +1406,7 @@ audio_poll_box
 ; === Variable ===
 ; Name: audio_poll_gate
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the gate activity latch.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1459,7 +1419,7 @@ audio_poll_gate
 ; === Variable ===
 ; Name: audio_poll_death
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the death phase.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1472,7 +1432,7 @@ audio_poll_death
 ; === Variable ===
 ; Name: audio_poll_veg
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the vegetable state.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1485,7 +1445,7 @@ audio_poll_veg
 ; === Variable ===
 ; Name: audio_poll_release
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the release state.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1498,7 +1458,7 @@ audio_poll_release
 ; === Variable ===
 ; Name: audio_poll_special
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the special-award flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1511,7 +1471,7 @@ audio_poll_special
 ; === Variable ===
 ; Name: audio_poll_extra
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the extra-life flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1524,7 +1484,7 @@ audio_poll_extra
 ; === Variable ===
 ; Name: audio_poll_stage
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous audio observation of the stage transition flag.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay event poll and adaptive dirty guard
@@ -1537,7 +1497,7 @@ audio_poll_stage
 ; === Variable ===
 ; Name: audio_poll_valid
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Validity of the ten retained gameplay samples.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay poll and adaptive dirty guard
@@ -1551,7 +1511,7 @@ audio_poll_valid
 ; === Subroutine ===
 ; Name: audio_mix
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Choose an exclusive voice or sort all active voices and combine audible channels.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1684,7 +1644,7 @@ audio_mix_all_done
 ; === Subroutine ===
 ; Name: audio_mix_clear
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Reset mix periods, attenuations, noise and output-channel count.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1725,7 +1685,7 @@ audio_mix_clear_done
 ; === Subroutine ===
 ; Name: audio_mix_slot
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Copy the selected slot's audible channels into remaining mix positions.
 ; Deep dive: audio-events-and-backends
 ; Arguments: X = voice record
@@ -1797,7 +1757,7 @@ audio_mix_slot_done
 ; === Subroutine ===
 ; Name: audio_guard_bytes
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Call the transition guard under a temporary audio page mapping.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Call the installed unbanked copy
@@ -1827,7 +1787,7 @@ audio_guard_end
 ; === Subroutine ===
 ; Name: audio_transition_guard
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Hold eligible transitions while their admitted audio still needs service.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1876,7 +1836,7 @@ audio_guard_free
 ; === Subroutine ===
 ; Name: audio_music_busy
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Report pending or active music without advancing the sequencer.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1903,7 +1863,7 @@ audio_busy_yes
 ; === Subroutine ===
 ; Name: audio_enqueue_route
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Route semantic request IDs to their appropriate pending state.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = ID, B = effect parameter
@@ -1958,7 +1918,7 @@ audio_system_request
 ; === Subroutine ===
 ; Name: audio_system_finish
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Apply a pending effect stop after music has drained.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Slot zero and music queue are empty
@@ -1994,7 +1954,7 @@ audio_system_next
 ; === Subroutine ===
 ; Name: audio_music_dispatch
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Start the highest-priority pending music cue when slot zero is free.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2049,12 +2009,27 @@ audio_music_remove
 audio_music_start
         jmp     audio_admit          ; Apply the selected cue descriptor to a suitable slot
 
+; === Subroutine ===
+; Name: audio_effect_priority
+; Type: Subroutine
+; Category: audio-sequencing
+; Summary: Rank the working cue for queued-effect replacement.
+; Deep dive: audio-events-and-backends
+; Arguments: AUDIO_SAVED_ID holds the effect ID.
+; Returns: A = queue priority
+; Clobbers: A, B, Y, CC
+; Reads: AUDIO_SAVED_ID and the cue descriptor table.
+; Writes: None
+; Side effects: None
+; Invariants: Gate ID 0 and pellet ID 3 use explicit overrides.
+; Other entry points: None
+; === End ===
 audio_effect_priority
         lda     AUDIO_SAVED_ID       ; Read the working cue ID into A
 ; === Subroutine ===
 ; Name: audio_priority_for_id
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Return the rank used for a queued effect replacement comparison.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = effect ID
@@ -2064,7 +2039,7 @@ audio_effect_priority
 ; Writes: None
 ; Side effects: None
 ; Invariants: Gate ID 0 and pellet ID 3 use explicit overrides.
-; Other entry points: audio_effect_priority - load the cue ID from AUDIO_SAVED_ID
+; Other entry points: None
 ; === End ===
 audio_priority_for_id
         tsta                         ; Test for effect ID zero
@@ -2093,7 +2068,7 @@ audio_priority_descriptor
 ; === Subroutine ===
 ; Name: audio_effect_full
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Retain a stronger arrival by replacing the weakest queued effect in place.
 ; Deep dive: audio-events-and-backends
 ; Arguments: AUDIO_SAVED_ID and AUDIO_SAVED_PARAM hold the incoming pair
@@ -2145,7 +2120,7 @@ audio_effect_overflow
 ; === Variable ===
 ; Name: audio_stop_pending
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Deferred stop request considered after the last music cue.
 ; Deep dive: audio-events-and-backends
 ; Reads: Music dispatch and adaptive dirty guard
@@ -2157,7 +2132,7 @@ audio_stop_pending fcb 0
 ; === Variable ===
 ; Name: audio_music_count
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Number of queued distinct music IDs.
 ; Deep dive: audio-events-and-backends
 ; Reads: Dispatch, enqueue and busy tests
@@ -2169,7 +2144,7 @@ audio_music_count fcb 0
 ; === Workspace ===
 ; Name: audio_music_queue
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Pending music IDs in arrival order.
 ; Deep dive: audio-events-and-backends
 ; Reads: Duplicate scan and dispatch
@@ -2181,7 +2156,7 @@ audio_music_queue rmb 8
 ; === Variable ===
 ; Name: audio_music_best_priority
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Highest masked descriptor priority found so far in a dispatch scan.
 ; Deep dive: audio-events-and-backends
 ; Reads: Music priority scan
@@ -2193,7 +2168,7 @@ audio_music_best_priority fcb 0
 ; === Variable ===
 ; Name: audio_music_best_index
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Index of the current winning music candidate.
 ; Deep dive: audio-events-and-backends
 ; Reads: Music selection and pop
@@ -2205,7 +2180,7 @@ audio_music_best_index fcb 0
 ; === Variable ===
 ; Name: audio_mix_priority
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Reverse slot tie-break during key generation, then sorted-key index.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_mix
@@ -2218,7 +2193,7 @@ audio_mix_priority fcb 0
 ; === Workspace ===
 ; Name: audio_mix_order
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Four sortable keys pairing priority with reverse slot index.
 ; Deep dive: audio-events-and-backends
 ; Reads: Mixer sorting network and slot traversal
@@ -2233,7 +2208,7 @@ audio_mix_order rmb 4
 ; === Subroutine ===
 ; Name: audio_poll_name
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Admit audio for name edits, END confirmation and the enabled timer tick.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2300,7 +2275,7 @@ audio_name_done
 ; === Subroutine ===
 ; Name: audio_drain_busy
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Report whether music or ordinary queued or active effects still need service.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2337,7 +2312,7 @@ audio_drain_busy_done
 ; === Variable ===
 ; Name: audio_name_valid
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Whether the name-entry history has been primed for this phase.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_poll_name
@@ -2349,7 +2324,7 @@ audio_name_valid fcb 0
 ; === Variable ===
 ; Name: audio_name_length
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous name length for append versus delete edges.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_poll_name
@@ -2361,7 +2336,7 @@ audio_name_length fcb 0
 ; === Variable ===
 ; Name: audio_name_end
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Previous END marker for confirmation cue edges.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_poll_name
@@ -2373,7 +2348,7 @@ audio_name_end fcb 0
 ; === Variable ===
 ; Name: audio_name_timer
 ; Type: Variable
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Latch that allows one timer cue per eligible negative interval.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_poll_name
@@ -2386,7 +2361,7 @@ audio_name_timer fcb 0
 ; === Table ===
 ; Name: audio_slot_base_table
 ; Type: Table
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Four absolute pointers to the mutable voice records.
 ; Deep dive: audio-events-and-backends
 ; Reads: Slot lookup, drain and deferred-stop scans
@@ -2401,7 +2376,7 @@ audio_slot_base_table
 ; === Workspace ===
 ; Name: audio_slot0
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Voice record reserved for music.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sequencer and mixer
@@ -2414,7 +2389,7 @@ audio_slot0
 ; === Workspace ===
 ; Name: audio_slot1
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Voice record reserved for effect 1.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sequencer and mixer
@@ -2427,7 +2402,7 @@ audio_slot1
 ; === Workspace ===
 ; Name: audio_slot2
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Voice record reserved for effect 2.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sequencer and mixer
@@ -2440,7 +2415,7 @@ audio_slot2
 ; === Workspace ===
 ; Name: audio_slot3
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Voice record reserved for effect 3.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sequencer and mixer
@@ -2454,7 +2429,7 @@ audio_slot3
 ; === Workspace ===
 ; Name: audio_mix_periods
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Three little-endian mixed tone words in output channel order.
 ; Deep dive: audio-events-and-backends
 ; Reads: Chip publishers and sampled step conversion
@@ -2467,7 +2442,7 @@ audio_mix_periods
 ; === Workspace ===
 ; Name: audio_mix_atten
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Three attenuation bytes corresponding to the mixed tone pairs.
 ; Deep dive: audio-events-and-backends
 ; Reads: Backend output publishers
@@ -2480,7 +2455,7 @@ audio_mix_atten
 ; === Workspace ===
 ; Name: audio_mix_noise
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Mixed noise control followed by attenuation.
 ; Deep dive: audio-events-and-backends
 ; Reads: Chip publishers
@@ -2494,7 +2469,7 @@ audio_mix_noise
 ; === Workspace ===
 ; Name: audio_scratch
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Two transient bytes reused by decoder, effect replacement, mixer and GMC publisher.
 ; Deep dive: audio-events-and-backends
 ; Reads: Foreground audio owners
@@ -2511,7 +2486,7 @@ audio_scratch
 ; === Workspace ===
 ; Name: audio_mix_shadow
 ; Type: Workspace
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Eleven retained output register shadows inside slot zero padding.
 ; Deep dive: audio-events-and-backends
 ; Reads: Chip publication routines
@@ -2532,7 +2507,7 @@ audio_mix_shadow equ audio_slot0+17
 ; === Subroutine ===
 ; Name: audio_select_gmc
 ; Type: Subroutine
-; Category: Audio sequencing
+; Category: audio-sequencing
 ; Summary: Route the shared analog selector to the Game Master Cartridge sound path.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2559,7 +2534,7 @@ audio_select_gmc
 ; === Subroutine ===
 ; Name: audio_driver_init
 ; Type: Subroutine
-; Category: GMC output
+; Category: gmc-output
 ; Summary: Initialize GMC output by falling through to the shared mute path.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -2569,13 +2544,13 @@ audio_select_gmc
 ; Writes: Mix and GMC output registers
 ; Side effects: Selects cartridge audio and sends a muted mix.
 ; Invariants: Shares its address with audio_driver_mute.
-; Other entry points: audio_driver_mute - same address; clear and publish silence
+; Other entry points: None
 ; === End ===
 audio_driver_init
 ; === Subroutine ===
 ; Name: audio_driver_mute
 ; Type: Subroutine
-; Category: GMC output
+; Category: gmc-output
 ; Summary: Publish a cleared mix to the GMC chip.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -2592,7 +2567,7 @@ audio_driver_mute
 ; === Subroutine ===
 ; Name: audio_hw_publish
 ; Type: Subroutine
-; Category: GMC output
+; Category: gmc-output
 ; Summary: Repack the mix as SN76489 register writes.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -2695,7 +2670,7 @@ audio_mix_write_done
 ; === Subroutine ===
 ; Name: audio_write
 ; Type: Subroutine
-; Category: GMC output
+; Category: gmc-output
 ; Summary: Write one byte to the SN76489 with the established inter-write delay.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = encoded PSG byte; cartridge select enabled
@@ -2722,7 +2697,7 @@ audio_write
 ; === Subroutine ===
 ; Name: audio_driver_init
 ; Type: Subroutine
-; Category: Silent output
+; Category: silent-output
 ; Summary: Enter the silent backend's shared return.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2732,14 +2707,13 @@ audio_write
 ; Writes: None
 ; Side effects: None
 ; Invariants: Shares one address with mute and publication.
-; Other entry points: audio_driver_mute - same address; no hardware operation
-;   audio_hw_publish - same address; no hardware operation
+; Other entry points: None
 ; === End ===
 audio_driver_init
 ; === Subroutine ===
 ; Name: audio_driver_mute
 ; Type: Subroutine
-; Category: Silent output
+; Category: silent-output
 ; Summary: Return through the silent backend's shared vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -2749,13 +2723,13 @@ audio_driver_init
 ; Writes: None
 ; Side effects: None
 ; Invariants: The silent backend has no hardware output to mute.
-; Other entry points: audio_hw_publish - same address; return immediately
+; Other entry points: None
 ; === End ===
 audio_driver_mute
 ; === Subroutine ===
 ; Name: audio_hw_publish
 ; Type: Subroutine
-; Category: Silent output
+; Category: silent-output
 ; Summary: Return without issuing hardware writes in the silent build.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None

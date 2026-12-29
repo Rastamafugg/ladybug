@@ -3,7 +3,7 @@
 ; === Variable ===
 ; Name: PLAYER_COUNT
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Selected number of players in the current session.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Score and turn dispatch.
@@ -16,7 +16,7 @@ PLAYER_COUNT    equ $02F4
 ; === Variable ===
 ; Name: ACTIVE_PLAYER
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Zero-based index of the player who owns live state.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Turn controller and HUD.
@@ -29,7 +29,7 @@ ACTIVE_PLAYER   equ $02F5
 ; === Variable ===
 ; Name: PLAYER_INIT
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Bit mask of players whose initial turn has begun.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_begin_turn_impl.
@@ -42,7 +42,7 @@ PLAYER_INIT     equ $02F6
 ; === Variable ===
 ; Name: PLAYER_FINISHED
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Bit mask of players retired by terminal death.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Turn controller.
@@ -55,7 +55,7 @@ PLAYER_FINISHED equ $02F7
 ; === Variable ===
 ; Name: PLAYER_QUALIFY
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Bit mask of players whose final scores qualify for Name Entry.
 ; Deep dive: scores-turns-and-pause
 ; Reads: High-score naming flow.
@@ -68,7 +68,7 @@ PLAYER_QUALIFY  equ $02F8
 ; === Variable ===
 ; Name: PLAYER_NAME
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Zero-based cursor for deferred Name Entry.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_name_next_impl.
@@ -81,7 +81,7 @@ PLAYER_NAME     equ $02F9
 ; === Variable ===
 ; Name: TURN_STATE
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Pending Level Start or Game Over transition code.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Turn controller and pause eligibility.
@@ -94,7 +94,7 @@ TURN_STATE      equ $02FA
 ; === Variable ===
 ; Name: TURN_TARGET
 ; Type: Variable
-; Category: Session
+; Category: session
 ; Summary: Zero-based incoming player for the next Level Start.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_begin_turn_impl.
@@ -110,7 +110,7 @@ TURN_GAME_OVER  equ 2
 ; === Table ===
 ; Name: TP_RESET_ENEMIES
 ; Type: Table
-; Category: Interface
+; Category: interface
 ; Summary: First fixed entry address in the page-$27 controller jump table.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Resident and presentation callers.
@@ -133,7 +133,7 @@ TP_BUILD_GATE_LISTS equ $8018
 ; === Variable ===
 ; Name: MENU_SKULL_MODE
 ; Type: Variable
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Shared Options setting for droppable skulls.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Gameplay and menu code.
@@ -146,7 +146,7 @@ MENU_SKULL_MODE equ $02FC
 ; === Variable ===
 ; Name: SKULLS_LEFT
 ; Type: Variable
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Unspent skull inventory in the active stage.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Gameplay and HUD.
@@ -159,7 +159,7 @@ SKULLS_LEFT     equ $02FD
 ; === Variable ===
 ; Name: SKULL_SAFE_SLOT
 ; Type: Variable
-; Category: Gameplay
+; Category: gameplay
 ; Summary: One-based index of the dropped skull whose cell the player has yet to leave.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Skull tick and collision logic.
@@ -172,7 +172,7 @@ SKULL_SAFE_SLOT equ $02FE
 ; === Variable ===
 ; Name: SKULL_DROP_PENDING
 ; Type: Variable
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Latched request to try a drop when gameplay resolves the aligned cell.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_skull_tick_impl.
@@ -185,7 +185,7 @@ SKULL_DROP_PENDING equ $02FF
 ; === Variable ===
 ; Name: FBM_SKULL_PENDING
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Offset of the pending skull replay mask in each framebuffer metadata record.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Skull renderer and dot reduction path.
@@ -198,7 +198,7 @@ FBM_SKULL_PENDING equ 195
 ; === Variable ===
 ; Name: FBM_SKULL_COUNT
 ; Type: Variable
-; Category: Rendering
+; Category: rendering
 ; Summary: Offset of the number of skull inventory glyphs currently painted on a framebuffer owner.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Skull HUD renderer.
@@ -215,7 +215,7 @@ TP_SKULL_DOT equ $801E
 ; === Variable ===
 ; Name: PAUSE_FLAG
 ; Type: Variable
-; Category: Pause
+; Category: pause
 ; Summary: Nonzero while the private pause interrupt path owns scanout.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Resident IRQ dispatcher.
@@ -228,7 +228,7 @@ PAUSE_FLAG equ $02F1
 ; === Variable ===
 ; Name: PAUSE_BREAK
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Previous physical BREAK bit, used to recognize a new press.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_check.
@@ -241,7 +241,7 @@ PAUSE_BREAK equ $02F2
 ; === Variable ===
 ; Name: PAUSE_DISPLAY
 ; Type: Variable
-; Category: Pause
+; Category: pause
 ; Summary: Pending private VBLANK operation, acknowledged by clearing the byte.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_publish and pause_irq.

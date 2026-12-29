@@ -29,7 +29,6 @@ asset_part_write
         puls    a                       ; Recover the lower-stage value for decimal conversion.
         bra     asset_draw_two_digits   ; Tail-call the two-position painter using the next two HUD cells.
 
-; DOC-002 source-contract mirror contract life_marker_position profile=render: Map reserve slots 0-11 to authored HUD tile roots; write HUD_X and HUD_Y only.
 ; A = slot0..11; writes only HUD_X/HUD_Y; no live-state mutation.
 ; === Subroutine ===
 ; Name: life_marker_position

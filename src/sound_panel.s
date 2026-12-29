@@ -1,12 +1,3 @@
-; DOC-002 source-contract mirror contract sound_panel_paint profile=presentation: Paint compact provider-specific Sound rows into prepared BACK below the PAR4 window, using the caller-supplied visibility mask.
-; DOC-002 source-contract mirror contract menu_sound_text profile=presentation: Render one packed Sound label or value through the page-24 glyph interface.
-; DOC-002 source-contract mirror profile presentation Inputs: Presentation state, interval timer, input edges, current map, and the selected auxiliary profile
-; DOC-002 source-contract mirror profile presentation Outputs: Updated presentation state and the dispatcher retain/release status when applicable
-; DOC-002 source-contract mirror profile presentation Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile presentation Reads: Presentation direct-page state, cold payloads, authored map streams, and input state
-; DOC-002 source-contract mirror profile presentation Writes: Presentation state, mapped BACK pixels, and presentation-owned persistent metadata
-; DOC-002 source-contract mirror profile presentation Side effects: May retain the foreground interval or produce a complete presentation surface
-; DOC-002 source-contract mirror profile presentation Invariants: Gameplay simulation begins only after release; hidden hydration may prepare initial-stage state and hold it unchanged until release; FRONT publication remains IRQ-owned
 
 ; The Options tail borrows PAR4 for this compact Sound panel painter.
 ; The descriptor walk advances screen rows only for fields visible to the active backend.
@@ -18,7 +9,7 @@
 ; === Variable ===
 ; Name: MENU_SELECT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Semantic row selected by the active menu.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu tick and painter.
@@ -33,7 +24,7 @@ MENU_SELECT equ $E0
 ; === Subroutine ===
 ; Name: sound_panel_paint
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Clear the stale Options cells and compact visible Sound rows into BACK.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A=visible-row mask.
@@ -118,7 +109,7 @@ menu_sound_draw_next
 ; === Subroutine ===
 ; Name: menu_sound_text
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Paint one bit-7-terminated run of Sound label or value glyphs.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Y=packed run, X=destination, $29=colour.
@@ -143,7 +134,7 @@ menu_sound_text
 ; === Table ===
 ; Name: menu_sound_panel_bits
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: One visibility bit for each semantic Sound panel row.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: sound_panel_paint.
@@ -157,7 +148,7 @@ menu_sound_panel_bits
 ; === Table ===
 ; Name: menu_sound_clear_rows
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Framebuffer starts of the old dynamic rows cleared by the Sound panel.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: sound_panel_paint.
@@ -172,7 +163,7 @@ menu_sound_clear_end
 ; === Table ===
 ; Name: menu_sound_rows
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Pointers to the label, backing byte, and value stream for each Sound row.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: sound_panel_paint.
@@ -190,7 +181,7 @@ menu_sound_rows
 ; === Table ===
 ; Name: menu_wave_values
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed TRIANGLE and SQUARE value glyphs.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel value painter.
@@ -205,7 +196,7 @@ menu_wave_values
 ; === Table ===
 ; Name: menu_octave_values
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed NORMAL and +1 OCT value glyphs.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel value painter.
@@ -220,7 +211,7 @@ menu_octave_values
 ; === Table ===
 ; Name: menu_mix_values
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed BALANCED, MUSIC and SFX value glyphs.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel value painter.
@@ -236,7 +227,7 @@ menu_mix_values
 ; === Table ===
 ; Name: menu_source_values
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed display names indexed by provider ID.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel value painter.
@@ -256,7 +247,7 @@ menu_source_values
 ; === Table ===
 ; Name: menu_source_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed SOUND SOURCE row label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel text painter.
@@ -270,7 +261,7 @@ menu_source_text
 ; === Table ===
 ; Name: menu_wave_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed WAVEFORM row label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel text painter.
@@ -284,7 +275,7 @@ menu_wave_text
 ; === Table ===
 ; Name: menu_octave_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed OCTAVE row label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel text painter.
@@ -298,7 +289,7 @@ menu_octave_text
 ; === Table ===
 ; Name: menu_mix_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed CHANNEL MIX row label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel text painter.
@@ -312,7 +303,7 @@ menu_mix_text
 ; === Table ===
 ; Name: menu_back_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Packed BACK row label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound panel text painter.

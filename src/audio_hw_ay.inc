@@ -4,7 +4,7 @@
 ; === Variable ===
 ; Name: AUDIO_AY_ADDRESS
 ; Type: Variable
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Direct AY register-number port.
 ; Deep dive: audio-events-and-backends
 ; Reads: None
@@ -16,7 +16,7 @@ AUDIO_AY_ADDRESS equ $FF5C
 ; === Variable ===
 ; Name: AUDIO_AY_DATA
 ; Type: Variable
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Direct AY register-value port.
 ; Deep dive: audio-events-and-backends
 ; Reads: None
@@ -28,7 +28,7 @@ AUDIO_AY_DATA    equ $FF5D
 ; === Variable ===
 ; Name: SSC_RESET
 ; Type: Variable
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Speech/Sound Cartridge reset port.
 ; Deep dive: audio-events-and-backends
 ; Reads: None
@@ -40,7 +40,7 @@ SSC_RESET        equ $FF7D
 ; === Variable ===
 ; Name: SSC_COMMAND
 ; Type: Variable
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Speech/Sound Cartridge ready and command port.
 ; Deep dive: audio-events-and-backends
 ; Reads: SSC ready polling
@@ -53,7 +53,7 @@ SSC_COMMAND      equ $FF7E
 ; === Subroutine ===
 ; Name: audio_driver_init
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Initialize AY output and reset the SSC transport if selected.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -72,7 +72,7 @@ audio_driver_init
 ; === Subroutine ===
 ; Name: audio_driver_mute
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Clear the mix and send the resulting silence to AY.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -89,7 +89,7 @@ audio_driver_mute
 ; === Subroutine ===
 ; Name: audio_hw_publish
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Map three tones and optional noise onto AY registers and amplitudes.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -185,7 +185,7 @@ audio_ay_leave
 ; === Subroutine ===
 ; Name: audio_ay_register
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Publish one AY register by raw bus or SSC command pair.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = register value, B = register index, Y = shadow base
@@ -231,7 +231,7 @@ audio_ay_register_done
 ; === Subroutine ===
 ; Name: audio_ssc_failed
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Recover from a failed register/value pair.
 ; Deep dive: audio-events-and-backends
 ; Arguments: One saved D word on S from audio_ay_register
@@ -252,7 +252,7 @@ audio_ssc_failed
 ; === Subroutine ===
 ; Name: audio_ssc_reset
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Reset the Speech/Sound Cartridge transport to its initial state.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -273,7 +273,7 @@ audio_ssc_reset
 ; === Subroutine ===
 ; Name: audio_ssc_send
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Write one command byte once the SSC goes ready.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A = byte to send
@@ -302,7 +302,7 @@ audio_ssc_write
 ; === Variable ===
 ; Name: audio_ssc_mode
 ; Type: Variable
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Transport mode and shadow validity for the SSC backend.
 ; Deep dive: audio-events-and-backends
 ; Reads: AY publisher and register sender
@@ -316,7 +316,7 @@ audio_ssc_mode fcb 0
 ; === Subroutine ===
 ; Name: audio_select_analog_cart
 ; Type: Subroutine
-; Category: AY and SSC output
+; Category: ay-and-ssc-output
 ; Summary: Route the CoCo analog selector to cartridge audio.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None

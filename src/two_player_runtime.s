@@ -1,60 +1,4 @@
 ; @audit {"id": "pause-controller-private-state", "kind": "scratch", "symbol": "pause_selection", "aliases": ["pause_previous", "pause_result", "pause_oscillator"], "width": 9, "mapping": "physical-page-27", "phases": ["foreground"], "owner": "Pause controller", "initialization": "Opening the menu sets selection and previous key state; audio suspend writes all oscillator bytes before resume reads them", "lifetime": "One pause transaction", "clobbers": "Only private pause routines access this storage"}
-; DOC-002 source-contract mirror contract pause_check profile=pause: Track BREAK through every phase and enter the menu only on an eligible live rising edge.
-; DOC-002 source-contract mirror contract pause_run profile=pause: Freeze after pending publication, run the private pause loop and return a direct QUIT result.
-; DOC-002 source-contract mirror contract pause_publish profile=pause: Wait for the dedicated VBLANK handler to consume a private display request.
-; DOC-002 source-contract mirror contract pause_irq profile=pause: Acknowledge VBLANK and service pause scanout or selection without advancing gameplay time.
-; DOC-002 source-contract mirror contract pause_copy_front profile=pause: Copy exactly 30720 visible FRONT bytes into compatibility surface C without changing A/B.
-; DOC-002 source-contract mirror contract pause_paint profile=pause: Clear the full menu rectangle and paint its six authored green border masks and shared-font text.
-; DOC-002 source-contract mirror contract pause_paint_options profile=pause: Repaint the two option labels on C using yellow selection and white unselected text.
-; DOC-002 source-contract mirror contract pause_text profile=pause: Paint shared-font glyphs on C while preserving HUD scratch and borrowed mappings.
-; DOC-002 source-contract mirror contract pause_scan profile=pause: Sample physical keyboard columns and fixed pause keys without admitting ACTION edges.
-; DOC-002 source-contract mirror contract pause_key_down profile=pause: Test a physical switch in the private sampled keyboard rows while preserving indexes.
-; DOC-002 source-contract mirror contract pause_prime profile=pause: Prime held gameplay and menu histories from live physical keys before releasing the pause.
-; DOC-002 source-contract mirror contract pause_audio_suspend profile=pause: Save oscillator state and mute the selected backend without clearing semantic slots or queues.
-; DOC-002 source-contract mirror contract pause_audio_resume profile=pause: Reinitialize sampled hardware, restore oscillator state and output retained slots without ticking.
-; DOC-002 source-contract mirror contract pause_audio_abort profile=pause: Initialize the selected backend, remap its page after the initializer returns to gameplay mapping, and mute to abort all cues while retaining sound preferences.
-; DOC-002 source-contract mirror contract pause_audio_copy profile=pause: Copy the six sampled oscillator bytes under caller-owned FIRQ exclusion.
-; DOC-002 source-contract mirror contract pause_menu_repeat profile=pause: Add repeat pulses for one held menu direction after an accelerating scan delay; reset on release, chords, and capture.
-; DOC-002 source-contract mirror profile pause Inputs: PAR4 maps page $27; BREAK history, current foreground phase, selected FRONT and backend identify the bounded pause transaction.
-; DOC-002 source-contract mirror profile pause Outputs: A returns one for QUIT or zero for continued gameplay; surface C shows the private menu only while paused.
-; DOC-002 source-contract mirror profile pause Clobbers: A, B, D, X, Y, U and condition codes; caller mapping and interrupt mask are restored by tp_call.
-; DOC-002 source-contract mirror profile pause Reads: Physical keyboard, immutable shared font, visible FRONT, selected audio page and authoritative gameplay phase.
-; DOC-002 source-contract mirror profile pause Writes: Pause state, physical input histories, surface C, audio hardware and explicitly retired requests on QUIT.
-; DOC-002 source-contract mirror profile pause Side effects: Temporarily maps FRONT and C pages; suspends audio output and publishes only private scanout requests at VBLANK.
-; DOC-002 source-contract mirror profile pause Invariants: A/B pixels, framebuffer owners, save-unders, ledgers, FRAMES and adaptive debt remain unchanged through pause and resume; all borrowed mappings and shared HUD scratch are restored.
-; DOC-002 source-contract mirror contract tp_skull_dot_impl profile=state: Queue the skull overlay again if a keyed dot update touches its footprint.
-; DOC-002 source-contract mirror contract tp_skull_tick_impl profile=state: Resolve an aligned drop request, spend one skull, and enqueue both owners and any intersecting gates.
-; DOC-002 source-contract mirror contract skull_gate_intersects profile=state: Test the entity footprint against the stored gate bounds.
-; DOC-002 source-contract mirror contract gate_entity_tuple profile=state: Append the entity pointer, cache pointer, and framebuffer address to a gate record.
-; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
-; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
-; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile state Reads: Owned direct-page and page-$34 state needed for the operation
-; DOC-002 source-contract mirror profile state Writes: Only the owned state fields and render intents required by the operation
-; DOC-002 source-contract mirror profile state Side effects: May enqueue rendering work but does not publish FRONT
-; DOC-002 source-contract mirror profile state Invariants: Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned
-; DOC-002 source-contract mirror profile render Inputs: Current render intent, selected actor or tile state, and a valid BACK or staging destination
-; DOC-002 source-contract mirror profile render Outputs: Updated destination pixels and any owner-local history required by later restoration
-; DOC-002 source-contract mirror profile render Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile render Reads: Authoritative gameplay state, immutable art streams, and current owner-local background metadata
-; DOC-002 source-contract mirror profile render Writes: BACK or staging pixels, render scratch, and owner-local save-under or damage metadata
-; DOC-002 source-contract mirror profile render Side effects: Changes a non-visible composition surface or its metadata
-; DOC-002 source-contract mirror profile render Invariants: The routine never selects the visible FRONT surface; temporary PAR5 mappings expire or restore before return
-; DOC-002 source-contract mirror contract hps_blank_field profile=render: Clear a player score field on the selected BACK stage surface.
-; DOC-002 source-contract mirror contract hud_player_scores profile=render: Paint the score and rank label fields for the selected BACK surface.
-; DOC-002 source-contract mirror contract hps_label profile=render: Paint the three authored player rank glyphs.
-; DOC-002 source-contract mirror contract tp_copy_range profile=state: Copy a bounded contiguous range of snapshot bytes.
-; DOC-002 source-contract mirror contract tp_snapshot_addr profile=state: Resolve a zero-based player index to its snapshot memory.
-; DOC-002 source-contract mirror contract tp_restore profile=state: Restore the active player's complete snapshot to live state.
-; DOC-002 source-contract mirror contract tp_save profile=state: Save the active player's live state to its snapshot.
-; DOC-002 source-contract mirror contract tp_init_game_impl profile=state: Initialize the complete-profile fresh gameplay record.
-; DOC-002 source-contract mirror contract tp_name_next_impl profile=state: Load the finished player score and stage in player order.
-; DOC-002 source-contract mirror contract tp_after_over_impl profile=state: Select a survivor after the Game Over dwell.
-; DOC-002 source-contract mirror contract tp_begin_turn_impl profile=state: Restore an initialized player or prepare an independent fresh turn.
-; DOC-002 source-contract mirror contract tp_death_impl profile=state: Record terminal retirement or save a player with a consumed reserve.
-; DOC-002 source-contract mirror contract tp_new_session_impl profile=state: Initialize player ownership and the unused player-two HUD record.
-; DOC-002 source-contract mirror contract tp_reset_enemies_impl profile=state: Reset enemy lifecycle, perimeter timer and pursuit for a new life.
-; DOC-002 source-contract mirror contract tp_build_gate_lists_impl profile=state: Build all twenty gate-entity replay records from the active stage entity table.
         pragma nodollarlocal,6809
         setdp $00
         include "two_player.inc"
@@ -83,7 +27,7 @@
 ; === Workspace ===
 ; Name: P1_SNAPSHOT
 ; Type: Workspace
-; Category: Session
+; Category: session
 ; Summary: Player one's packed 665-byte turn record at $9800.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_restore and tp_name_next_impl.
@@ -96,7 +40,7 @@ P1_SNAPSHOT equ $9800
 ; === Workspace ===
 ; Name: P2_SNAPSHOT
 ; Type: Workspace
-; Category: Session
+; Category: session
 ; Summary: Player two's packed 665-byte turn record at $9B00.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_restore and tp_name_next_impl.
@@ -115,7 +59,7 @@ P2_SNAPSHOT equ $9B00
 ; === Subroutine ===
 ; Name: tp_new_session_impl
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Start a player session and invalidate both turn snapshots.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: B = player count (1 or 2).
@@ -151,7 +95,7 @@ tp_new_session_impl
 ; === Subroutine ===
 ; Name: tp_death_impl
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Retire a finished player or save an outgoing turn and schedule the other player.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: B = 0 after consuming a reserve or 1 on terminal death.
@@ -201,7 +145,7 @@ tp_no_switch
 ; === Subroutine ===
 ; Name: tp_begin_turn_impl
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Apply the Level Start handoff, restoring a saved player or preparing fresh initialization.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -271,7 +215,7 @@ tp_mark_initialized
 ; === Subroutine ===
 ; Name: tp_after_over_impl
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Schedule the other player after Game Over if a survivor remains.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -300,7 +244,7 @@ tp_after_over_impl
 ; === Subroutine ===
 ; Name: tp_name_next_impl
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Read the next final score and stage in P1 then P2 order.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -337,7 +281,7 @@ tp_name_candidate
 ; === Subroutine ===
 ; Name: tp_save
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Pack the active player's live state into its persistent record.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -347,8 +291,7 @@ tp_name_candidate
 ; Writes: Active player's 665-byte snapshot.
 ; Side effects: None
 ; Invariants: Page $27 is mapped through PAR4 and live maze data through PAR5.
-; Other entry points:
-;   tp_transfer - A = 0 to save or 1 to restore, U = selected snapshot base.
+; Other entry points: None
 ; === End ===
 tp_save
         lda     ACTIVE_PLAYER     ; Load A with the active player index.
@@ -359,7 +302,7 @@ tp_save
 ; === Subroutine ===
 ; Name: tp_restore
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Unpack the active player's saved state into the live ranges.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -369,7 +312,7 @@ tp_save
 ; Writes: Discontiguous live state ranges.
 ; Side effects: Replaces the current live maze, score and skull inventory.
 ; Invariants: The selected snapshot has already been saved.
-; Other entry points: None
+; Other entry points: tp_transfer - A = 0 to save or 1 to restore; U = selected snapshot base. A retains the operation and U advances through the record.
 ; === End ===
 tp_restore
         lda     ACTIVE_PLAYER     ; Load A with the active player index.
@@ -399,7 +342,7 @@ tp_store_range
 ; === Subroutine ===
 ; Name: tp_copy_range
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Copy one contiguous span in the direction chosen by the caller.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = source, U = destination, D = nonzero byte count.
@@ -426,7 +369,7 @@ tp_transfer_done
 ; === Subroutine ===
 ; Name: tp_snapshot_addr
 ; Type: Subroutine
-; Category: Session
+; Category: session
 ; Summary: Resolve a zero-based player index to its snapshot address.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A = 0 for P1 or 1 for P2.
@@ -453,7 +396,7 @@ tp_snapshot_ready
 ; === Table ===
 ; Name: tp_ranges
 ; Type: Table
-; Category: Session
+; Category: session
 ; Summary: Ordered live address and byte-count pairs used to pack both snapshots.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_save and tp_restore.
@@ -468,7 +411,7 @@ tp_ranges
 ; === Subroutine ===
 ; Name: tp_reset_enemies_impl
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Reset enemy, freeze, pursuit and render history for a new life.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -534,7 +477,7 @@ ai_reset_field
 ; === Subroutine ===
 ; Name: tp_init_game_impl
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Initialize the live score, stage, reserves and first-entry state.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -606,7 +549,7 @@ igs_defaults
 ; === Subroutine ===
 ; Name: hud_player_scores
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Paint score fields and identify the active player on the composition surface.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: BACK mapped at the HUD destinations.
@@ -666,7 +609,7 @@ hps_hide_second
 ; === Subroutine ===
 ; Name: hps_blank_field
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Clear a row of score or label tile cells.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = destination, B = positive width in tiles, HUD_COLOR = 0.
@@ -692,7 +635,7 @@ hps_done
 ; === Subroutine ===
 ; Name: hps_label
 ; Type: Subroutine
-; Category: Rendering
+; Category: rendering
 ; Summary: Draw a three-glyph rank label from its source-glyph indices.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = destination, U = index stream, HUD_COLOR = pen.
@@ -721,7 +664,7 @@ hps_label_glyph
 ; === Table ===
 ; Name: hps_first_glyphs
 ; Type: Table
-; Category: Rendering
+; Category: rendering
 ; Summary: Three indices into stage_source_glyphs for the 1ST label.
 ; Deep dive: scores-turns-and-pause
 ; Reads: hps_label.
@@ -735,7 +678,7 @@ hps_first_glyphs
 ; === Table ===
 ; Name: hps_second_glyphs
 ; Type: Table
-; Category: Rendering
+; Category: rendering
 ; Summary: Three indices into stage_source_glyphs for the 2ND label.
 ; Deep dive: scores-turns-and-pause
 ; Reads: hps_label.
@@ -750,7 +693,7 @@ hps_second_glyphs
 ; === Subroutine ===
 ; Name: tp_build_gate_lists_impl
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Build the bounds and cached entity replay tuples for every gate.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -869,7 +812,7 @@ bgel_next
 ; === Subroutine ===
 ; Name: tp_skull_tick_impl
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Resolve a deferred skull drop at the aligned player cell.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -998,7 +941,7 @@ tst_blocked
 ; === Table ===
 ; Name: skull_slot_bits
 ; Type: Table
-; Category: Gameplay
+; Category: gameplay
 ; Summary: One pending-overlay bit for each of the six skull slots.
 ; Deep dive: scores-turns-and-pause
 ; Reads: tp_skull_tick_impl.
@@ -1014,7 +957,7 @@ skull_slot_bits
 ; === Subroutine ===
 ; Name: skull_gate_intersects
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Test whether a two-cell entity overlaps the gate's redraw rectangle.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = entity record, Y = gate record.
@@ -1051,7 +994,7 @@ sgi_no
 ; === Subroutine ===
 ; Name: gate_entity_tuple
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Append pointers and a top-left framebuffer address for one entity.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = entity, U = cache, Y = next tuple destination.
@@ -1089,7 +1032,7 @@ gate_entity_tuple
 ; === Subroutine ===
 ; Name: tp_skull_dot_impl
 ; Type: Subroutine
-; Category: Gameplay
+; Category: gameplay
 ; Summary: Requeue skull pixels when a keyed dot redraw touches their footprint.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None

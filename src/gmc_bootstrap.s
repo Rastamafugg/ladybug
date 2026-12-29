@@ -1,30 +1,5 @@
-; DOC-002 source-contract mirror contract dgs_flags profile=boot: Decode the exact bounded LZSS stream using the current source and destination endpoints, then consume the existing completion descriptor.
-; DOC-002 source-contract mirror contract boot_loading_decode profile=boot: Expand the Loading span asset into temporary page $21 using the bounded existing LZSS decoder before resident staging.
-; DOC-002 source-contract mirror contract decompress_presentation_atlas profile=boot: Decompress the presentation atlas for its runtime destination.
-; DOC-002 source-contract mirror contract decompress_gmc_streams profile=boot: Decompress gmc streams.
-; DOC-002 source-contract mirror contract decompress_staged_audio profile=boot: Decompress staged audio.
-; DOC-002 source-contract mirror contract copy_late_sparse_segments profile=boot: Copy any delayed auxiliary records into page $24 through the cartridge window and restore all-RAM mode.
-; DOC-002 source-contract mirror contract copy_sparse_payload profile=boot: Copy one already-selected sparse descriptor payload and return with the table pointer advanced.
-; DOC-002 source-contract mirror contract dgs_descriptor profile=boot: Decode one staged compressed-stream descriptor.
 ; Ladybug GMC bank loader. Bank 0 executes here, then this routine runs from
 ; low RAM while selecting bank 1 and copying the runtime into physical RAM.
-; DOC-002 source-contract mirror begins. Canonical definitions:
-; wiki/internal/implementation/routine-catalog.html
-; DOC-002 source-contract mirror profile boot Inputs: The declared cartridge bank, staged payload, destination identity, and bootstrap mapping state
-; DOC-002 source-contract mirror profile boot Outputs: Installed runtime bytes or a non-returning transfer to the next boot phase
-; DOC-002 source-contract mirror profile boot Clobbers: All CPU registers and condition codes
-; DOC-002 source-contract mirror profile boot Reads: Cartridge-staged payloads, generated size symbols, and bootstrap tables
-; DOC-002 source-contract mirror profile boot Writes: Declared RAM destinations, PAR registers, boot scratch, and decompressed surfaces
-; DOC-002 source-contract mirror profile boot Side effects: Changes MMU mappings and copies or synthesizes executable/data payloads
-; DOC-002 source-contract mirror profile boot Invariants: Authored, staged, and destination byte identities remain distinct and every transfer obeys its generated size bound
-; DOC-002 source-contract mirror contract boot_entry profile=boot: Establish bootstrap mappings, start the complete-profile loading display, and transfer control into the low-RAM loader.
-; DOC-002 source-contract mirror contract boot_loading_video profile=boot: Clear framebuffer A while blanked, copy the Bank 0 logo and LOADING spans, install the temporary IRQ, and unblank at VBORD before relocating the loader.
-; DOC-002 source-contract mirror contract boot_loading_irq profile=boot: Acknowledge VBORD before framebuffer initialization, then delegate publication and animate dots until B becomes FRONT.
-; DOC-002 source-contract mirror contract boot_loading_hydrate profile=boot: Request the first Attract commit on B, then restore the normal vector after rendering Attract on A.
-; DOC-002 source-contract mirror contract decompress_attract_surfaces profile=boot: Decompress attract surfaces.
-; DOC-002 source-contract mirror contract spr_byte_changed profile=boot: Test whether synthesis changed the current perimeter-reset output byte.
-; DOC-002 source-contract mirror contract synthesize_perimeter_reset profile=boot: Synthesize perimeter reset.
-; DOC-002 source-contract mirror ends.
 
         ifndef DISK_BOOT
 DISK_BOOT equ 0
@@ -53,7 +28,7 @@ SAM_ALLRAM  equ $FFDF
 ; === Variable ===
 ; Name: BOOT_FLAG
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Loader completion handshake for resident startup.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Resident startup.
@@ -66,7 +41,7 @@ BOOT_FLAG   equ $02F0
 ; === Variable ===
 ; Name: BOOT_PROOF
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Bank-selection proof written by the low-RAM loader.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Resident startup.
@@ -79,7 +54,7 @@ BOOT_PROOF  equ $02F1
 ; === Variable ===
 ; Name: BOOT_SEGMENTS
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Remaining descriptor count for each sparse copy pass.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Early and late sparse copy loops.
@@ -92,7 +67,7 @@ BOOT_SEGMENTS equ $02F2
 ; === Variable ===
 ; Name: BOOT_BOX
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Perimeter cell index while emitting the native reset program.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -105,7 +80,7 @@ BOOT_BOX    equ $02F3
 ; === Workspace ===
 ; Name: BOOT_CELL_X
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Eight bytes of perimeter tile cursor, counters and addresses at $02F4.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -118,7 +93,7 @@ BOOT_CELL_X equ $02F4
 ; === Variable ===
 ; Name: BOOT_CELL_Y
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Current perimeter tile row in the boot cursor workspace.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -131,7 +106,7 @@ BOOT_CELL_Y equ $02F5
 ; === Variable ===
 ; Name: BOOT_ROW
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Remaining rasters of the current perimeter tile.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -144,7 +119,7 @@ BOOT_ROW    equ $02F6
 ; === Variable ===
 ; Name: BOOT_COL
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Remaining packed bytes in the current tile raster.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -157,7 +132,7 @@ BOOT_COL    equ $02F7
 ; === Variable ===
 ; Name: BOOT_TILE_PTR
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Source pointer for the current 32-byte authored tile.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -170,7 +145,7 @@ BOOT_TILE_PTR equ $02F8
 ; === Variable ===
 ; Name: BOOT_DEST
 ; Type: Variable
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Logical framebuffer address used in the emitted native reset program.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: synthesize_perimeter_reset.
@@ -183,7 +158,7 @@ BOOT_DEST   equ $02FA
 ; === Variable ===
 ; Name: BOOT_LZ_FLAGS
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Flag byte shifted right once per LZSS token.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Decoder token loops.
@@ -196,7 +171,7 @@ BOOT_LZ_FLAGS equ $02FC
 ; === Variable ===
 ; Name: BOOT_LZ_BITS
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Remaining tokens described by the current flag byte.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Decoder token loops.
@@ -209,7 +184,7 @@ BOOT_LZ_BITS equ $02FD
 ; === Variable ===
 ; Name: BOOT_LZ_OFFSET
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Decoded back-reference distance, measured in bytes.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Decoder match loops.
@@ -222,7 +197,7 @@ BOOT_LZ_OFFSET equ $02FE
 ; === Variable ===
 ; Name: BOOT_DESC_PTR
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Address of the next descriptor after this stream.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: dgs_stream_done.
@@ -235,7 +210,7 @@ BOOT_DESC_PTR equ $0280
 ; === Variable ===
 ; Name: BOOT_SRC_END
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Exclusive end address of the current packed stream.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Shared decoder and boot staging loops.
@@ -248,7 +223,7 @@ BOOT_SRC_END equ $0282
 ; === Variable ===
 ; Name: BOOT_DEST_END
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Exclusive end address of the current expanded stream.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Shared decoder.
@@ -261,7 +236,7 @@ BOOT_DEST_END equ $0284
 ; === Variable ===
 ; Name: BOOT_STREAMS
 ; Type: Variable
-; Category: Compression
+; Category: compression
 ; Summary: Remaining stream count in the active descriptor pass.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: dgs_descriptor.
@@ -274,7 +249,7 @@ BOOT_STREAMS equ $0286
 ; === Workspace ===
 ; Name: GMC_LZSS_TABLE_RAM
 ; Type: Workspace
-; Category: Compression
+; Category: compression
 ; Summary: Relocated decoder descriptor table at $1800, up to 141 bytes.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Decompression and audio staging.
@@ -287,7 +262,7 @@ GMC_LZSS_TABLE_RAM equ $1800
 ; === Workspace ===
 ; Name: LOADER_RAM
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Unshadowed low-RAM copy of the bank-changing loader at $0300.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: CPU and relocated table readers.
@@ -300,7 +275,7 @@ LOADER_RAM  equ $0300
 ; === Workspace ===
 ; Name: RESIDENT_STAGE_PAGE
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Physical page $21 for the Bank 1 resident image before the all-RAM switch.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Resident install copy.
@@ -313,7 +288,7 @@ RESIDENT_STAGE_PAGE equ $21
 ; === Workspace ===
 ; Name: ASSET_STAGE_PAGE
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Physical page $22 for the usable Bank 1 asset bytes before permanent publication.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Asset install copy.
@@ -326,7 +301,7 @@ ASSET_STAGE_PAGE equ $22
 ; === Workspace ===
 ; Name: AUDIO_STAGE_PAGE
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Physical page $28 holds the packed audio stream until its destination is available.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: decompress_staged_audio.
@@ -339,7 +314,7 @@ AUDIO_STAGE_PAGE equ $28
 ; === Workspace ===
 ; Name: AUXILIARY_STAGE_PAGE
 ; Type: Workspace
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Physical page $24 for auxiliary data deferred to the late sparse pass.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Runtime auxiliary consumers.
@@ -363,7 +338,7 @@ FB_MODULE_IRQ equ $081E
 ; === Subroutine ===
 ; Name: boot_entry
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Set up bank access and relocate the loader to unshadowed low RAM.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Control enters via the Bank 0 cartridge header or disk bootstrap.
@@ -433,7 +408,7 @@ boot_copy
 ; === Subroutine ===
 ; Name: loader_start
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Prove source bank selection and install all runtime images from low RAM.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Entered by JMP after copying loader_start through loader_end.
@@ -537,14 +512,18 @@ copy_enemy_runtime
 
         ; Synthesize the exact native Green-to-White perimeter program before
         ; the permanent $06B2 helper reclaims the tail of this relocated
-        ; loader.  Bank 1 exposes the authored screen map and tile atlas.
-        lda     #1                ; Load A with 1.
+        ; loader.  Select Bank 1 (via DISK_SELECT_BANK on DECB disk or GMC_BANK
+        ; on cartridge) to expose the authored screen map and tile atlas, then
+        ; compile the native White-perimeter framebuffer writes into page $20.
+        ; Keep this seven-line sequence free of inline comments for
+        ; verify_perimeter_allocation.py's exact structural check.
+        lda     #1
         ifne DISK_BOOT
-        jsr     DISK_SELECT_BANK  ; Call DISK_SELECT_BANK.
+        jsr     DISK_SELECT_BANK
         else
-        sta     GMC_BANK          ; Write A to the GMC source bank register.
+        sta     GMC_BANK
         endc
-        lbsr    synthesize_perimeter_reset ; Compile framebuffer writes for the authored White perimeter pixels into a RAM routine.
+        lbsr    synthesize_perimeter_reset
 
         ; Physical pages $3C-$3F remain ROM-shadowed until SAM_ALLRAM.
         ; Preserve the generated audio stream's packed bytes in ordinary page $28 so
@@ -597,7 +576,7 @@ copy_sparse_destination_ready
 ; === Subroutine ===
 ; Name: copy_sparse_payload
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Copy the remaining six-byte payload descriptor selected by the caller.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: X points at source, destination and nonzero length words. Both windows are mapped.
@@ -840,7 +819,7 @@ boot_runtime_handoff
 ; === Subroutine ===
 ; Name: copy_late_sparse_segments
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Install the auxiliary sparse records deferred until boot scratch retires.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Early streams and staged audio have completed.
@@ -893,7 +872,7 @@ copy_late_sparse_restore
 ; === Subroutine ===
 ; Name: decompress_gmc_streams
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Expand the early GMC streams while retaining staged audio for later.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: The relocated descriptor table and cartridge windows are available.
@@ -924,7 +903,7 @@ decompress_gmc_streams
 ; === Subroutine ===
 ; Name: decompress_staged_audio
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Decode the saved audio stream into its runtime page after all-RAM selection.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Physical AUDIO_STAGE_PAGE holds the packed stream.
@@ -951,7 +930,7 @@ decompress_staged_audio
 ; === Subroutine ===
 ; Name: dgs_descriptor
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Pick and map a stream and prepare its decoder endpoints.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: X = current descriptor, BOOT_STREAMS = number remaining, DP = $02.
@@ -1003,7 +982,7 @@ dgs_terminator
 ; === Subroutine ===
 ; Name: decompress_attract_surfaces
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Expand the packed Attract surfaces and copy their trailing metadata.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: The generated Attract bundle page is installed.
@@ -1080,7 +1059,7 @@ das_metadata_byte
 ; === Subroutine ===
 ; Name: decompress_presentation_atlas
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Expand the high-score test tile atlas from page $3A into $3B.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: The generated high-score test atlas is installed.
@@ -1152,7 +1131,7 @@ dpa_done
 ; === Subroutine ===
 ; Name: loader_fail
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Latch a failed boot proof and halt in place.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: None
@@ -1171,7 +1150,7 @@ loader_fail
 ; === Subroutine ===
 ; Name: synthesize_perimeter_reset
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Compile framebuffer writes for the authored White perimeter pixels into a RAM routine.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Bank 1 exposes the perimeter screen map and tile atlas.
@@ -1345,7 +1324,7 @@ spr_next_row
 ; === Subroutine ===
 ; Name: spr_byte_changed
 ; Type: Subroutine
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: Classify a packed tile byte for native perimeter restoration.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: A = two authored pixel nibbles.
@@ -1373,7 +1352,7 @@ spr_byte_changed_done
 ; === Table ===
 ; Name: sparse_copy_table_start
 ; Type: Table
-; Category: Bootstrap
+; Category: bootstrap
 ; Summary: High-score test boundary identifying the generated sparse transfer plan.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Bootstrap sparse-table copier via sparse_copy_table.
@@ -1397,7 +1376,7 @@ loader_end
 ; === Subroutine ===
 ; Name: boot_loading_video
 ; Type: Subroutine
-; Category: Loading
+; Category: loading
 ; Summary: Prepare framebuffer A and install the temporary Loading display interrupt.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Complete profile, video blanked by boot_entry.
@@ -1507,7 +1486,7 @@ boot_loading_unblank
 ; === Subroutine ===
 ; Name: boot_loading_irq
 ; Type: Subroutine
-; Category: Loading
+; Category: loading
 ; Summary: Acknowledge VBORD during boot and animate the dots until Attract first commits B.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: IRQ entered via JT_IRQ with the image copied to $FE00.
@@ -1579,7 +1558,7 @@ boot_loading_irq_done
 ; === Subroutine ===
 ; Name: boot_loading_hydrate
 ; Type: Subroutine
-; Category: Loading
+; Category: loading
 ; Summary: Request the first Attract commit on B, then retire the Loading IRQ after the A pass.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Resident startup invokes the installed $FE60 entry.
@@ -1622,7 +1601,7 @@ boot_loading_irq_end
 ; === Subroutine ===
 ; Name: boot_loading_decode
 ; Type: Subroutine
-; Category: Compression
+; Category: compression
 ; Summary: Expand the Loading span stream into temporary page $21 before resident staging.
 ; Deep dive: boot-and-bank-mapping
 ; Arguments: Bank 0 active with generated Loading source and size symbols.
@@ -1659,7 +1638,7 @@ boot_loading_decode
 ; === Table ===
 ; Name: boot_loading_dot
 ; Type: Table
-; Category: Loading
+; Category: loading
 ; Summary: Generated Loading data containing two dot raster bytes followed by a 16-entry palette.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_video.
@@ -1673,7 +1652,7 @@ boot_loading_dot
 ; === Table ===
 ; Name: boot_loading_palette
 ; Type: Table
-; Category: Loading
+; Category: loading
 ; Summary: Palette view beginning two bytes into the generated Loading data.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_video.

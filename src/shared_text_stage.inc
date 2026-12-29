@@ -1,23 +1,4 @@
-; DOC-002 source-contract mirror contract menu_sound_visible profile=presentation: Test the supplied Sound row bit against the current provider mask while preserving B and X.
-; DOC-002 source-contract mirror contract menu_paint_sound profile=presentation: Paint the disk-only SOUND label at row 18 with the current Options selection colour.
-; DOC-002 source-contract mirror contract menu_sound_cycle profile=presentation: Forward Sound sub-menu input from the High Score helper to the Options tail.
-; DOC-002 source-contract mirror contract menu_sound_switch profile=presentation: Reject cartridge, invalid and undetected IDs before copying the bank-switch helper onto the unbanked stack and invoking it.
-; DOC-002 source-contract mirror contract menu_sound_gate profile=presentation: Execute only from a temporary stack copy: mute the outgoing backend, update mode/page/SCS, initialize the incoming backend and restore PAR5 to page 24.
-; DOC-002 source-contract mirror contract menu_paint_rows profile=presentation: Draw authored menu labels using green for the selected row and grey for remaining rows.
-; DOC-002 source-contract mirror contract menu_paint_options profile=presentation: Paint Options labels and replace all eight cells of each right-justified value field on the prepared framebuffer.
 ; BUG-012 release-profile demo route director, copied to low RAM $0300.
-; DOC-002 source-contract mirror begins. Canonical definitions:
-; wiki/internal/implementation/routine-catalog.html
-; DOC-002 source-contract mirror profile presentation Inputs: Presentation state, interval timer, input edges, current map, and the selected auxiliary profile
-; DOC-002 source-contract mirror profile presentation Outputs: Updated presentation state and the dispatcher retain/release status when applicable
-; DOC-002 source-contract mirror profile presentation Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile presentation Reads: Presentation direct-page state, cold payloads, authored map streams, and input state
-; DOC-002 source-contract mirror profile presentation Writes: Presentation state, mapped BACK pixels, and presentation-owned persistent metadata
-; DOC-002 source-contract mirror profile presentation Side effects: May retain the foreground interval or produce a complete presentation surface
-; DOC-002 source-contract mirror profile presentation Invariants: Gameplay simulation begins only after release; hidden hydration may prepare initial-stage state and hold it unchanged until release; FRONT publication remains IRQ-owned
-; DOC-002 source-contract mirror contract demo_runtime_tick profile=presentation: Advance the deterministic release-demo route at eligible semantic cells.
-; DOC-002 source-contract mirror contract logo_vbord_clock profile=presentation: Advance the shared attract and high-score logo phase from an IRQ-atomic VBLANK sample.
-; DOC-002 source-contract mirror ends.
 
 ; This include supplies the Options tail, the banked presentation helper,
 ; or the low-RAM demo and Name Entry overlay, selected by the parent unit.
@@ -48,7 +29,7 @@ PLAYER_MANUAL equ $0018
 ; === Variable ===
 ; Name: PRES_DEMO_ROUTE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Next action index in the cold deterministic demo stream.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Demo route tick.
@@ -61,7 +42,7 @@ PRES_DEMO_ROUTE equ $00DA
 ; === Variable ===
 ; Name: PRES_DEMO_LAST_X
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Column of the last accepted scripted demo cell.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Demo anchor check.
@@ -74,7 +55,7 @@ PRES_DEMO_LAST_X equ $00DB
 ; === Variable ===
 ; Name: PRES_DEMO_LAST_Y
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Row of the last accepted scripted demo cell.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Demo anchor check.
@@ -87,7 +68,7 @@ PRES_DEMO_LAST_Y equ $00DC
 ; === Variable ===
 ; Name: PRES_DEMO_DIR
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Turn or hold command to reassert while the demo is active.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Demo route tick.
@@ -100,7 +81,7 @@ PRES_DEMO_DIR equ $00DD
 ; === Variable ===
 ; Name: PRES_NAME_ROW
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current logical Name Entry row.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name cursor movement.
@@ -113,7 +94,7 @@ PRES_NAME_ROW equ $00DF
 ; === Variable ===
 ; Name: PRES_NAME_COL
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current logical Name Entry column.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name cursor movement.
@@ -126,7 +107,7 @@ PRES_NAME_COL equ $00E0
 ; === Variable ===
 ; Name: PRES_NAME_REPEAT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Phase-owned scratch for text or movement repeat state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name Entry and stage panel code.
@@ -139,7 +120,7 @@ PRES_NAME_REPEAT equ $00E1
 ; === Variable ===
 ; Name: PRES_NAME_LAST_DIR
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Legacy direction history in the Name Entry scratch range.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Legacy presentation code where enabled.
@@ -152,7 +133,7 @@ PRES_NAME_LAST_DIR equ $00E2
 ; === Variable ===
 ; Name: PRES_TICK_PHASE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Name Entry timer tile update and cue phase.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Banked high-score phase tick.
@@ -165,7 +146,7 @@ PRES_TICK_PHASE equ $00E1
 ; === Variable ===
 ; Name: PRES_NAME_FLAGS
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Name Entry completion and audio-wait state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: High-score phase tick.
@@ -178,7 +159,7 @@ PRES_NAME_FLAGS equ $00E2
 ; === Variable ===
 ; Name: PRES_NAME_TIMER_PHASE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Timer subcounter, reused for a logo phase and temporary score painter state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Timer tick and logo painter.
@@ -191,7 +172,7 @@ PRES_NAME_TIMER_PHASE equ $00E8
 ; === Variable ===
 ; Name: PRES_NAME_TIMER_BOX
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Next name timer tile index or current logo record index.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Timer tile or logo painter.
@@ -204,7 +185,7 @@ PRES_NAME_TIMER_BOX equ $00E9
 ; === Variable ===
 ; Name: PRES_NAME_OWNER
 ; Type: Variable
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Owner index for cursor restoration, reused as a logo phase cache.
 ; Deep dive: framebuffer-publication
 ; Reads: Name cursor painters or logo tick.
@@ -217,7 +198,7 @@ PRES_NAME_OWNER equ $00E3
 ; === Workspace ===
 ; Name: PRES_NAME_PTR
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Scratch word for a page-$24 continuation or a temporary record pointer.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Resident return gateway and name painters.
@@ -230,7 +211,7 @@ PRES_NAME_PTR equ $00E4
 ; === Variable ===
 ; Name: PRES_NAME_TILE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Last inspected action glyph or direction scratch.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name action and edge probe code.
@@ -243,7 +224,7 @@ PRES_NAME_TILE equ $00E6
 ; === Variable ===
 ; Name: PRES_HS_READY
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Session flag indicating that the nine ranking rows have been seeded.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Ranking setup and painters.
@@ -257,7 +238,7 @@ PRES_HS_READY equ $00E7
 ; === Workspace ===
 ; Name: PRES_NAME_PTR_A
 ; Type: Workspace
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Saved cursor destination for framebuffer owner A.
 ; Deep dive: framebuffer-publication
 ; Reads: Cursor background restore.
@@ -270,7 +251,7 @@ PRES_NAME_PTR_A equ $00DA
 ; === Workspace ===
 ; Name: PRES_NAME_PTR_B
 ; Type: Workspace
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Saved cursor destination for framebuffer owner B.
 ; Deep dive: framebuffer-publication
 ; Reads: Cursor background restore.
@@ -283,7 +264,7 @@ PRES_NAME_PTR_B equ $00DC
 ; === Variable ===
 ; Name: PRES_NAME_STEPS
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Number of framebuffer steps remaining until the next name cell.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name tick and advance.
@@ -296,7 +277,7 @@ PRES_NAME_STEPS equ $00DE
 ; === Variable ===
 ; Name: PRES_NAME_DIR
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Direction scratch for Name Entry movement.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name Entry cursor code where enabled.
@@ -309,7 +290,7 @@ PRES_NAME_DIR equ $00E6
 ; === Variable ===
 ; Name: PRES_MODE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current presentation dispatcher mode.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Name Entry, logo, and menu dispatch.
@@ -322,7 +303,7 @@ PRES_MODE equ $00A5
 ; === Variable ===
 ; Name: PRES_SCREEN
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current authored presentation map ID.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Panel, menu, and clock dispatch.
@@ -335,7 +316,7 @@ PRES_SCREEN equ $00A6
 ; === Workspace ===
 ; Name: PRES_IN
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Shared presentation scratch address for input or copy state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Presentation paths that own the scratch window.
@@ -348,7 +329,7 @@ PRES_IN equ $00B5
 ; === Workspace ===
 ; Name: PRES_OUT
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Shared presentation scratch address for output or copy state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Presentation paths that own the scratch window.
@@ -361,7 +342,7 @@ PRES_OUT equ $00B7
 ; === Workspace ===
 ; Name: PRES_TMP_H
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: First byte of phase-local presentation scratch.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Timer, ranking and panel code.
@@ -374,7 +355,7 @@ PRES_TMP_H equ $00C2
 ; === Workspace ===
 ; Name: PRES_TMP_M
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Second byte of phase-local presentation scratch.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Stage number and text formatters.
@@ -387,7 +368,7 @@ PRES_TMP_M equ $00C3
 ; === Workspace ===
 ; Name: PRES_TMP_L
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Third byte of phase-local presentation scratch.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Stage panel renderer.
@@ -400,7 +381,7 @@ PRES_TMP_L equ $00C4
 ; === Variable ===
 ; Name: PRES_INSERT
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Zero-based pending insertion rank.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Name Entry displays, qualifier, and committer.
@@ -413,7 +394,7 @@ PRES_INSERT equ $00C9
 ; === Variable ===
 ; Name: PRES_NAME_LEN
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Count of glyphs entered so far.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Name Entry action handler.
@@ -426,7 +407,7 @@ PRES_NAME_LEN equ $00CB
 ; === Variable ===
 ; Name: PRES_SCORE_H
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Most significant packed-decimal byte of the pending score.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Qualification, ranking commit, and score painters.
@@ -439,7 +420,7 @@ PRES_SCORE_H equ $00BF
 ; === Variable ===
 ; Name: PRES_SCORE_M
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Middle packed-decimal byte of the pending score.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Qualification, ranking commit, and score painters.
@@ -452,7 +433,7 @@ PRES_SCORE_M equ $00C0
 ; === Variable ===
 ; Name: PRES_SCORE_L
 ; Type: Variable
-; Category: Ranking state
+; Category: ranking-state
 ; Summary: Least significant packed-decimal byte of the pending score.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Qualification, ranking commit, and score painters.
@@ -465,7 +446,7 @@ PRES_SCORE_L equ $00C1
 ; === Variable ===
 ; Name: PRES_TIMER
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Presentation interval counter.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Automatic rotation and high-score handlers.
@@ -478,7 +459,7 @@ PRES_TIMER equ $00B0
 ; === Variable ===
 ; Name: PRES_IDLE_ORIGIN
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Timer origin rebased when Attract input refreshes the idle window.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Presentation idle handling.
@@ -491,7 +472,7 @@ PRES_IDLE_ORIGIN equ $00CC
 ; === Workspace ===
 ; Name: PRES_HIGHSCORE_BASE
 ; Type: Workspace
-; Category: Banked ranking memory
+; Category: banked-ranking-memory
 ; Summary: Nine session ranking records through the page-$34 PAR5 window.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Low-RAM qualifier and ranking painters.
@@ -504,7 +485,7 @@ PRES_HIGHSCORE_BASE equ $AF84
 ; === Workspace ===
 ; Name: PRES_PENDING_NAME
 ; Type: Workspace
-; Category: Banked ranking memory
+; Category: banked-ranking-memory
 ; Summary: Seven pending Name Entry glyphs through the page-$34 PAR5 window.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Name-field painter and Name Entry action handler.
@@ -518,7 +499,7 @@ PRES_PENDING_NAME equ $AFDE
 ; === Workspace ===
 ; Name: PRES_HIGHSCORE_ALIAS
 ; Type: Workspace
-; Category: Banked ranking memory
+; Category: banked-ranking-memory
 ; Summary: PAR4 alias of the page-$34 ranking records for code executing through PAR5.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Banked qualifier and table committer.
@@ -531,7 +512,7 @@ PRES_HIGHSCORE_ALIAS equ $8F84
 ; === Workspace ===
 ; Name: PRES_PENDING_NAME_ALIAS
 ; Type: Workspace
-; Category: Banked ranking memory
+; Category: banked-ranking-memory
 ; Summary: PAR4 alias of the pending name for the page-$24 commit helper.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Banked rank committer.
@@ -544,7 +525,7 @@ PRES_PENDING_NAME_ALIAS equ $8FDE
 ; === Workspace ===
 ; Name: PRES_CURSOR_SAVE_A
 ; Type: Workspace
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Contiguous cursor background for framebuffer owner A.
 ; Deep dive: framebuffer-publication
 ; Reads: restore_cursor.
@@ -557,7 +538,7 @@ PRES_CURSOR_SAVE_A equ $A590
 ; === Workspace ===
 ; Name: PRES_CURSOR_SAVE_B
 ; Type: Workspace
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Contiguous cursor background for framebuffer owner B.
 ; Deep dive: framebuffer-publication
 ; Reads: restore_cursor.
@@ -584,7 +565,7 @@ DIR_NONE equ $FF
 ; === Variable ===
 ; Name: FB_BACK_ID
 ; Type: Variable
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Current BACK owner index.
 ; Deep dive: framebuffer-publication
 ; Reads: Name, menu, and logo painters.
@@ -597,7 +578,7 @@ FB_BACK_ID equ $0090
 ; === Variable ===
 ; Name: FB_PENDING
 ; Type: Variable
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Pending framebuffer publication request.
 ; Deep dive: framebuffer-publication
 ; Reads: Presentation, logo, and menu hold guards.
@@ -615,7 +596,7 @@ PRESENTATION_ROTATION_TICKS equ 558
 ; === Variable ===
 ; Name: FB_RENDER_ACTIVE
 ; Type: Variable
-; Category: Framebuffer owner state
+; Category: framebuffer-owner-state
 ; Summary: Flag for a foreground render transaction in progress.
 ; Deep dive: framebuffer-publication
 ; Reads: Automatic wake guard.
@@ -628,7 +609,7 @@ FB_RENDER_ACTIVE equ $0098
 ; === Variable ===
 ; Name: PRES_HOLD_STATE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Owner handoff state for a presentation interval.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu wake and Name Entry dispatch.
@@ -658,7 +639,7 @@ OPTIONS_PHASE_HELPER equ 0
 ; === Variable ===
 ; Name: MENU_LIVES
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured lives option.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and session setup.
@@ -671,7 +652,7 @@ MENU_LIVES equ $EA
 ; === Variable ===
 ; Name: MENU_LEVEL
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured initial stage option.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and session setup.
@@ -684,7 +665,7 @@ MENU_LEVEL equ $EB
 ; === Variable ===
 ; Name: MENU_DIFFICULTY
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Binary difficulty rule selected in Options.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and gameplay settings readers.
@@ -697,7 +678,7 @@ MENU_DIFFICULTY equ $029B
 ; === Variable ===
 ; Name: MENU_SKULL_MODE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Binary skull rule selected in Options.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and skull logic.
@@ -710,7 +691,7 @@ MENU_SKULL_MODE equ $02FC
 ; === Variable ===
 ; Name: MENU_BONUS_LIFE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured bonus-life threshold selector.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and gameplay settings readers.
@@ -723,7 +704,7 @@ MENU_BONUS_LIFE equ $02D5
 ; === Variable ===
 ; Name: MENU_SELECT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Semantic row selected by the active menu.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu tick and painter.
@@ -736,7 +717,7 @@ MENU_SELECT equ $E0
 ; === Variable ===
 ; Name: MENU_EVENT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current local menu edges or repeated direction bits.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu tick and Sound cycle.
@@ -749,7 +730,7 @@ MENU_EVENT equ $D0
 ; === Variable ===
 ; Name: MENU_PREV
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Held local menu switches for detecting opposing directions.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options and Sound navigation.
@@ -765,7 +746,7 @@ options_phase_start
 ; === Subroutine ===
 ; Name: options_paint
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Enter the fixed Options painter vector for ordinary Options or the disk Sound panel.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -783,7 +764,7 @@ options_paint
 ; === Subroutine ===
 ; Name: options_cycle
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Enter the fixed Sound menu input vector.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -802,7 +783,7 @@ options_cycle
 ; === Subroutine ===
 ; Name: options_paint_impl
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Paint Options labels and replace each of the five eight-cell value spans.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -951,7 +932,7 @@ menu_value_paint
 ; === Subroutine ===
 ; Name: menu_paint_sound
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Draw the disk-only SOUND label in its fixed Options row.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -983,7 +964,7 @@ menu_sound_colour
 ; === Subroutine ===
 ; Name: options_cycle_impl
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Dispatch repeated Sound input to visible-row movement or per-provider edits.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1090,7 +1071,7 @@ menu_sound_check_row
 ; === Subroutine ===
 ; Name: menu_sound_visible
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Test a semantic Sound row bit against the current provider's visible mask.
 ; Deep dive: audio-events-and-backends
 ; Arguments: A=row bit.
@@ -1148,7 +1129,7 @@ menu_sound_apply
 ; === Subroutine ===
 ; Name: menu_sound_switch
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Validate the requested backend and execute a stack-resident bank-switch copy.
 ; Deep dive: audio-events-and-backends
 ; Arguments: B=backend ID.
@@ -1194,7 +1175,7 @@ menu_sound_reject
 ; === Subroutine ===
 ; Name: menu_sound_gate
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Switch active audio backends while executing from unbanked stack memory.
 ; Deep dive: audio-events-and-backends
 ; Arguments: B=validated backend ID. PC is inside the stack copy.
@@ -1247,7 +1228,7 @@ menu_sound_gate_end
 ; === Table ===
 ; Name: menu_sound_bits
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: One detection-mask bit per backend ID.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Provider cycling and switch validation.
@@ -1261,7 +1242,7 @@ menu_sound_bits
 ; === Table ===
 ; Name: menu_sound_label
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Five authored glyphs for the plain Options SOUND label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: menu_paint_sound.
@@ -1275,7 +1256,7 @@ menu_sound_label
 ; === Table ===
 ; Name: menu_sound_row_bits
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: One bit for each semantic Sound row.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound navigation.
@@ -1289,7 +1270,7 @@ menu_sound_row_bits
 ; === Table ===
 ; Name: menu_sound_row_masks
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Provider-specific Sound visibility masks.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound navigation and painter handoff.
@@ -1305,7 +1286,7 @@ menu_sound_row_masks
 ; === Subroutine ===
 ; Name: menu_paint_sound_submenu
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Erase the old BACK label and map the separate Sound painter through PAR4.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -1339,7 +1320,7 @@ menu_paint_sound_submenu
 ; === Table ===
 ; Name: menu_sound_blank
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Four space glyphs used to erase the Options BACK label.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: menu_paint_sound_submenu.
@@ -1369,7 +1350,7 @@ SND_DATA equ $FF41
 ; === Subroutine ===
 ; Name: highscore_phase_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Dispatch the banked presentation tick and apply Name Entry timer changes to both
 ;   framebuffer owners. The build binds HIGHSCORE_PHASE_HELPER_ADDRESS to this entry.
 ; Deep dive: screen-flow-and-intermissions
@@ -1383,8 +1364,6 @@ SND_DATA equ $FF41
 ; Invariants: A persistent timer change reaches both owners before the box index advances.
 ; Other entry points:
 ;   highscore_after_prepare - resident prepare has mapped BACK. PRES_TMP_H selects the timer tile
-;   highscore_after_tile - resident tile callback has returned. Clear A to release name movement
-;   highscore_after_name_start - the resident screen-start callback has returned. Retain the interval
 ; === End ===
 highscore_phase_tick
         ; Attract uses the same page-$23 logo strips; decorative actors remain
@@ -1460,7 +1439,7 @@ highscore_timer_draw
 ; === Subroutine ===
 ; Name: logo_vbord_clock
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Derive the shared logo phase from the vertical blank frame counter.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -1519,7 +1498,7 @@ logo_vbord_return
 ; === Workspace ===
 ; Name: highscore_phase_helper_gap
 ; Type: Workspace
-; Category: Presentation scratch
+; Category: presentation-scratch
 ; Summary: Explicit padding between the helper prefix and fixed continuation.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Image packer and loader use the emitted span.
@@ -1529,6 +1508,21 @@ logo_vbord_return
 ; === End ===
 highscore_phase_helper_gap
         rmb     HIGHSCORE_PHASE_HELPER_RESUME-*
+; === Subroutine ===
+; Name: highscore_after_tile
+; Type: Subroutine
+; Category: presentation
+; Summary: Return control to Name Entry movement after the resident tile callback.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: A = 0 releases Name Entry movement.
+; Clobbers: A, CC.
+; Reads: None
+; Writes: None
+; Side effects: None
+; Invariants: The caller has already selected or retained the current presentation owner.
+; Other entry points: None
+; === End ===
 highscore_after_tile
         clra ; Clear A and set Z.
         rts ; Return with the result set on the preceding line.
@@ -1631,6 +1625,21 @@ highscore_switch_screen
         ldx     #PRES_MAIN_PAGE24_RESUME ; Point X at resident gateway back to the page-$24 continuation.
         pshs    x ; Save X on the system stack.
         jmp     PRES_MODULE_START_SCREEN ; Start loading the selected presentation map.
+; === Subroutine ===
+; Name: highscore_after_name_start
+; Type: Subroutine
+; Category: presentation
+; Summary: Keep the presentation interval after the resident starts the Name Entry screen.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: A = 1 retains presentation ownership.
+; Clobbers: A, CC.
+; Reads: None
+; Writes: None
+; Side effects: None
+; Invariants: The caller has already selected or retained the current presentation owner.
+; Other entry points: None
+; === End ===
 highscore_after_name_start
         lda     #1 ; Use 1 in A.
         rts ; Return with the result set on the preceding line.
@@ -1638,7 +1647,7 @@ highscore_after_name_start
 ; === Subroutine ===
 ; Name: highscore_prepare_name
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Initialize the ranking records if needed, qualify the live score, and reset pending name
 ;   state.
 ; Deep dive: scores-turns-and-pause
@@ -1744,7 +1753,7 @@ highscore_prepare_blank
 ; === Subroutine ===
 ; Name: highscore_commit_name
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Insert the pending score and name, shifting records from the bottom toward the insertion
 ;   point.
 ; Deep dive: scores-turns-and-pause
@@ -1823,7 +1832,7 @@ highscore_commit_return
 ; === Table ===
 ; Name: highscore_timer_records
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Generated timer tile destinations and source identifiers in draw order.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Banked Name Entry timer draw.
@@ -1838,7 +1847,7 @@ highscore_timer_records
 ; === Table ===
 ; Name: highscore_default_name_data
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Seven authored default ranking glyphs.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Ranking initialization.
@@ -1861,7 +1870,7 @@ highscore_default_name_data
 ; === Subroutine ===
 ; Name: stage_select
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Copy the current stage into the shared panel scratch byte.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -1882,7 +1891,7 @@ stage_select
 ; === Subroutine ===
 ; Name: stage_name_dispatch
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Dispatch Enter High Score ordinal and text draws by the current map loader slice.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -1929,7 +1938,7 @@ name_rank_format
 ; === Table ===
 ; Name: name_rank_data
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Three authored glyphs per insertion rank, from TOP through 9TH.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Name Entry rank formatter.
@@ -1952,7 +1961,7 @@ name_rank_data
 ; === Subroutine ===
 ; Name: highscore_next_player
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Find the next finished two-player score that qualifies for name entry.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -1984,7 +1993,7 @@ highscore_next_player
 ; === Subroutine ===
 ; Name: stage_panel_draw
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Enter the fixed helper vector for finish-of-load panel painting.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Same as menu_load_finish.
@@ -2002,7 +2011,7 @@ stage_panel_draw
 ; === Subroutine ===
 ; Name: stage_panel_slice_entry
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Enter the fixed helper vector for slice-specific panel work.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Same as stage_panel_slice.
@@ -2020,7 +2029,7 @@ stage_panel_slice_entry
 ; === Subroutine ===
 ; Name: menu_scan_entry
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Enter the fixed helper vector for presentation input acquisition.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Same as menu_scan.
@@ -2038,7 +2047,7 @@ menu_scan_entry
 ; === Subroutine ===
 ; Name: menu_tick_entry
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Enter the fixed helper vector for menu and High Score interval dispatch.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Same as menu_tick.
@@ -2056,7 +2065,7 @@ menu_tick_entry
 ; === Subroutine ===
 ; Name: stage_panel_slice
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Select a scheduled panel action after the corresponding map cells have loaded.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -2151,7 +2160,7 @@ stage_slice_return
 ; === Subroutine ===
 ; Name: stage_panel_finish
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Paint stage or player fields after the map load reaches the finish callback.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -2266,7 +2275,7 @@ stage_name_common_hud
 ; === Table ===
 ; Name: stage_schedule
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Stage and Name Entry panel events keyed by map load offset.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: stage_panel_slice.
@@ -2311,7 +2320,7 @@ stage_schedule_end
 ; === Subroutine ===
 ; Name: stage_panel_number
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Draw a three-cell stage number with a blank hundreds cell when appropriate.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: X=first destination cell. $29=colour.
@@ -2365,7 +2374,7 @@ spn_units
 ; === Subroutine ===
 ; Name: stage_panel_text
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Draw a count-delimited run of authored panel glyphs.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Y=source glyphs, X=destination, B=positive count, $29=colour.
@@ -2388,7 +2397,7 @@ stage_panel_text
 ; === Subroutine ===
 ; Name: stage_panel_char
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Translate an authored glyph and paint its resident mask.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: A=glyph code, X=destination, $29=colour.
@@ -2413,7 +2422,7 @@ stage_panel_char
 ; === Table ===
 ; Name: stage_player_text
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Authored PLAYER text and trailing space before the player number.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: stage_panel_finish.
@@ -2427,7 +2436,7 @@ stage_player_text
 ; === Table ===
 ; Name: stage_panel_good_luck
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Authored GOOD LUCK caption.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Stage panel painter.
@@ -2443,7 +2452,7 @@ stage_panel_good_luck
 ; === Subroutine ===
 ; Name: ranking_schedule_tick
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Paint a scheduled rank field once its authored destination cells have loaded.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -2491,7 +2500,7 @@ ranking_schedule_destination_ready
 ; === Table ===
 ; Name: ranking_schedule_data
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: High Score hydration events for each rank's name and score field.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: ranking_schedule_tick.
@@ -2542,7 +2551,7 @@ ranking_schedule_end
 ; === Table ===
 ; Name: highscore_row_destinations
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Name and score destinations for all nine ranks.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: ranking_schedule_tick.
@@ -2574,7 +2583,7 @@ highscore_row_destinations
 ; === Subroutine ===
 ; Name: logo_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Update the logo clock and repaint changed logo cells on an idle BACK owner.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -2699,7 +2708,7 @@ highscore_logo_loaded
 ; === Table ===
 ; Name: highscore_logo_records
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Generated offsets for every tile that changes with logo phase.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: logo_tick.
@@ -2715,7 +2724,7 @@ highscore_logo_records
 ; === Subroutine ===
 ; Name: presentation_panel_slice
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Initiate the High Score logo draw on its final map load slice.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -2745,7 +2754,7 @@ presentation_panel_done
 ; === Variable ===
 ; Name: MENU_LIVES
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured lives option.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and session setup.
@@ -2758,7 +2767,7 @@ MENU_LIVES equ $EA
 ; === Variable ===
 ; Name: MENU_LEVEL
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured initial stage option.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and session setup.
@@ -2771,7 +2780,7 @@ MENU_LEVEL equ $EB
 ; === Variable ===
 ; Name: MENU_DIFFICULTY
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Binary difficulty rule selected in Options.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and gameplay settings readers.
@@ -2784,7 +2793,7 @@ MENU_DIFFICULTY equ $029B
 ; === Variable ===
 ; Name: MENU_BONUS_LIFE
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Configured bonus-life threshold selector.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options painter and gameplay settings readers.
@@ -2797,7 +2806,7 @@ MENU_BONUS_LIFE equ $02D5
 ; === Variable ===
 ; Name: MENU_SELECT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Semantic row selected by the active menu.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu tick and painter.
@@ -2810,7 +2819,7 @@ MENU_SELECT equ $E0
 ; === Variable ===
 ; Name: MENU_PREV
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Held local menu switches for detecting opposing directions.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Options and Sound navigation.
@@ -2823,7 +2832,7 @@ MENU_PREV equ $DF
 ; === Variable ===
 ; Name: MENU_EVENT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Current local menu edges or repeated direction bits.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu tick and Sound cycle.
@@ -2836,7 +2845,7 @@ MENU_EVENT equ $D0
 ; === Variable ===
 ; Name: PRES_MAGIC
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Marker indicating initialized presentation state.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Automatic-loop wake guard.
@@ -2849,7 +2858,7 @@ PRES_MAGIC equ $00A4
 ; === Variable ===
 ; Name: PRES_CONTEXT
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Origin or purpose of the current presentation flow.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu wake and screen transition code.
@@ -2863,7 +2872,7 @@ PRES_CONTEXT_DEMO_HIGH_SCORE equ 3
 ; === Variable ===
 ; Name: KB_WAKE
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Wake latch and keyboard or joystick edge history bits.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Keyboard scan and presentation wake checks.
@@ -2877,7 +2886,7 @@ KB_WAKE equ $028D
 ; === Variable ===
 ; Name: MENU_DIRTY
 ; Type: Variable
-; Category: Presentation state
+; Category: presentation-state
 ; Summary: Which framebuffer owners still require a menu repaint.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Menu redraw dispatch.
@@ -2890,7 +2899,7 @@ MENU_DIRTY equ $E1
 ; === Subroutine ===
 ; Name: menu_scan
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Sample physical input and consume an automatic-loop wake only at a safe transition point.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3006,7 +3015,7 @@ menu_wake_done
 ; === Subroutine ===
 ; Name: menu_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Dispatch the current menu, settings change, High Score dwell, or selection handoff.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3021,7 +3030,6 @@ menu_wake_done
 ;   menu_change - A is the destination screen ID. Reset selection and request a map load
 ;   menu_idle - check whether the current screen needs an owner-local repaint
 ;   menu_redraw - mark both BACK owners dirty, then enter the idle redraw check
-;   menu_hold - return A=1 to retain the presentation interval
 ; === End ===
 menu_tick
         lda     PRES_SCREEN ; Read pres screen into A.
@@ -3282,7 +3290,7 @@ menu_idle_active
 ; === Subroutine ===
 ; Name: menu_updated
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Close a prepared menu redraw and clear only the painted owner's dirty bit.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None. Resident prepare callback has returned to page $24.
@@ -3310,6 +3318,21 @@ menu_updated
         orcc    #$50 ; Mask IRQ and FIRQ for the banked handoff.
         jmp     PRES_GAME_PAGE_RETURN ; Resident tail that restores the game page and returns through the stacked target.
 ; FEAT-005 local branch boundary: menu hold.
+; === Subroutine ===
+; Name: menu_hold
+; Type: Subroutine
+; Category: presentation
+; Summary: Keep presentation ownership after handling a menu event or deferring it.
+; Deep dive: screen-flow-and-intermissions
+; Arguments: None
+; Returns: A = 1 retains the presentation interval.
+; Clobbers: A, CC.
+; Reads: None
+; Writes: None
+; Side effects: None
+; Invariants: The caller has already selected or retained the current presentation owner.
+; Other entry points: None
+; === End ===
 menu_hold
         lda     #1 ; Use 1 in A.
         rts ; Return with the result set on the preceding line.
@@ -3317,7 +3340,7 @@ menu_hold
 ; === Subroutine ===
 ; Name: menu_load_finish
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Dispatch the current screen's dynamic fields into the mapped BACK surface.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3359,7 +3382,7 @@ menu_paint_credits
 ; === Subroutine ===
 ; Name: menu_paint_rows
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Render authored menu records in selection colour or ordinary text colour.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Y=record stream. B=positive row count.
@@ -3405,7 +3428,7 @@ menu_label_colour
 ; === Subroutine ===
 ; Name: menu_paint_options
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Forward Options painting to the fixed page-$24 tail vector.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3423,7 +3446,7 @@ menu_paint_options
 ; === Subroutine ===
 ; Name: menu_sound_cycle
 ; Type: Subroutine
-; Category: Options and audio
+; Category: options-and-audio
 ; Summary: Forward Sound input to the Options tail's fixed cycle entry.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -3447,7 +3470,7 @@ highscore_phase_helper_end
 ; === Subroutine ===
 ; Name: demo_runtime_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Feed one authored turn to the demo when it reaches a new aligned maze cell.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3572,7 +3595,7 @@ demo_runtime_done
 ; === Subroutine ===
 ; Name: init_scores
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Seed the nine rank records once per session with 10,000 and the default name.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -3613,7 +3636,7 @@ init_scores_done
 ; === Subroutine ===
 ; Name: highscore_name_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Wait for the final screen hold, then run the page-$24 phase helper from low RAM.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -3657,7 +3680,7 @@ highscore_name_hold
 ; === Subroutine ===
 ; Name: prepare_name
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Qualify the current score and reset the local Name Entry cursor and pending fields.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -3766,7 +3789,7 @@ qualify_found
 ; === Subroutine ===
 ; Name: name_tick
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Sample cursor input, animate it, and resolve movement or a stationary redraw.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -3864,7 +3887,7 @@ name_idle_done
 ; === Subroutine ===
 ; Name: name_advance
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Move the cursor by one framebuffer step and process its destination cell on arrival.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -3942,7 +3965,7 @@ move_end
 ; === Subroutine ===
 ; Name: name_can_move
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Probe one cardinal edge and return the complete cell mask where available.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A=cardinal direction. Probe coordinates in TEST_X/Y in the shared profile. Legacy path uses
@@ -3998,7 +4021,7 @@ name_can_blocked
 ; === Subroutine ===
 ; Name: name_cell_arrival
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Apply the authored key at the cursor's cell to the pending name.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -4121,7 +4144,7 @@ commit_done
 ; === Subroutine ===
 ; Name: render_name_screen
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Map prepared BACK and hydrate entry fields and initial cursor state.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -4148,7 +4171,7 @@ render_name_screen
 ; === Subroutine ===
 ; Name: draw_name_fields
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Paint the pending name and the TOP name appropriate to the insertion rank.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -4179,7 +4202,7 @@ draw_name_done
 ; === Subroutine ===
 ; Name: draw_entry_scores
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Paint the entry score and the existing or preview TOP values at their authored
 ;   destinations.
 ; Deep dive: scores-turns-and-pause
@@ -4220,7 +4243,7 @@ entry_top_left
 ; === Subroutine ===
 ; Name: render_high_score
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Map BACK, ensure the ranking table is seeded, and paint its rows.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -4241,7 +4264,7 @@ render_high_score
 ; === Subroutine ===
 ; Name: draw_high_score_screen
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Walk the ranked records from TOP through the remaining rows.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X and U are initialized locally.
@@ -4271,7 +4294,7 @@ draw_high_score_rows
 ; === Subroutine ===
 ; Name: draw_high_score_entry
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Render a single rank record's name and score at its paired destinations.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X=record start, U=name destination.
@@ -4303,7 +4326,7 @@ draw_high_score_entry
 ; === Subroutine ===
 ; Name: draw_record_name
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Paint the fixed-width name component of a ranking record.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X=first glyph, Y=destination.
@@ -4339,7 +4362,7 @@ record_name_draw
 ; === Subroutine ===
 ; Name: draw_score
 ; Type: Subroutine
-; Category: Scores and turns
+; Category: scores-and-turns
 ; Summary: Forward a packed-decimal score and its destination to the shared presentation score
 ;   painter.
 ; Deep dive: scores-turns-and-pause
@@ -4358,7 +4381,7 @@ draw_score
 ; === Subroutine ===
 ; Name: capture_initial
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Seed both framebuffer owners' cursor origins and saved backgrounds.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
@@ -4392,7 +4415,7 @@ capture_copy
 ; === Subroutine ===
 ; Name: update_name_frame
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Rebuild one BACK owner's dynamic name fields and cursor, then request publication.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
@@ -4423,7 +4446,7 @@ update_name_frame
 ; === Subroutine ===
 ; Name: capture_cursor
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Save the 16-scanline cursor footprint from BACK into a contiguous buffer.
 ; Deep dive: framebuffer-publication
 ; Arguments: X=source, U=128-byte destination.
@@ -4455,7 +4478,7 @@ capture_row
 ; === Subroutine ===
 ; Name: restore_cursor
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Restore the saved background of the current framebuffer owner.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
@@ -4498,7 +4521,7 @@ restore_row
 ; === Subroutine ===
 ; Name: capture_owner
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Record the new cursor origin and save its background for the painted owner.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
@@ -4530,7 +4553,7 @@ capture_a
 ; === Subroutine ===
 ; Name: draw_cursor
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Tail-call the resident player renderer at the Name Entry cursor position.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
@@ -4550,7 +4573,7 @@ draw_cursor
 ; === Table ===
 ; Name: highscore_default_name_data
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Seven authored default ranking glyphs.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Ranking initialization.
@@ -4572,7 +4595,7 @@ highscore_default_name_data
 ; === Subroutine ===
 ; Name: draw_tile
 ; Type: Subroutine
-; Category: Fixed interfaces
+; Category: fixed-interfaces
 ; Summary: Resolve a fixed tile number into the cold graphics stream and paint it.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Arguments: B=tile number, Y=destination.
@@ -4604,7 +4627,7 @@ draw_tile
 ; === Subroutine ===
 ; Name: draw_cold
 ; Type: Subroutine
-; Category: Fixed interfaces
+; Category: fixed-interfaces
 ; Summary: Resolve a tile ID in the cold atlas and tail-call the resident tile blitter.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Arguments: B=tile ID, Y=destination.
@@ -4630,7 +4653,7 @@ draw_cold
 ; === Subroutine ===
 ; Name: cold_ptr
 ; Type: Subroutine
-; Category: Fixed interfaces
+; Category: fixed-interfaces
 ; Summary: Resolve a logical cold-payload offset into its banked pointer.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Arguments: D=payload-relative byte offset.
@@ -4662,7 +4685,7 @@ cold_ptr
 ; === Subroutine ===
 ; Name: map_back
 ; Type: Subroutine
-; Category: Framebuffer
+; Category: framebuffer
 ; Summary: Map the current BACK owner's framebuffer pages in the inactive historical renderer.
 ; Deep dive: framebuffer-publication
 ; Arguments: None

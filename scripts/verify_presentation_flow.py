@@ -8,6 +8,8 @@ import hashlib
 import re
 from pathlib import Path
 
+from source_reference.source_parser import statement
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/presentation_runtime.s"
@@ -23,6 +25,13 @@ SOUND_SOURCE_BUDGET = 1536
 SOUND_RELEASE_RESERVE = 512
 COLD_HARD_LIMIT = 10874
 COLD_PREFERRED_TARGET = 9989
+
+
+def assembly_statements(path: Path) -> str:
+    """Keep literal instruction and label sequences independent of comments."""
+    statements = (statement(line)[0].rstrip()
+                  for line in path.read_text(encoding="ascii").splitlines())
+    return "\n" + "\n".join(filter(None, statements)) + "\n"
 
 
 def symbol_map(text: str) -> dict[str, int]:
@@ -224,11 +233,11 @@ def verify_handoff_transactions(module: bytes, symbols: dict[str, int]) -> None:
 
 
 def main() -> None:
-    source = SOURCE.read_text(encoding="ascii")
-    keybinding_source = (ROOT / "src/keybinding_runtime.s").read_text(encoding="ascii")
-    demo_source = DEMO_SOURCE.read_text(encoding="ascii")
-    helper_source = HELPER_SOURCE.read_text(encoding="ascii")
-    boot_source = BOOT_SOURCE.read_text(encoding="ascii")
+    source = assembly_statements(SOURCE)
+    keybinding_source = assembly_statements(ROOT / "src/keybinding_runtime.s")
+    demo_source = assembly_statements(DEMO_SOURCE)
+    helper_source = assembly_statements(HELPER_SOURCE)
+    boot_source = assembly_statements(BOOT_SOURCE)
     symbols = symbol_map(PRESENTATION_MAP.read_text(encoding="ascii"))
     layout = json.loads(LAYOUT.read_text(encoding="ascii"))
     presentation_layout = json.loads(PRESENTATION_LAYOUT.read_text(encoding="ascii"))
@@ -524,7 +533,7 @@ def main() -> None:
                          r"lda\s+#\$34\s+sta\s+PAR5\s+jsr\s+PRESENTATION_ATTRACT_OVERLAY",
                          hold_attract):
             raise SystemExit("presentation flow proof: Attract hydration does not reset actor refreshes")
-    menu_source = (ROOT / "src/shared_text_stage.inc").read_text(encoding="ascii")
+    menu_source = assembly_statements(ROOT / "src/shared_text_stage.inc")
     if "menu_attract_rows" not in menu_source or "menu_start_free" not in menu_source:
         raise SystemExit(
             "presentation flow proof: authored Attract menu is not wired"

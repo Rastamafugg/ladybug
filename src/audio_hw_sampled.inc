@@ -3,7 +3,7 @@
 ; === Workspace ===
 ; Name: AUDIO_FIRQ_RAM
 ; Type: Workspace
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Fixed destination of the sampled fast interrupt routine.
 ; Deep dive: audio-events-and-backends
 ; Reads: Live timer vector
@@ -15,7 +15,7 @@ AUDIO_FIRQ_RAM   equ $FE90
 ; === Variable ===
 ; Name: AUDIO_FIRQ_PHASE
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: 16-bit phase accumulator for the sample oscillator.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident FIRQ template and pause save
@@ -27,7 +27,7 @@ AUDIO_FIRQ_PHASE equ $FEC0
 ; === Variable ===
 ; Name: AUDIO_FIRQ_STEP
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: 16-bit phase increment consumed on each sample interrupt.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident FIRQ template and pause save
@@ -39,7 +39,7 @@ AUDIO_FIRQ_STEP  equ $FEC2
 ; === Variable ===
 ; Name: AUDIO_FIRQ_LEVEL
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Amplitude scale or one-bit output mask used by the current waveform.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident FIRQ template and pause save
@@ -51,7 +51,7 @@ AUDIO_FIRQ_LEVEL equ $FEC4
 ; === Variable ===
 ; Name: AUDIO_FIRQ_BIAS
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Triangle output offset used to center the scaled sample.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident triangle waveform and pause save
@@ -63,7 +63,7 @@ AUDIO_FIRQ_BIAS  equ $FEC5
 ; === Workspace ===
 ; Name: AUDIO_FIRQ_JUMP
 ; Type: Workspace
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Fixed RAM vector stub populated with JMP to the copied handler.
 ; Deep dive: audio-events-and-backends
 ; Reads: Fast interrupt vector path
@@ -75,7 +75,7 @@ AUDIO_FIRQ_JUMP  equ $FEF4
 ; === Variable ===
 ; Name: GIME_FIRQEN
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: GIME fast interrupt source status and enable port.
 ; Deep dive: audio-events-and-backends
 ; Reads: Init, mute and sample interrupt acknowledge pending events
@@ -87,7 +87,7 @@ GIME_FIRQEN      equ $FF93
 ; === Variable ===
 ; Name: GIME_INIT1
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: GIME timer clock select and memory task control.
 ; Deep dive: audio-events-and-backends
 ; Reads: None in audio
@@ -99,7 +99,7 @@ GIME_INIT1       equ $FF91
 ; === Variable ===
 ; Name: GIME_TIMER
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: First byte of the two-byte GIME timer reload.
 ; Deep dive: audio-events-and-backends
 ; Reads: None in audio
@@ -111,7 +111,7 @@ GIME_TIMER       equ $FF94
 ; === Variable ===
 ; Name: AUDIO_TIMER_RELOAD
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Reload constant for the fast sample timer.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled driver init
@@ -123,7 +123,7 @@ AUDIO_TIMER_RELOAD equ 893
 ; === Variable ===
 ; Name: AUDIO_PIA_B
 ; Type: Variable
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: PIA2 port B address for sampled one-bit sound.
 ; Deep dive: audio-events-and-backends
 ; Reads: One-bit init, mute and sample routine
@@ -136,7 +136,7 @@ AUDIO_PIA_B      equ $FF22
 ; === Subroutine ===
 ; Name: audio_driver_init
 ; Type: Subroutine
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Install the selected resident sample interrupt template and start its timer.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
@@ -204,7 +204,7 @@ audio_firq_copy
 ; === Subroutine ===
 ; Name: audio_driver_mute
 ; Type: Subroutine
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Stop sampled interrupts and drive the selected output to silence.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -246,7 +246,7 @@ audio_driver_mute
 ; === Subroutine ===
 ; Name: audio_hw_publish
 ; Type: Subroutine
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Hand one coherent level and phase step to the resident sample handler.
 ; Deep dive: audio-events-and-backends
 ; Arguments: None
@@ -315,7 +315,7 @@ audio_sample_publish_step
 ; === Subroutine ===
 ; Name: AUDIO_FIRQ_TEMPLATE
 ; Type: Subroutine
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Generate the position-independent sampled timer interrupt body.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Macro argument 1 selects triangle, 0 selects square where supported
@@ -378,7 +378,7 @@ AUDIO_FIRQ_TEMPLATE macro
 ; === Table ===
 ; Name: audio_firq_bytes
 ; Type: Table
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Executable byte template for triangle or one-bit output.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled driver installer
@@ -396,7 +396,7 @@ audio_firq_end
 ; === Table ===
 ; Name: audio_firq_square
 ; Type: Table
-; Category: Sampled audio output
+; Category: sampled-audio-output
 ; Summary: Executable byte template for square sampled output.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled driver installer

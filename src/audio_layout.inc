@@ -2,7 +2,7 @@
 ; === Variable ===
 ; Name: AUDIO_ACTIVE_PAGE
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Physical page currently selected for banked audio.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident gateways and audio switch paths
@@ -14,7 +14,7 @@ AUDIO_ACTIVE_PAGE      equ $02BE
 ; === Workspace ===
 ; Name: AUDIO_GUARD_RAM
 ; Type: Workspace
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Resident address for the copied audio completion guard.
 ; Deep dive: audio-events-and-backends
 ; Reads: Transition callers
@@ -26,7 +26,7 @@ AUDIO_GUARD_RAM        equ $02BF
 ; === Workspace ===
 ; Name: AUDIO_SERVICE_GATEWAY
 ; Type: Workspace
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Resident address for the copied phase gate and bank-restoring return.
 ; Deep dive: audio-events-and-backends
 ; Reads: Foreground tick callers
@@ -38,7 +38,7 @@ AUDIO_SERVICE_GATEWAY  equ $02DD
 ; === Variable ===
 ; Name: AUDIO_SERVICE_GAMEPLAY
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Fixed resident entry inside the audio gate that skips phase dispatch.
 ; Deep dive: audio-events-and-backends
 ; Reads: Gameplay callers use this address
@@ -50,7 +50,7 @@ AUDIO_SERVICE_GAMEPLAY equ $02E3
 ; === Variable ===
 ; Name: AUDIO_SERVICE_RETURN
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Fixed resident return entry used when banked audio must restore PAR5.
 ; Deep dive: audio-events-and-backends
 ; Reads: Banked service and initializer use this address
@@ -64,7 +64,7 @@ AUDIO_SERVICE_RETURN   equ $02EC
 ; === Workspace ===
 ; Name: DISK_SELECT_BANK
 ; Type: Workspace
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Resident disk-selector bank-switch entry address.
 ; Deep dive: audio-events-and-backends
 ; Reads: Disk boot selector
@@ -76,7 +76,7 @@ DISK_SELECT_BANK       equ $01E0
 ; === Variable ===
 ; Name: DISK_BUILD_FLAG
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Cookie indicating whether the retained disk sound inventory is valid.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sound Options and disk selection
@@ -88,7 +88,7 @@ DISK_BUILD_FLAG        equ $01F0
 ; === Variable ===
 ; Name: SOUND_DETECTED_MASK
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Bit set of detected disk audio backends.
 ; Deep dive: audio-events-and-backends
 ; Reads: Options sound selection
@@ -100,7 +100,7 @@ SOUND_DETECTED_MASK    equ $01F1
 ; === Table ===
 ; Name: SOUND_BACKEND_PAGES
 ; Type: Table
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Seven physical audio page bytes indexed by backend ID.
 ; Deep dive: audio-events-and-backends
 ; Reads: Disk audio selection and Options
@@ -112,7 +112,7 @@ SOUND_BACKEND_PAGES    equ $01F2
 ; === Table ===
 ; Name: SOUND_BACKEND_SLOTS
 ; Type: Table
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Seven Multi-Pak Interface slot bytes indexed by backend ID.
 ; Deep dive: audio-events-and-backends
 ; Reads: Disk audio selection and Options
@@ -125,7 +125,7 @@ SOUND_BACKEND_SLOTS    equ $01F9
 ; === Variable ===
 ; Name: MENU_SOUND_MODE
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Validated active sound backend ID on disk.
 ; Deep dive: audio-events-and-backends
 ; Reads: Options sound provider
@@ -138,7 +138,7 @@ MENU_SOUND_MODE       equ $02D9
 ; === Variable ===
 ; Name: MENU_SOUND_WAVE
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Sampled waveform preference.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled driver initialization and publication
@@ -151,7 +151,7 @@ MENU_SOUND_WAVE equ $02DA
 ; === Variable ===
 ; Name: MENU_SOUND_OCTAVE
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Sampled pitch offset preference.
 ; Deep dive: audio-events-and-backends
 ; Reads: Sampled publication
@@ -164,7 +164,7 @@ MENU_SOUND_OCTAVE equ $02DB
 ; === Variable ===
 ; Name: MENU_SOUND_MIX
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Software mixer preference.
 ; Deep dive: audio-events-and-backends
 ; Reads: audio_mix
@@ -177,7 +177,7 @@ MENU_SOUND_MIX equ $01EF
 ; === Variable ===
 ; Name: AUDIO_INIT_BANKED
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Fixed initialization vector address in each mapped backend.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident audio switch and pause code
@@ -189,7 +189,7 @@ AUDIO_INIT_BANKED     equ $A003
 ; === Variable ===
 ; Name: AUDIO_MUTE_BANKED
 ; Type: Variable
-; Category: Audio memory layout
+; Category: audio-memory-layout
 ; Summary: Fixed mute vector address in each mapped backend.
 ; Deep dive: audio-events-and-backends
 ; Reads: Resident audio switch and pause code

@@ -4,7 +4,7 @@
 ; === Workspace ===
 ; Name: BOOT_LOADING_IRQ
 ; Type: Workspace
-; Category: Loading
+; Category: loading
 ; Summary: Forced-RAM destination for the relocated Loading IRQ image.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: CPU through JT_IRQ.
@@ -17,7 +17,7 @@ BOOT_LOADING_IRQ     equ $FE00
 ; === Workspace ===
 ; Name: BOOT_LOADING_HYDRATE
 ; Type: Workspace
-; Category: Loading
+; Category: loading
 ; Summary: Fixed entry in the copied image for the resident two-surface Attract handoff.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Resident startup.
@@ -30,7 +30,7 @@ BOOT_LOADING_HYDRATE equ $FE60
 ; === Variable ===
 ; Name: BOOT_LOADING_READY
 ; Type: Variable
-; Category: Loading
+; Category: loading
 ; Summary: Indicates that the resident framebuffer IRQ is callable.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_irq.
@@ -43,7 +43,7 @@ BOOT_LOADING_READY   equ $FE8B
 ; === Variable ===
 ; Name: BOOT_LOADING_TICKS
 ; Type: Variable
-; Category: Loading
+; Category: loading
 ; Summary: VBORD countdown to the next dot update.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_irq.
@@ -56,7 +56,7 @@ BOOT_LOADING_TICKS   equ $FE8C
 ; === Variable ===
 ; Name: BOOT_LOADING_OFFSET
 ; Type: Variable
-; Category: Loading
+; Category: loading
 ; Summary: Byte offset of the next dot slot in the visible Loading frame.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_irq.
@@ -69,7 +69,7 @@ BOOT_LOADING_OFFSET  equ $FE8D
 ; === Workspace ===
 ; Name: BOOT_LOADING_DOT
 ; Type: Workspace
-; Category: Loading
+; Category: loading
 ; Summary: Two raster bytes copied from the generated Loading image.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: boot_loading_irq.
@@ -82,7 +82,7 @@ BOOT_LOADING_DOT     equ $FE8E
 ; === Variable ===
 ; Name: BOOT_LOADING_OWNER
 ; Type: Variable
-; Category: Loading
+; Category: loading
 ; Summary: Resident direct-page flag for the cold Attract hydration owner.
 ; Deep dive: boot-and-bank-mapping
 ; Reads: Resident presentation startup.

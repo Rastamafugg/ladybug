@@ -6,7 +6,7 @@
 ; === Variable ===
 ; Name: OPTIONS_RUNTIME_ADDRESS
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Base of the Options tail in the page-$24 PAR5 window.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Options assembly and loader.
@@ -19,7 +19,7 @@ OPTIONS_RUNTIME_ADDRESS equ $BCD0
 ; === Variable ===
 ; Name: OPTIONS_RUNTIME_LIMIT
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Exclusive upper bound of the Options tail.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Capacity and layout checks.
@@ -32,7 +32,7 @@ OPTIONS_RUNTIME_LIMIT   equ $BF80
 ; === Variable ===
 ; Name: OPTIONS_PAINT_EXEC
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Fixed first jump vector of the Options image.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: High Score helper.
@@ -45,7 +45,7 @@ OPTIONS_PAINT_EXEC      equ OPTIONS_RUNTIME_ADDRESS
 ; === Variable ===
 ; Name: OPTIONS_CYCLE_EXEC
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Fixed second jump vector of the Options image.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: High Score helper.
@@ -58,7 +58,7 @@ OPTIONS_CYCLE_EXEC      equ OPTIONS_RUNTIME_ADDRESS+3
 ; === Variable ===
 ; Name: SOUND_FIRST
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: First semantic Sound row ID.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound navigation and painters.
@@ -71,7 +71,7 @@ SOUND_FIRST             equ 8
 ; === Variable ===
 ; Name: SOUND_LAST
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Last semantic Sound row ID, reserved for BACK.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Sound navigation and painters.
@@ -84,7 +84,7 @@ SOUND_LAST              equ 12
 ; === Variable ===
 ; Name: SOUND_PANEL_PAGE
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Physical page used by the separate Sound panel painter.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Options Sound panel mapper.
@@ -97,7 +97,7 @@ SOUND_PANEL_PAGE        equ $1F
 ; === Variable ===
 ; Name: SOUND_PANEL_PAINT
 ; Type: Variable
-; Category: Fixed Options interface
+; Category: fixed-options-interface
 ; Summary: Sound panel executable entry address through PAR4.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: Options tail and Sound panel assembly.

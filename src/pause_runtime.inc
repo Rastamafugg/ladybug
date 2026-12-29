@@ -4,7 +4,7 @@
 ; === Workspace ===
 ; Name: KB_ROWS
 ; Type: Workspace
-; Category: Input
+; Category: input
 ; Summary: Eight bytes of active-high keyboard row masks, indexed by scanned column.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_key_down.
@@ -17,7 +17,7 @@ KB_ROWS equ $028E
 ; === Table ===
 ; Name: KB_BIND
 ; Type: Table
-; Category: Input
+; Category: input
 ; Summary: Packed switch numbers for the five current gameplay bindings.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_prime.
@@ -30,7 +30,7 @@ KB_BIND equ $0287
 ; === Variable ===
 ; Name: KB_DOWN
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Bit mask of gameplay controls held in the current physical scan.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Normal keyboard scanner.
@@ -43,7 +43,7 @@ KB_DOWN equ $0296
 ; === Variable ===
 ; Name: KB_PREV
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Previous held gameplay mask used to detect new input edges.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Normal keyboard scanner.
@@ -56,7 +56,7 @@ KB_PREV equ $0297
 ; === Variable ===
 ; Name: KB_MENU_PREV
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Previous physical menu-key mask.
 ; Deep dive: scores-turns-and-pause
 ; Reads: Normal keyboard scanner.
@@ -69,7 +69,7 @@ KB_MENU_PREV equ $028C
 ; === Variable ===
 ; Name: KB_WORK
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Current physical menu-key mask shared with the normal scan.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_check, pause_run and pause_prime.
@@ -86,7 +86,7 @@ PAR_EXEC equ $FFA0
 ; === Subroutine ===
 ; Name: pause_check
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Consume the physical BREAK history and open Pause only on an eligible rising edge.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: PAR4 maps page $27. KB_WORK contains the current physical scan.
@@ -125,7 +125,7 @@ pause_no_open
 ; === Subroutine ===
 ; Name: pause_run
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Freeze the committed gameplay frame, run the pause menu on C, and restore scanout.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: Entered from pause_check after an eligible BREAK edge.
@@ -239,7 +239,7 @@ pause_close_prime
 ; === Subroutine ===
 ; Name: pause_publish
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Submit a private pause display operation and wait for its IRQ acknowledgment.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A = scanout high byte, or 1 for an options repaint.
@@ -265,7 +265,7 @@ pause_publish_wait
 ; === Subroutine ===
 ; Name: pause_irq
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Service a pause-only VBLANK request without running the normal frame clock.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: Called by the resident paused IRQ path with page $27 mapped.
@@ -301,7 +301,7 @@ pause_irq_done
 ; === Subroutine ===
 ; Name: pause_copy_front
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Copy the 30,720 visible bytes of committed FRONT to surface C.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: FB_FRONT_ID selects the committed source.
@@ -353,7 +353,7 @@ pause_copy_loop
 ; === Subroutine ===
 ; Name: pause_paint
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Compose the 7-by-10 tile dialog, title and choices over surface C.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: The frozen FRONT copy is installed on C.
@@ -437,7 +437,7 @@ pause_paint_store
 ; === Subroutine ===
 ; Name: pause_paint_options
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Paint Resume and Quit with selection-dependent pens.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: pause_selection = 0 for Resume or 1 for Quit.
@@ -472,7 +472,7 @@ pause_quit_pen
 ; === Subroutine ===
 ; Name: pause_text
 ; Type: Subroutine
-; Category: Pause
+; Category: pause
 ; Summary: Render one terminated string using the shared mask renderer on C.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A = pen, X = destination, U = glyph stream.
@@ -519,7 +519,7 @@ pause_text_done
 ; === Subroutine ===
 ; Name: pause_scan
 ; Type: Subroutine
-; Category: Input
+; Category: input
 ; Summary: Scan the physical keyboard matrix and construct the pause key mask.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -571,7 +571,7 @@ pause_scan_next
 ; === Subroutine ===
 ; Name: pause_key_down
 ; Type: Subroutine
-; Category: Input
+; Category: input
 ; Summary: Decode one packed switch number and test the corresponding row bit.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: A = column times 8 plus row.
@@ -601,7 +601,7 @@ pause_key_down
 ; === Subroutine ===
 ; Name: pause_prime
 ; Type: Subroutine
-; Category: Input
+; Category: input
 ; Summary: Synchronize normal input histories before the foreground unfreezes.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -647,7 +647,7 @@ pause_prime_next
 ; === Subroutine ===
 ; Name: pause_audio_suspend
 ; Type: Subroutine
-; Category: Audio
+; Category: audio
 ; Summary: Capture oscillator bytes and mute the selected backend.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -673,7 +673,7 @@ pause_audio_suspend
 ; === Subroutine ===
 ; Name: pause_audio_resume
 ; Type: Subroutine
-; Category: Audio
+; Category: audio
 ; Summary: Rearm the sampled backend if selected, then restore output from frozen cue state.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: Saved oscillator bytes are available.
@@ -716,7 +716,7 @@ pause_audio_mix
 ; === Subroutine ===
 ; Name: pause_audio_abort
 ; Type: Subroutine
-; Category: Audio
+; Category: audio
 ; Summary: Reset the active backend and mute it on Quit.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -744,7 +744,7 @@ pause_audio_abort
 ; === Subroutine ===
 ; Name: pause_audio_copy
 ; Type: Subroutine
-; Category: Audio
+; Category: audio
 ; Summary: Copy the six-byte sampled oscillator state between RAM owners.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: X = source, Y = destination, caller masks FIRQ.
@@ -768,7 +768,7 @@ pause_audio_copy_byte
 ; === Variable ===
 ; Name: pause_selection
 ; Type: Variable
-; Category: Pause
+; Category: pause
 ; Summary: Selected option for the current pause transaction.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_run and pause_paint_options.
@@ -781,7 +781,7 @@ pause_selection fcb 0
 ; === Variable ===
 ; Name: pause_previous
 ; Type: Variable
-; Category: Input
+; Category: input
 ; Summary: Previous physical pause key mask for rising-edge detection.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_run.
@@ -794,7 +794,7 @@ pause_previous fcb 0
 ; === Variable ===
 ; Name: pause_result
 ; Type: Variable
-; Category: Pause
+; Category: pause
 ; Summary: Return value kept while the saved mapping words are popped.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_run.
@@ -807,7 +807,7 @@ pause_result fcb 0
 ; === Workspace ===
 ; Name: pause_oscillator
 ; Type: Workspace
-; Category: Audio
+; Category: audio
 ; Summary: Six-byte saved sampled oscillator state.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_audio_resume.
@@ -820,7 +820,7 @@ pause_oscillator rmb 6
 ; === Table ===
 ; Name: pause_switches
 ; Type: Table
-; Category: Input
+; Category: input
 ; Summary: Matrix switch numbers for the two directions, Enter and BREAK.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_scan.
@@ -833,7 +833,7 @@ pause_switches fcb 27,35,6,22
 ; === Table ===
 ; Name: pause_key_bits
 ; Type: Table
-; Category: Input
+; Category: input
 ; Summary: Physical pause mask bits in switch-table order.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_scan.
@@ -846,7 +846,7 @@ pause_key_bits fcb 1,2,16,32
 ; === Table ===
 ; Name: pause_bits
 ; Type: Table
-; Category: Input
+; Category: input
 ; Summary: One-hot masks for keyboard rows and bound controls.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_key_down and pause_prime.
@@ -859,7 +859,7 @@ pause_bits fcb 1,2,4,8,16,32,64,128
 ; === Table ===
 ; Name: pause_blank
 ; Type: Table
-; Category: Rendering
+; Category: rendering
 ; Summary: Eight zero raster masks for a blank dialog tile.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_paint.
@@ -873,7 +873,7 @@ pause_blank zmb 8
 ; === Subroutine ===
 ; Name: pause_menu_repeat
 ; Type: Subroutine
-; Category: Input
+; Category: input
 ; Summary: Inject accelerating repeat edges for a single held direction on supported menus.
 ; Deep dive: scores-turns-and-pause
 ; Arguments: None
@@ -936,7 +936,7 @@ pause_menu_repeat_reset
 ; === Table ===
 ; Name: pause_menu_repeat_delays
 ; Type: Table
-; Category: Input
+; Category: input
 ; Summary: Delays in input scans between synthesized direction edges.
 ; Deep dive: scores-turns-and-pause
 ; Reads: pause_menu_repeat.

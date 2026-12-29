@@ -1,14 +1,4 @@
 ; Isolated active phase: demo prefix $0300-$038E remains intact.
-; DOC-002 source-contract mirror contract check_stage_clear profile=state: Set STAGE_PENDING once when DOTS_LEFT and BONUS_LEFT are both zero.
-; DOC-002 source-contract mirror contract add_special_score profile=state: Flag the SPECIAL intermission in PRES_INTERMISSION; the 100,000-point bonus is awarded upon coin arrival.
-; DOC-002 source-contract mirror contract extra_complete profile=state: Flag the EXTRA intermission in PRES_INTERMISSION and request stage transition; progress clears and Cue 10/life award occur in intermission_runtime.
-; DOC-002 source-contract mirror profile state Inputs: Current authoritative gameplay or presentation state; register arguments are named by the routine label and immediate caller
-; DOC-002 source-contract mirror profile state Outputs: Updated authoritative state and condition codes used by the immediate caller
-; DOC-002 source-contract mirror profile state Clobbers: A, B, D, X, Y, U, and condition codes unless a narrower source-local header is present
-; DOC-002 source-contract mirror profile state Reads: Owned direct-page and page-$34 state needed for the operation
-; DOC-002 source-contract mirror profile state Writes: Only the owned state fields and render intents required by the operation
-; DOC-002 source-contract mirror profile state Side effects: May enqueue rendering work but does not publish FRONT
-; DOC-002 source-contract mirror profile state Invariants: Authoritative state changes precede their render intents; framebuffer publication remains IRQ-owned
         pragma 6809
         include "adaptive_interface.inc"
         include "adaptive_reference.inc"
@@ -18,7 +8,7 @@
 ; === Workspace ===
 ; Name: HISTORY_A
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Framebuffer A retained damage history: eight eighteen-byte records (144 bytes).
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce for owner zero.
@@ -31,7 +21,7 @@ HISTORY_A equ $BC04
 ; === Workspace ===
 ; Name: HISTORY_B
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Framebuffer B retained damage history: eight eighteen-byte records (144 bytes).
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_reduce for owner one.
@@ -44,7 +34,7 @@ HISTORY_B equ $BC94
 ; === Workspace ===
 ; Name: STATE
 ; Type: Workspace
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Thirty-two-byte adaptive clock, cadence, journal-count and reducer workspace.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Adaptive scheduler and foreground bindings.
@@ -57,7 +47,7 @@ STATE equ $BD24
 ; === Variable ===
 ; Name: AD_END_TIME
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Active alias of AD_END: completion word and temporary high-byte stage marker.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_work.
@@ -70,7 +60,7 @@ AD_END_TIME equ $BD2E
 ; === Variable ===
 ; Name: AD_DUE_TIME
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Active alias of the next composition deadline word at STATE+12.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Scheduler admission.
@@ -83,7 +73,7 @@ AD_DUE_TIME equ $BD30
 ; === Variable ===
 ; Name: AD_FAULT_BYTE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Active alias of latched scheduler fault byte at STATE+22.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Scheduler admission.
@@ -96,7 +86,7 @@ AD_FAULT_BYTE equ $BD3A
 ; === Variable ===
 ; Name: AD_COUNT_A_ACTIVE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Active alias of owner A retained-record count at STATE+20.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_work capacity reservation.
@@ -109,7 +99,7 @@ AD_COUNT_A_ACTIVE equ $BD38
 ; === Variable ===
 ; Name: AD_COUNT_B_ACTIVE
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Active alias of owner B retained-record count at STATE+21.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_work capacity reservation.
@@ -122,7 +112,7 @@ AD_COUNT_B_ACTIVE equ $BD39
 ; === Variable ===
 ; Name: PRES_TIMER
 ; Type: Variable
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Word elapsed demo logical-tick counter in presentation direct-page state.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: Demo end admission.
@@ -146,7 +136,7 @@ PRES_TIMER equ $00B0
 ; === Subroutine ===
 ; Name: check_stage_clear
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Request one stage handoff when neither dots nor bonuses remain.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Current STAGE_PENDING, DOTS_LEFT and BONUS_LEFT.
@@ -172,7 +162,7 @@ csc_done
 ; === Subroutine ===
 ; Name: add_special_score
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Select the SPECIAL intermission without awarding its deferred coin bonus here.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Completed SPECIAL word.
@@ -192,7 +182,7 @@ add_special_score
 ; === Subroutine ===
 ; Name: extra_complete
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Select the EXTRA intermission and request the stage-transition path.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Completed EXTRA word.
@@ -213,7 +203,7 @@ extra_complete
 ; === Subroutine ===
 ; Name: adaptive_work
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Service foreground audio/input, accumulate damage and finish a coherent BACK image.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Active gameplay/demo state and installed adaptive vectors.
@@ -297,7 +287,7 @@ aw_fault
 ; === Subroutine ===
 ; Name: adaptive_render
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Restore selected-buffer actors, replay retained damage and redraw all actors into BACK.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: BACK is available; selected owner history and current actor state valid.
@@ -336,7 +326,7 @@ ar_bad
 ; === Subroutine ===
 ; Name: adaptive_audio_binding
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Invoke the banked audio action and restore page-$34 scheduler visibility.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: A = audio action; AUDIO_ACTIVE_PAGE identifies installed audio bank.
@@ -363,7 +353,7 @@ adaptive_audio_binding
 ; === Subroutine ===
 ; Name: adaptive_tick_binding
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Advance one real simulation tick and report whether its transient image must publish.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: AD_SIM_TIME advanced; gameplay or demo phase active.
@@ -465,7 +455,7 @@ atb_demo_end
 ; === Subroutine ===
 ; Name: adaptive_global_binding
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Mask and draw one global damage class while preserving the caller intent flags.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: A = 0 entities, 1 HUD/lives, 2 perimeter reset/multiplier, 3 stage.
@@ -519,7 +509,7 @@ agb_not_stage
 ; === Table ===
 ; Name: agb_masks
 ; Type: Table
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Four three-byte global class masks: entities, HUD/lives, perimeter/multiplier, stage.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_global_binding indexes by three times A.
@@ -537,7 +527,7 @@ agb_masks
 ; === Subroutine ===
 ; Name: adaptive_key_binding
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Draw one latest surviving keyed item through the shared background compositor.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: A = 0 dot, 1 box, 2 letter, 3 primary gate, 4 secondary gate; historical packet loaded.
@@ -607,7 +597,7 @@ akb_finish
 ; === Subroutine ===
 ; Name: adaptive_draw_hud_intents
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Translate restored gameplay HUD damage into selective shared HUD draw groups.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Player HUD snapshot captured; render flag/letter payload selects affected groups.
@@ -665,7 +655,7 @@ adhi_done
 ; === Table ===
 ; Name: akb_masks
 ; Type: Table
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Four two-byte keyed masks: dot, box, letter and explicit gate.
 ; Deep dive: adaptive-frame-scheduling
 ; Reads: adaptive_key_binding indexes by twice the normalized class.
@@ -681,7 +671,7 @@ akb_masks
 ; === Subroutine ===
 ; Name: pickup_key_prepare
 ; Type: Subroutine
-; Category: Adaptive scheduling
+; Category: adaptive-scheduling
 ; Summary: Repair removed pickup coverage, intersecting settled gates and structural nest intent.
 ; Deep dive: adaptive-frame-scheduling
 ; Arguments: Historical dot/pickup key loaded; pickup helpers identify removed coverage.

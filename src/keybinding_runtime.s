@@ -1,21 +1,3 @@
-; DOC-002 source-contract mirror contract key_service profile=keybindings: Dispatch physical input, authored menu painting, capture navigation or default initialization.
-; DOC-002 source-contract mirror contract key_init profile=keybindings: Restore five gameplay defaults and initialize physical-input history and wake state.
-; DOC-002 source-contract mirror contract key_scan profile=keybindings: Sample eight physical columns, latch fresh wake edges, and produce held actions and menu edges.
-; DOC-002 source-contract mirror contract key_down profile=keybindings: Test one column-times-eight-plus-row physical switch while preserving caller indexes.
-; DOC-002 source-contract mirror contract key_capture profile=keybindings: Reject conflicting or ambiguous keys and consume accepted or cancelled capture through release.
-; DOC-002 source-contract mirror contract key_tick profile=keybindings: Navigate five gameplay actions and BACK with wrap-around, or begin waiting for a replacement switch.
-; DOC-002 source-contract mirror contract key_paint profile=keybindings: Repaint all hydrated rows or only the previous and current selected rows for the prepared owner.
-; DOC-002 source-contract mirror contract key_waiting profile=keybindings: Report whether the current row owns active capture parentheses.
-; DOC-002 source-contract mirror contract key_name profile=keybindings: Resolve a physical switch to its single glyph or descriptive key name.
-; DOC-002 source-contract mirror contract key_text profile=keybindings: Paint an authored length-delimited glyph run.
-; DOC-002 source-contract mirror contract key_char profile=keybindings: Paint one source glyph through the resident shared mask renderer.
-; DOC-002 source-contract mirror profile keybindings Inputs: Physical CoCo switch columns, session bindings, capture state and prepared menu BACK; B selects scan, paint, menu tick or reset.
-; DOC-002 source-contract mirror profile keybindings Outputs: Five held gameplay actions, fresh fixed menu edges, retained bindings or selected menu pixels; menu tick returns B=$FF to retain or B=6 to return.
-; DOC-002 source-contract mirror profile keybindings Clobbers: A, B, D, X, Y, U and condition codes except source-preserved registers; every stack return is balanced.
-; DOC-002 source-contract mirror profile keybindings Reads: PIA keyboard rows, current screen ID from the generated presentation map, retired-boot-area bindings/capture state, immutable font masks and authored key-name/menu records.
-; DOC-002 source-contract mirror profile keybindings Writes: Unbanked low RAM $0287-$029A and menu-owned edge/selection/dirty bytes; prepared BACK pixels and module-local owner selection cache.
-; DOC-002 source-contract mirror profile keybindings Side effects: Capture suppresses global and local consumers through accepted-key release; painting calls the resident mask renderer without changing PAR5.
-; DOC-002 source-contract mirror profile keybindings Invariants: The page-$3D stream places key_service at generated KEY_SERVICE_EXEC=max($BA00,audio runtime end); caller gateway restores its PAR5; bindings reset at startup and never persist to storage.
 ; @audit {"id":"session-key-state","kind":"scratch","symbol":"KB_BIND","width":20,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"session keybinding input/capture","initialization":"five editable bytes at $0287-$028B; fixed-menu held state uses reserved $028C; $028D holds foreground wake latch, scan-prime, joystick sample and previous joystick direction bits; key_init clears keyboard history before startup input","lifetime":"Boot descriptors retire before initialization. Bindings and previous physical samples retain between scans; page-$24 menu scan consumes the wake latch; joystick sample bit is transient","clobbers":"Key service owns $0287-$029A; page-$24 menu scan also updates $028D and main.s reads its wake-only bit; main.s consumes only the first four movement bits; A fresh live ACTION edge latches a skull drop when inventory is available; $028C tracks fixed arrows, Enter and Back across phases; $DF is updated only during menu screens so name-entry row state remains owned by the name renderer; ","reference_modules":["keybinding-runtime","two-player-runtime"]}
 ; RSCH-014 C3 prototype extension: menu edges track physical state in all phases.
 ; Source edit is isolated research, not the approved repair implementation.
@@ -41,7 +23,7 @@ PRESENTATION_NAME_ENTRY_DATA equ 0
 ; === Workspace ===
 ; Name: KB_BIND
 ; Type: Workspace
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Five gameplay switch IDs in action order.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: key_scan, capture duplicate checks, and key_paint.
@@ -55,7 +37,7 @@ KB_BIND equ $0287
 ; === Variable ===
 ; Name: KB_WAKE
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Wake latch and keyboard or joystick edge history bits.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Keyboard scan and presentation wake checks.
@@ -69,7 +51,7 @@ KB_WAKE equ $028D
 ; === Workspace ===
 ; Name: KB_ROWS
 ; Type: Workspace
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Eight physical keyboard sample bytes in column order.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: key_down, fixed menu decoder, capture, and wake edge detector.
@@ -84,7 +66,7 @@ KB_MENU_LAST equ 5
 ; === Variable ===
 ; Name: KB_MENU_PREV
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Previous fixed menu held mask.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Keyboard scan edge derivation.
@@ -98,7 +80,7 @@ KB_FIXED_ENTER equ 6
 ; === Variable ===
 ; Name: KB_DOWN
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Current five-bit gameplay held mask.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Gameplay input integration and edge calculation.
@@ -111,7 +93,7 @@ KB_DOWN equ $0296
 ; === Variable ===
 ; Name: KB_PREV
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Previous five-bit gameplay held mask.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Gameplay edge calculation.
@@ -124,7 +106,7 @@ KB_PREV equ $0297
 ; === Variable ===
 ; Name: KB_STATE
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Capture state for the selected binding.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: key_scan, key_capture, key_tick, and key_waiting.
@@ -137,7 +119,7 @@ KB_STATE equ $0298
 ; === Variable ===
 ; Name: KB_CAND
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Single candidate switch ID during capture.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Ambiguity detector and duplicate check.
@@ -150,7 +132,7 @@ KB_CAND equ $0299
 ; === Variable ===
 ; Name: KB_WORK
 ; Type: Variable
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Phase-local keyboard scratch byte.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: Key scan and key painter.
@@ -164,7 +146,7 @@ KB_WORK equ $029A
 ; === Subroutine ===
 ; Name: key_service
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Dispatch the keyboard service operation from its fixed banked entry.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: B=0 scan, 1 paint, 2 tick, any other value initialize.
@@ -187,7 +169,7 @@ key_service
 ; === Subroutine ===
 ; Name: key_init
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Initialize default bindings and start with empty input and paint history.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -231,7 +213,7 @@ ki_wake_rows
 ; === Table ===
 ; Name: key_defaults
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Default physical switch IDs for the five gameplay actions.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: key_init.
@@ -245,7 +227,7 @@ key_defaults
 ; === Subroutine ===
 ; Name: key_scan
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Read all eight physical keyboard columns and derive wake, gameplay, and fixed menu input.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -411,7 +393,7 @@ ks_done
 ; === Table ===
 ; Name: key_bits
 ; Type: Table
-; Category: Authored display and input data
+; Category: authored-display-and-input-data
 ; Summary: Single-bit masks ordered from low to high bit.
 ; Deep dive: generated-data-and-fixed-interfaces
 ; Reads: key_down and key_scan.
@@ -425,7 +407,7 @@ key_bits
 ; === Subroutine ===
 ; Name: key_down
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Test a single physical switch in the sampled rows.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: A=column times eight plus row.
@@ -455,7 +437,7 @@ key_down
 ; === Subroutine ===
 ; Name: key_capture
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Wait for release, accept a unique replacement, or cancel and consume the final release.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -551,7 +533,7 @@ kc_cancel
 ; === Subroutine ===
 ; Name: key_tick
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Move the keybinding cursor, request capture, or return to Options.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -614,7 +596,7 @@ kt_back
 ; === Subroutine ===
 ; Name: key_paint
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Redraw keybinding labels and right-aligned names for the prepared framebuffer owner.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -717,7 +699,7 @@ kp_next
 ; === Subroutine ===
 ; Name: key_waiting
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Test whether this row should paint capture parentheses.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: None
@@ -748,7 +730,7 @@ kw_done
 ; === Subroutine ===
 ; Name: key_name
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Resolve a switch ID to a length-delimited glyph run.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: A=physical switch ID.
@@ -781,7 +763,7 @@ kn_named
 ; === Subroutine ===
 ; Name: key_text
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Draw a positive-length authored key label or value.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Y=glyph bytes, B=count, X=destination, $29=colour.
@@ -803,7 +785,7 @@ key_text
 ; === Subroutine ===
 ; Name: key_char
 ; Type: Subroutine
-; Category: Presentation
+; Category: presentation
 ; Summary: Translate an authored key glyph into the resident mask renderer's glyph code.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: A=source glyph, X=destination, $29=colour.
@@ -829,7 +811,7 @@ key_char
 ; === Workspace ===
 ; Name: key_painted_select
 ; Type: Workspace
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: Three owner-local last-painted selection bytes.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: key_paint.
@@ -843,7 +825,7 @@ key_painted_select
 ; === Workspace ===
 ; Name: key_single
 ; Type: Workspace
-; Category: Keyboard state
+; Category: keyboard-state
 ; Summary: One-glyph return buffer for direct switch names.
 ; Deep dive: screen-flow-and-intermissions
 ; Reads: key_text via key_name.
