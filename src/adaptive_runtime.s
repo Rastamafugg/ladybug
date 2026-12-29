@@ -559,7 +559,7 @@ ar_clear
 ; Reads: AD_FAULT, pending/commit counters, FRAMES, AD_LAST/DEBT/DUE, counts and PRES_MODE.
 ; Writes: Scheduler timestamps, debt, batch/barrier/fault fields, both histories and current intents.
 ; Side effects: Calls simulation and appends each resulting intent to both owners.
-; Invariants: Never runs ahead of pending publication; this source budgets two ticks, not the historical four.
+; Invariants: The two-tick budget stops at a pending publication.
 ; Other entry points: None
 ; === End ===
 adaptive_batch

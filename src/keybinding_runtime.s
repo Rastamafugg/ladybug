@@ -1,7 +1,7 @@
 ; @audit {"id":"session-key-state","kind":"scratch","symbol":"KB_BIND","width":20,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"session keybinding input/capture","initialization":"five editable bytes at $0287-$028B; fixed-menu held state uses reserved $028C; $028D holds foreground wake latch, scan-prime, joystick sample and previous joystick direction bits; key_init clears keyboard history before startup input","lifetime":"Boot descriptors retire before initialization. Bindings and previous physical samples retain between scans; page-$24 menu scan consumes the wake latch; joystick sample bit is transient","clobbers":"Key service owns $0287-$029A; page-$24 menu scan also updates $028D and main.s reads its wake-only bit; main.s consumes only the first four movement bits; A fresh live ACTION edge latches a skull drop when inventory is available; $028C tracks fixed arrows, Enter and Back across phases; $DF is updated only during menu screens so name-entry row state remains owned by the name renderer; ","reference_modules":["keybinding-runtime","two-player-runtime"]}
-; RSCH-014 C3 prototype extension: menu edges track physical state in all phases.
-; Source edit is isolated research, not the approved repair implementation.
-; Loaded after the unchanged audio prefix in the existing page-$3D stream.
+; Menu key edges track physical key state across screen transitions.
+; Physical key history persists between menu visits.
+; Loaded after the audio prefix in the page-$3D stream.
 
 ; The banked keyboard service separates physical scan and capture from menu rendering.
 ; The resident gateway owns PAR5 and the low-RAM bindings survive between menu visits.

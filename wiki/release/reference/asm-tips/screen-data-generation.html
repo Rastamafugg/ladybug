@@ -23,7 +23,7 @@
     <section>
       <h2>Compile authored screens into runtime-ready data</h2>
       <p>Ladybug's screen builder reads authored Tiled maps, validates the map and layer contracts, applies supported transforms and palette mappings, packs native tiles, and emits compact tables for 6809 consumers. Presentation generation builds on that compiler to produce shared cold assets, map streams, descriptors, and overlays. Runtime code uses those prepared bytes instead of parsing XML, resolving editor tile IDs, or repeating host-side image transforms during play.</p>
-      <p>This shifts deterministic work to the development machine. It also makes the generated output an explicit interface: assembly consumes stable labels and records, while the builder owns the conversion rules and validation.</p>
+      <p>This shifts deterministic work to the build host. It also makes the generated output an explicit interface: assembly consumes stable labels and records, while the builder owns the conversion rules and validation.</p>
     </section>
 
     <section>

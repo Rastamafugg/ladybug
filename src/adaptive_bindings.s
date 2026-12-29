@@ -1,5 +1,5 @@
-; BUG-058 isolated real-call binding fit; not registered in the game build.
-; Reference symbol include is generated from compression6963da7 maps.
+; Standalone bindings for exercising the gameplay call paths.
+; The reference symbol include is generated from assembler maps.
 ; Assembly validates placement only; phase installers/driver remain unbound.
         pragma 6809
         include "adaptive_reference.inc"

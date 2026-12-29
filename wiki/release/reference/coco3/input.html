@@ -25,7 +25,7 @@
     </header>
 
     <section>
-      <h2>Ladybug control selection — BUG-034</h2>
+      <h2>Ladybug control selection</h2>
       <p>Ladybug defaults to direct CoCo arrow keys. <code>LADYBUG_INPUT=keyboard</code> selects this build explicitly; <code>LADYBUG_INPUT=joystick</code> retains the original right analog joystick implementation. The existing profile selection is independent: use <code>LADYBUG_PROFILE=complete</code> for the complete gameplay build.</p>
       <p>Keyboard acquisition drives PB6/PB5 for Right/Left and PB4/PB3 for Down/Up, reading PA3. It releases the column drive to <code>$FF</code> afterward without writing the audio selector or DAC. Virtual axis values are 0, 32, and 64; the existing resolver cancels opposing keys and prefers horizontal movement on perpendicular ties. Startup automatic movement, manual stop/resume, buffered turns, and name-entry partial steps retain their existing contracts.</p>
       <p>Credit/start scanning in the keyboard build reads only PA4, the number-key row. Left/Right share the same columns as 5/6; accepting all row bits would incorrectly turn arrow presses into credit events. Keyboard scans preserve PIA1 CA2/CB2 and the audio master gate. The run script unmaps keyboard-emulated joysticks so host arrows reach the CoCo keyboard. A gamepad mapped to analog joystick axes is supported only by the opt-in joystick build.</p>
@@ -121,7 +121,7 @@ loop:
     if B == $FC: break                ; saturated
 result = B &gt;&gt; 2                       ; 0..63 position
 </code></pre>
-      <h3>Ladybug Phase 4 configuration</h3>
+      <h3>Ladybug joystick configuration</h3>
       <p>
         The bare-metal implementation configures PIA1 PA as input, PIA1 PB as
         output, and PIA2 PA7-PA2 as output. PIA1 CA2/CB2 use static-output

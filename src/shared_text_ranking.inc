@@ -1,4 +1,4 @@
-; BUG-012 release-profile demo route director, copied to low RAM $0300.
+; Attract demo route director, copied to low RAM $0300.
 
 ; The ranking variant carries both the banked phase helper and the low-RAM overlay.
 ; The assembler chooses one arm at a time. Shared state and callbacks form the interface between them.
@@ -1008,7 +1008,7 @@ highscore_default_name_data
         ifne    PRESENTATION_STAGE_PANEL_ENABLED
         include "ladybug_runtime_symbols.inc"
         rmb     $B080-*
-; BUG-035: called during hidden level-start hydration, before publication.
+; Called during hidden level-start hydration, before publication.
 ; Uses the existing page-$24 helper and resident vegetable sprite/blitter.
 ; === Subroutine ===
 ; Name: stage_panel_draw
@@ -2450,7 +2450,7 @@ cold_ptr
 ; Name: map_back
 ; Type: Subroutine
 ; Category: framebuffer
-; Summary: Map the current BACK owner's framebuffer pages in the inactive historical renderer.
+; Summary: Map the current BACK owner's framebuffer pages in the inactive renderer.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
 ; Returns: A=$3A after remapping.

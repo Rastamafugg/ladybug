@@ -6,9 +6,9 @@ Ladybug is a 6809 assembly-language port of Universal's 1981 arcade game for the
 
 **Status as of 2026-11-25:** The [1.0.0-rc1 release candidate](https://github.com/Rastamafugg/ladybug/releases/tag/1.0.0-rc1) is ready for testing. It includes the full playable game loop:
 
-- **Arcade gameplay & AI:** 24×24 maze, 20 rotating turnstile gates, global Red/Yellow/Blue bonus cycle, `×2`/`×3`/`×5` hearts, `SPECIAL` and `EXTRA` word completions with non-skippable intermissions (`FEAT-011`), all 18 stage vegetables with arcade PROM palettes (`BUG-131`), 8 arcade enemy families (`BUG-125`), exact arcade 8-pixel player–enemy hitbox (`BUG-132`), lossless right-aligned death/angel animation (`BUG-020`), and 1981 arcade 11×11 BFS enemy pursuit AI paired with arcade perimeter timer acceleration (`FEAT-014`).
-- **Options & menus:** Free-start Attract menu (`FEAT-010`), Options menu with right-justified values and tightly-bounded `()` (`FEAT-017`), `DIFFICULTY` (`ARCADE` default / `EASY`), `LIVES` (`01`–`12`), optional repeating `BONUS LIFE` (`OFF` default / `10000`–`50000`, `FEAT-015`), `STARTING LEVEL` (`01`–`255`), configurable `KEYBINDINGS`, Up/Down wrap-around across all menus, ease-in held-key auto-repeat, green Game Over timer border, and Credits v1.0 (`FEAT-016`).
-- **Audio & compatibility:** 18-cue GMC SN76489 sound engine using the standard `$FF40`/`$FF41` register convention (`BUG-113`), pre-release Cue 5 enemy warning siren (`BUG-133`), active score entry flash (`BUG-127`), and isolated wall-cleared High Score Name Entry (`BUG-120`).
+- **Arcade gameplay & AI:** 24×24 maze, 20 rotating turnstile gates, global Red/Yellow/Blue bonus cycle, `×2`/`×3`/`×5` hearts, `SPECIAL` and `EXTRA` word completions with non-skippable intermissions, all 18 stage vegetables with arcade PROM palettes, 8 arcade enemy families, exact arcade 8-pixel player–enemy hitbox, lossless right-aligned death/angel animation, and 1981 arcade 11×11 BFS enemy pursuit AI paired with arcade perimeter timer acceleration.
+- **Options & menus:** Free-start Attract menu, Options menu with right-justified values and tightly-bounded `()`, `DIFFICULTY` (`ARCADE` default / `EASY`), `LIVES` (`01`–`12`), optional repeating `BONUS LIFE` (`OFF` default / `10000`–`50000`), `STARTING LEVEL` (`01`–`255`), configurable `KEYBINDINGS`, Up/Down wrap-around across all menus, ease-in held-key auto-repeat, green Game Over timer border, and Credits v1.0.
+- **Audio & compatibility:** 18-cue GMC SN76489 sound engine using the standard `$FF40`/`$FF41` register convention, enemy release warning siren (cue 5), active score entry flash, and isolated wall-cleared High Score Name Entry.
 - **Remaining work before 1.0.0:** Physical CoCo 3 hardware qualification (and a non-GMC CoCoSDC/floppy build for systems without a GMC) remain open.
 
 ## Play a prebuilt ROM
@@ -65,7 +65,7 @@ The assembly commentary follows Mark Moxon's approach to annotated source. A str
 
 ## Build from source (optional)
 
-Clone the repository in a Linux shell. Windows users can use Ubuntu under WSL. Building requires Git, Python 3, and LWTOOLS (`lwasm`). The [build runbook](wiki/internal/tooling/build-workflow.html) has toolchain notes.
+Clone the repository in a Linux shell. Windows users can use Ubuntu under WSL. Building requires Git, Python 3, and LWTOOLS (`lwasm`).
 
 ```sh
 git clone https://github.com/Rastamafugg/ladybug.git
@@ -104,4 +104,4 @@ python3 scripts/verify_source_documentation.py --site-root build/site
 
 Open `build/site/index.html` to browse the generated listings, symbol ownership, hardware reference and deep dives locally. To host the site, publish the contents of `build/site/` together, including `.nojekyll`. The relative links also work when the site is served under a GitHub Pages repository subpath.
 
-For project background, see the [project wiki](wiki/index.html) and [implementation roadmap](wiki/internal/implementation/roadmap.html).
+See the [release documentation](wiki/release/index.html) and [implementation deep dives](wiki/release/deep-dives/index.html).

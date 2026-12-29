@@ -645,7 +645,7 @@ copy_sparse_done
         rts                       ; Return to the caller.
 copy_sparse_early_done
 
-        ; Expand all page-bounded FEAT-006 streams while cartridge ROM is
+        ; Expand all page-bounded audio streams while cartridge ROM is
         ; still selected. Each descriptor names one source bank interval and
         ; one physical destination page; no runtime decompression remains.
         lbsr    decompress_gmc_streams ; Expand the early GMC streams while retaining staged audio for later.

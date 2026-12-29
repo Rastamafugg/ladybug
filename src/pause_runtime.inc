@@ -1,4 +1,4 @@
-; FEAT-026 private surface-C controller. PAR4=$27 throughout this call.
+; Pause controller for the private surface C. PAR4=$27 throughout this call.
         include "audio_layout.inc"
 
 ; === Workspace ===

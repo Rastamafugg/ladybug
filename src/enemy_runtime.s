@@ -832,7 +832,7 @@ ENEMY_CAPTURE_DIRTY equ $009B
 ; Invariants: Fixed shared RAM alias; use the owner protocol when reading or updating it.
 ; === End ===
 ENTITY_CACHE_COLOR equ $A89C       ; shared sparse-cache colour validity
-; Isolated BUG086 fit candidate: enemy state0 bit0 active, bits4..6 type0..7.
+; Enemy state0 uses bit 0 for active and bits 4..6 for type 0..7.
 ; === Variable ===
 ; Name: ENEMY_NORMAL_CURSOR
 ; Type: Variable

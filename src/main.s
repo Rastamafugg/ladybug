@@ -5,9 +5,9 @@ ADAPTIVE_RENDERING equ 0
 ;==============================================================================
 ; Ladybug — main.s
 ;==============================================================================
-; Phase 4: joystick-driven Lady Bug movement over the authored screen.
+; Lady Bug movement and rendering over the authored maze.
 ;
-; Builds on Phase 2.3 (hi-res 320×192×16 + MMU + palette + IRQ tick) by:
+; The game uses a 320×192, 16-colour display, MMU mapping and an IRQ tick:
 ;   - Compiling tiled/coco-screen.tmx into a one-byte tile map and a
 ;     deduplicated packed 4bpp tile atlas before assembly.
 ;   - Flattening visible Tiled layers and applying horizontal/vertical flips.
@@ -324,10 +324,10 @@ PRES_SCREEN equ $00A6
 ; Side effects: None
 ; Invariants: Presentation control or entry handling owns changes to this field.
 ; === End ===
-PRES_INTERMISSION equ $00A8     ; 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011)
+PRES_INTERMISSION equ $00A8     ; 0=none, 1=EXTRA, 2=SPECIAL
 PRES_TMP_H equ $00C2
 PRES_HIGHSCORE_BASE equ $AF84
-; FEAT-013 shared snapshot; boot streams have retired before initialization.
+; Shared snapshot storage is initialized after the boot streams retire.
 ; @audit {"id":"hud-shared-snapshot","kind":"scratch","symbol":"HUD_SHARED_BASE","width":30,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"resident HUD provider","lifetime":"Gameplay values are refreshed before their selected BACK draw; TOP persists from boot seed through committed ranking changes; flash phase and owner pens are live through the entry handoff.","initialization":"hud_snapshot_init after boot-stream retirement; hud_snapshot_capture_player sets HUD_PLAYER_VALID after all active-player bytes are copied; init_game_state and entry completion reset flash state","clobbers":"The provider exclusively owns $02A0-$02BD; The inactive record retains its most recently captured HUD values.","aliases":["HUD_ENTRY_SCORE_PHASE","HUD_ENTRY_SCORE_PENS"],"reference_modules":["resident-runtime","hud-word-helper","two-player-runtime"]}
 ; @audit {"id":"audio-active-page","kind":"scratch","symbol":"AUDIO_ACTIVE_PAGE","width":1,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"audio foreground mapping","lifetime":"Initialized before resident audio can run.","initialization":"Cartridge bootstrap, disk sound detection, or direct resident entry","clobbers":"Retains the boot-selected audio page.","reference_modules":["resident-runtime","two-player-runtime"]}
 ; @audit {"id":"disk-sound-inventory","kind":"scratch","symbol":"DISK_BUILD_FLAG","width":16,"mapping":"unbanked-low-ram","phases":["foreground"],"owner":"Disk boot sound inventory","lifetime":"Retained after boot; the inventory fields are defined when the flag is $5A.","initialization":"Disk loader publishes the inventory after final DSKCON read; cartridge bootstrap clears the flag.","clobbers":"The foreground leaves this block intact.","reference_modules":["resident-runtime","two-player-runtime"]}
@@ -359,7 +359,7 @@ HUD_TOP_SCORE equ HUD_SHARED_BASE+16
 HUD_TOP_NAME equ HUD_SHARED_BASE+19
 HUD_PLAYER_VALID equ HUD_SHARED_BASE+26
 ; Entry-only display state in the reserved tail of the HUD snapshot.
-; Phase 0..29 counts publications; 30 holds green through control handoff.
+; Values 0..29 count publications; 30 holds green through control handoff.
 ; The two pen bytes describe the last entry paint for owners A and B.
 ; === Variable ===
 ; Name: HUD_ENTRY_SCORE_PHASE
@@ -1036,7 +1036,7 @@ SAM_ROMRAM equ  $FFDE
 JT_IRQ     equ  $FEF7
 
 ;------------------------------------------------------------------------------
-; Memory map (post-Phase-2.3 with MMU on)
+; Memory map with MMU enabled
 ;------------------------------------------------------------------------------
 FB_VIRT    equ  $2000           ; virtual base of framebuffer (PAR1)
 FB_END     equ  $9800           ; one past last FB byte (192 rows × 160 B)
@@ -1440,7 +1440,7 @@ startup_init1_complete
         ; PAR2 ($4000) = phys $31   FB page 1
         ; PAR3 ($6000) = phys $32   FB page 2
         ; PAR4 ($8000) = phys $33   FB page 3
-        ; PAR5 ($A000) = phys $34   game state (Phase 4+)
+        ; PAR5 ($A000) = phys $34   game state
         ; PAR6 ($C000) = phys $3E   cartridge code (current 8 K window)
         ; PAR7 ($E000) = phys $3F   cartridge/ROM window + IO + jump table
         leax    par_table,pcr           ; Locate par_table without depending on its final assembled address.
@@ -2067,7 +2067,7 @@ iet_enable_input
         endc
 
 ;==============================================================================
-; Phase 5 score, HUD, and no-enemy stage state.
+; Score, HUD, and stage state before enemies spawn.
 ;==============================================================================
 ; === Subroutine ===
 ; Name: init_game_state
@@ -2126,7 +2126,7 @@ igs_defaults
         lda     #MAZE_DOT_COUNT         ; Prepare #MAZE_DOT_COUNT for remaining flowers in this stage.
         sta     DOTS_LEFT               ; Commit the prepared value to remaining flowers in this stage.
         clr     STAGE_PENDING           ; Reset nonzero requests a stage transition to its zero state.
-        clr     PRES_INTERMISSION       ; Reset 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011) to its zero state.
+        clr     PRES_INTERMISSION       ; Reset 0=none, 1=EXTRA, 2=SPECIAL to its zero state.
         clr     DEATH_TIMER             ; Reset death age plus initial-entry wait/padding sentinel to its zero state.
         clr     DEATH_STATE             ; Reset 0=alive, 1=shrink/wings, 2=angel, 3=blank, 4=game over to its zero state.
         clr     INITIAL_ENTRY_STATE     ; Reset live-only initial marker/maze-entry state to its zero state.
@@ -2354,8 +2354,8 @@ alp_special
         jsr     AD_SPECIAL_SCORE_EXEC   ; Fixed low-RAM entry to the active-image SPECIAL 100,000-point reward and intermission flag helper.
         else
         ifne    COMPLETE_PROFILE
-        lda     #2                      ; Prepare #2 for 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011).
-        sta     PRES_INTERMISSION       ; Commit the prepared value to 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011).
+        lda     #2                      ; Prepare #2 for 0=none, 1=EXTRA, 2=SPECIAL.
+        sta     PRES_INTERMISSION       ; Commit the prepared value to 0=none, 1=EXTRA, 2=SPECIAL.
         else
         bsr     add_special_score       ; Apply the 100,000-point SPECIAL reward and request its intermission as configured.
         endc
@@ -2414,8 +2414,8 @@ alp_extra
         jsr     AD_EXTRA_COMPLETE_EXEC  ; Fixed low-RAM entry to the active-image EXTRA completion, 255-saturating reserve life, and intermission flag helper.
         else
         ifne    COMPLETE_PROFILE
-        lda     #1                      ; Prepare #1 for 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011).
-        sta     PRES_INTERMISSION       ; Commit the prepared value to 0=none, 1=EXTRA, 2=SPECIAL (FEAT-011).
+        lda     #1                      ; Prepare #1 for 0=none, 1=EXTRA, 2=SPECIAL.
+        sta     PRES_INTERMISSION       ; Commit the prepared value to 0=none, 1=EXTRA, 2=SPECIAL.
         inc     STAGE_PENDING           ; Advance nonzero requests a stage transition, record the new state.
         else
         clr     EXTRA_BITS              ; Reset collected EXTRA letters, bit per HUD position to its zero state.
@@ -3667,7 +3667,7 @@ ie_spcil_pick
         bsr     place_entity            ; Choose an unused legal cell and install one entity record in the active stage.
 
         ifne    FEAT011_FIXTURE
-        ; Non-release FEAT-011 fixture: deterministic OBJECT_E at cell (10,18).
+        ; Intermission test fixture: place OBJECT_E at cell (10,18).
         lda     #ENTITY_LETTER          ; Prepare #ENTITY_LETTER for ENTITY_TYPE.
         sta     ENTITY_TYPE             ; Commit the prepared value to ENTITY_TYPE.
         lda     #OBJECT_E               ; Prepare #OBJECT_E for ENTITY_VARIANT.
@@ -8012,8 +8012,8 @@ ds_draw
 ; === End ===
 blit_tile
         ; ldd ,y++ clobbers B, so use a Y-vs-sentinel loop instead of decb.
-        ; See wiki/internal/implementation/lessons-learned.html
-        ; §"LDD ,Y++ clobbers B".
+        ; The sentinel is the first address after the 32-byte tile.
+        ; LDD advances Y by two bytes each iteration.
         pshs    u                       ; Keep U on the stack across the next operation.
         leau    32,y            ; sentinel = end of tile data
         pshs    u                       ; Keep U on the stack across the next operation.
@@ -9458,7 +9458,7 @@ repc_row
 repc_done
         rts                             ; Return with carry clear.
 
-; PERF-008 helper contract mirrors for keyed pickup background repair.
+; Helper contracts for keyed pickup background repair.
 
 
 resident_end
@@ -9612,7 +9612,7 @@ sprite_score_blue_pairs
 ; === End ===
 primary_preserve_table
         fcb     $FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$FF,$F0,$F0,$F0,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00,$0F,$00,$00,$00
-; PERF-008 immutable helpers share the existing upper-ROM code region.
+; Pickup repair helpers share the existing upper-ROM code region.
         ifne ADAPTIVE_RENDERING
 ; === Subroutine ===
 ; Name: pickup_prepare_removed

@@ -1,4 +1,4 @@
-; Integrated BUG-087 page-$34 enemy-rate helper.
+; Page-$34 enemy rate clock.
 ; Called only while PAR5 maps physical page $34. The timer lives just after
 ; the resident pursuit state. Low RAM $029C-$029F holds the remaining clock.
         setdp   $00

@@ -980,7 +980,7 @@ def family_manifest(frames: list[bytes]) -> list[dict[str, object]]:
         "frame_first": 128,
         "frame_last": 129,
         "pen_map": list(ATTRACT_EXTRA_ENEMY_PEN_MAP),
-        "map_source": "retained BUG-010 appended horizontal-flip contract",
+        "map_source": "Appended horizontal-flip map",
         "stream_sha256": digest(extra_streams),
     })
     return families

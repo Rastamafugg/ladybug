@@ -80,7 +80,7 @@
         <a href="https://github.com/Rastamafugg/ladybug/blob/1893399155b2fb75a0f4ab437106ec82066d37a1/src/main.s"><code>src/main.s</code></a>
         and
         <a href="https://github.com/Rastamafugg/ladybug/blob/1893399155b2fb75a0f4ab437106ec82066d37a1/src/shared_text_runtime.inc"><code>src/shared_text_runtime.inc</code></a>
-        at the source revision when BUG-114 was first reproduced:
+        at a revision where the high-score test build failed:
       </p>
 <pre><code>; A call site uses the label life_marker_position.
 marker_entry_begin
@@ -98,7 +98,7 @@ marker_entry_begin
         The assembler needed to find <code>life_marker_position</code> and
         assign it an address, but no selected source defined that label. It
         stopped with an undefined-symbol error while building the image; the
-        CoCo had not tried to run the subroutine. BUG-114 later resolved this
+        CoCo had not tried to run the subroutine. The profile guard resolves this
         by excluding the unused live marker-entry code from HST. The
         <a href="../../../../src/main.s">current <code>src/main.s</code></a>
         has that profile guard. The

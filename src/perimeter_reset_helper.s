@@ -1,4 +1,4 @@
-; PERF-004 low-RAM gateway for the generated perimeter-reset program.
+; Low-RAM gateway for the generated perimeter-reset program.
 ; The boot-synthesized payload occupies physical page $20 and returns here before PAR5 is
 ; restored to the game-state page.  This code must remain within $06B2-$07FF.
 
@@ -36,7 +36,7 @@ PERIMETER_RESET_HELPER
 
 PERIMETER_RESET_HELPER_END
 
-; Fixed BUG-010 helper ABI. These jumps remain at fixed addresses so the copied
+; Fixed helper entry points. These jumps remain at fixed addresses so the copied
 ; presentation module does not need a relocation table.
 ; === Subroutine ===
 ; Name: PRESENTATION_HOLD_BEGIN

@@ -1,6 +1,6 @@
         include "ladybug_shared_mode.inc"
         ifne SHARED_TEXT_ENABLED
-; BUG-011 development instruction choreography.  The GMC loader stages this
+; Instruction screen choreography.  The GMC loader stages this
 ; image behind the attract bundle in physical page $24; presentation startup
 ; copies it into boot-only RAM.
         pragma  nodollarlocal,6809
@@ -169,7 +169,7 @@ PLAYER_OLD_FB equ $0067
 ; === End ===
 FB_BACK equ $0090
 
-; Boot scratch is free after handoff.  The development verifier reads this
+; Boot scratch is free after handoff.  Diagnostics read this
 ; compact trace after the uninterrupted choreography reaches its next screen.
 ; === Variable ===
 ; Name: IRT_TRACE_MAGIC
@@ -177,10 +177,10 @@ FB_BACK equ $0090
 ; Category: presentation
 ; Summary: Instruction trace signature.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
-; Invariants: The development verifier uses $A5 to identify initialized trace data.
+; Invariants: The $A5 marker identifies initialized trace data.
 ; === End ===
 IRT_TRACE_MAGIC equ $06AA
 
@@ -190,8 +190,8 @@ IRT_TRACE_MAGIC equ $06AA
 ; Category: presentation
 ; Summary: Highlight transition count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented when the visible instruction highlight cycles.
 ; === End ===
@@ -203,8 +203,8 @@ IRT_TRACE_COLOURS equ $06AB
 ; Category: presentation
 ; Summary: Instruction target consumption count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented once at the consumed-event entry.
 ; === End ===
@@ -216,8 +216,8 @@ IRT_TRACE_CONSUMES equ $06AC
 ; Category: presentation
 ; Summary: Distinct death-frame transition count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented when the requested frame differs from the last traced frame.
 ; === End ===
@@ -229,8 +229,8 @@ IRT_TRACE_DEATHS equ $06AD
 ; Category: presentation
 ; Summary: Framebuffer owner coverage mask.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Bit 0 records A and bit 1 records B.
 ; === End ===
@@ -242,8 +242,8 @@ IRT_TRACE_OWNERS equ $06AE
 ; Category: presentation
 ; Summary: Last traced frame index.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Initialized to $FF so frame zero counts as a transition.
 ; === End ===
@@ -303,7 +303,7 @@ IRT_OWNER_B_COLOUR equ $00D7
 
         org     $0300
 
-; The development overlay drives a timed lesson with separate persistent pixels and
+; The Instructions overlay drives a timed lesson with separate persistent pixels and
 ; transient actor pixels. Compare the clock with the exit tick before touching BACK. Restore
 ; the old actor before reconciling consumed targets and then draw the current pose last.
 ;
@@ -311,7 +311,7 @@ IRT_OWNER_B_COLOUR equ $00D7
 ; Name: instruction_runtime_tick
 ; Type: Subroutine
 ; Category: presentation
-; Summary: Advance the development choreography on BACK until the next-screen threshold.
+; Summary: Advance the Instructions script on BACK until the next-screen threshold.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: PRES_TIMER tracks screen ticks; PRES_PHASE=$FF on entry to the screen.
 ; Returns: A=0 while active, A=1 at the next-screen threshold.
@@ -1094,7 +1094,7 @@ death_angel
 ; Returns: Frame drawn and traced; no register status.
 ; Clobbers: A, B, X, Y, U, CC via rendering helpers.
 ; Reads: Frame index, cold frame directory and player underlay.
-; Writes: Skull/actor pixels, player save-under, frame and development trace.
+; Writes: Skull/actor pixels, player save-under, frame and diagnostic trace.
 ; Side effects: Counts a transition only when the selected frame changes.
 ; Invariants: The final angel frame clears its destination before compositing.
 ; Other entry points: None
@@ -1182,7 +1182,7 @@ multiplier_tiles
 instruction_runtime_end
 
         else
-; BUG-011 development instruction choreography.  The GMC loader stages this
+; Instruction screen choreography.  The GMC loader stages this
 ; image behind the attract bundle in physical page $24; presentation startup
 ; copies it into boot-only RAM.
         pragma  nodollarlocal,6809
@@ -1351,7 +1351,7 @@ PLAYER_OLD_FB equ $0067
 ; === End ===
 FB_BACK equ $0090
 
-; Boot scratch is free after handoff.  The development verifier reads this
+; Boot scratch is free after handoff.  Diagnostics read this
 ; compact trace after the uninterrupted choreography reaches its next screen.
 ; === Variable ===
 ; Name: IRT_TRACE_MAGIC
@@ -1359,10 +1359,10 @@ FB_BACK equ $0090
 ; Category: presentation
 ; Summary: Instruction trace signature.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
-; Invariants: The development verifier uses $A5 to identify initialized trace data.
+; Invariants: The $A5 marker identifies initialized trace data.
 ; === End ===
 IRT_TRACE_MAGIC equ $06AA
 
@@ -1372,8 +1372,8 @@ IRT_TRACE_MAGIC equ $06AA
 ; Category: presentation
 ; Summary: Highlight transition count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented when the visible instruction highlight cycles.
 ; === End ===
@@ -1385,8 +1385,8 @@ IRT_TRACE_COLOURS equ $06AB
 ; Category: presentation
 ; Summary: Instruction target consumption count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented once at the consumed-event entry.
 ; === End ===
@@ -1398,8 +1398,8 @@ IRT_TRACE_CONSUMES equ $06AC
 ; Category: presentation
 ; Summary: Distinct death-frame transition count.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Incremented when the requested frame differs from the last traced frame.
 ; === End ===
@@ -1411,8 +1411,8 @@ IRT_TRACE_DEATHS equ $06AD
 ; Category: presentation
 ; Summary: Framebuffer owner coverage mask.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Bit 0 records A and bit 1 records B.
 ; === End ===
@@ -1424,8 +1424,8 @@ IRT_TRACE_OWNERS equ $06AE
 ; Category: presentation
 ; Summary: Last traced frame index.
 ; Deep dive: screen-flow-and-intermissions
-; Reads: Development Instructions tick; read after its uninterrupted run for verification.
-; Writes: Development Instructions tick; read after its uninterrupted run for verification.
+; Reads: Instruction screen tick used by the diagnostic trace.
+; Writes: Instruction screen tick used by the diagnostic trace.
 ; Side effects: None.
 ; Invariants: Initialized to $FF so frame zero counts as a transition.
 ; === End ===
@@ -1485,7 +1485,7 @@ IRT_OWNER_B_COLOUR equ $00D7
 
         org     $0300
 
-; The development overlay drives a timed lesson with separate persistent pixels and
+; The Instructions overlay drives a timed lesson with separate persistent pixels and
 ; transient actor pixels. Compare the clock with the exit tick before touching BACK. Restore
 ; the old actor before reconciling consumed targets and then draw the current pose last.
 ;
@@ -1493,7 +1493,7 @@ IRT_OWNER_B_COLOUR equ $00D7
 ; Name: instruction_runtime_tick
 ; Type: Subroutine
 ; Category: presentation
-; Summary: Advance the development choreography on BACK until the next-screen threshold.
+; Summary: Advance the Instructions script on BACK until the next-screen threshold.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: PRES_TIMER tracks screen ticks; PRES_PHASE=$FF on entry to the screen.
 ; Returns: A=0 while active, A=1 at the next-screen threshold.
@@ -1740,7 +1740,7 @@ consume_skull
 ; Category: render
 ; Summary: Walk the fifteen letter and heart records, then recolour the authored X.
 ; Deep dive: screen-flow-and-intermissions
-; Arguments: Development legacy profile with BACK mapped and highlight selected.
+; Arguments: BACK mapped and a highlight selected.
 ; Returns: Target colours updated; PRES_WORK left at the X selector index.
 ; Clobbers: A, B, X, Y, U, CC via recolour helper.
 ; Reads: Generated event destinations and colour streams.
@@ -2278,7 +2278,7 @@ death_angel
 ; Returns: Frame drawn and traced; no register status.
 ; Clobbers: A, B, X, Y, U, CC via rendering helpers.
 ; Reads: Frame index, cold frame directory and player underlay.
-; Writes: Skull/actor pixels, player save-under, frame and development trace.
+; Writes: Skull/actor pixels, player save-under, frame and diagnostic trace.
 ; Side effects: Counts a transition only when the selected frame changes.
 ; Invariants: The final angel frame clears its destination before compositing.
 ; Other entry points: None

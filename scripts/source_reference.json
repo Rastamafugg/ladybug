@@ -461,7 +461,7 @@
         {
           "name": "pause_irq_scanout",
           "routine": null,
-          "purpose": "FEAT-026 bounded verification boundary for the pause scanout or foreground dispatch."
+          "purpose": "Branch target for pause scanout or foreground dispatch."
         }
       ]
     },
@@ -1777,19 +1777,19 @@
         },
         {
           "name": "asset_clear_reserves",
-          "purpose": "FEAT-005 local branch boundary: asset clear reserves."
+          "purpose": "Local branch target: asset clear reserves."
         },
         {
           "name": "asset_number_digits",
-          "purpose": "FEAT-005 local branch boundary: asset number digits."
+          "purpose": "Local branch target: asset number digits."
         },
         {
           "name": "asset_number_tens",
-          "purpose": "FEAT-005 local branch boundary: asset number tens."
+          "purpose": "Local branch target: asset number tens."
         },
         {
           "name": "igs_defaults",
-          "purpose": "FEAT-005 local branch boundary: igs defaults."
+          "purpose": "Local branch target: igs defaults."
         },
         {
           "name": "cck_primary",
@@ -2370,7 +2370,7 @@
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         }
       ],
       "basic_blocks": [
@@ -2797,7 +2797,7 @@
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         }
       ],
       "basic_blocks": [
@@ -2843,7 +2843,7 @@
         },
         {
           "name": "menu_screen_retained",
-          "purpose": "FEAT-005 local branch boundary: menu screen retained."
+          "purpose": "Local branch target: menu screen retained."
         },
         {
           "name": "menu_load_continue",
@@ -2863,14 +2863,14 @@
         {
           "name": "pft_pause_check",
           "routine": null,
-          "purpose": "FEAT-026 bounded verification boundary for the pause scanout or foreground dispatch."
+          "purpose": "Branch target for pause scanout or foreground dispatch."
         }
       ],
       "entrypoints": []
     },
     {
       "id": "release-demo-runtime",
-      "title": "Release demo director",
+      "title": "Attract demo director",
       "source": "src/demo_runtime.s",
       "listing": "ladybug-demo-runtime.lst",
       "map": "ladybug-demo-runtime.map",
@@ -2906,7 +2906,7 @@
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         }
       ],
       "basic_blocks": [
@@ -2946,7 +2946,7 @@
     },
     {
       "id": "development-instruction-runtime",
-      "title": "Development instruction choreography",
+      "title": "Instruction screen choreography",
       "source": "src/instruction_runtime.s",
       "listing": "ladybug-instruction-runtime.lst",
       "map": "ladybug-instruction-runtime.map",
@@ -3088,7 +3088,7 @@
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         }
       ],
       "basic_blocks": [
@@ -4099,7 +4099,7 @@
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         }
       ],
       "basic_blocks": [
@@ -4385,67 +4385,67 @@
         {
           "name": "MENU_EVENT",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "MENU_LEVEL",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "MENU_LIVES",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "MENU_PREV",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "MENU_SCAN",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "MENU_SELECT",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_high_score_pairs",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_key_bits",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_key_drives",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_key_rows",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_bonus_off_value",
           "kind": "data",
-          "reason": "FEAT-017 OFF glyphs in reverse order for the right-to-left Options field buffer."
+          "reason": "OFF glyphs in reverse order for the right-to-left Options field buffer."
         },
         {
           "name": "menu_option_rows",
           "kind": "data",
-          "reason": "FEAT-005 bounded menu/HUD state, authored data or local execution boundary; see current menu assignment."
+          "reason": "Menu and HUD state, authored data, or a local control-flow target."
         },
         {
           "name": "menu_options_fields",
           "kind": "data",
-          "reason": "FEAT-017 generated absolute first framebuffer destination for the five Options value rows; the verified two-row stride advances each eight-cell field."
+          "reason": "First framebuffer address for the five Options value rows. Each eight-cell field advances by two rows."
         },
         {
           "name": "menu_tick_entry",
@@ -4639,51 +4639,51 @@
         },
         {
           "name": "menu_back",
-          "purpose": "FEAT-005 local branch boundary: menu back."
+          "purpose": "Local branch target: menu back."
         },
         {
           "name": "menu_change",
-          "purpose": "FEAT-005 local branch boundary: menu change."
+          "purpose": "Local branch target: menu change."
         },
         {
           "name": "menu_coin_next",
-          "purpose": "FEAT-005 local branch boundary: menu coin next."
+          "purpose": "Local branch target: menu coin next."
         },
         {
           "name": "menu_coin_scan",
-          "purpose": "FEAT-005 local branch boundary: menu coin scan."
+          "purpose": "Local branch target: menu coin scan."
         },
         {
           "name": "menu_decrease",
-          "purpose": "FEAT-005 local branch boundary: menu decrease."
+          "purpose": "Local branch target: menu decrease."
         },
         {
           "name": "menu_digits",
-          "purpose": "FEAT-005 local branch boundary: menu digits."
+          "purpose": "Local branch target: menu digits."
         },
         {
           "name": "menu_down",
-          "purpose": "FEAT-005 local branch boundary: menu down."
+          "purpose": "Local branch target: menu down."
         },
         {
           "name": "menu_enter",
-          "purpose": "FEAT-005 local branch boundary: menu enter."
+          "purpose": "Local branch target: menu enter."
         },
         {
           "name": "menu_enter_option",
-          "purpose": "FEAT-005 local branch boundary: menu enter option."
+          "purpose": "Local branch target: menu enter option."
         },
         {
           "name": "menu_high_pair",
-          "purpose": "FEAT-005 local branch boundary: menu high pair."
+          "purpose": "Local branch target: menu high pair."
         },
         {
           "name": "menu_hold",
-          "purpose": "FEAT-005 local branch boundary: menu hold."
+          "purpose": "Local branch target: menu hold."
         },
         {
           "name": "menu_horizontal",
-          "purpose": "FEAT-005 local branch boundary: menu horizontal."
+          "purpose": "Local branch target: menu horizontal."
         },
         {
           "name": "menu_hundreds",
@@ -4692,67 +4692,67 @@
         },
         {
           "name": "menu_idle",
-          "purpose": "FEAT-005 local branch boundary: menu idle."
+          "purpose": "Local branch target: menu idle."
         },
         {
           "name": "menu_key_loop",
-          "purpose": "FEAT-005 local branch boundary: menu key loop."
+          "purpose": "Local branch target: menu key loop."
         },
         {
           "name": "menu_key_next",
-          "purpose": "FEAT-005 local branch boundary: menu key next."
+          "purpose": "Local branch target: menu key next."
         },
         {
           "name": "menu_key_scan",
-          "purpose": "FEAT-005 local branch boundary: menu key scan."
+          "purpose": "Local branch target: menu key scan."
         },
         {
           "name": "menu_label_colour",
-          "purpose": "FEAT-005 local branch boundary: menu label colour."
+          "purpose": "Local branch target: menu label colour."
         },
         {
           "name": "menu_label_row",
-          "purpose": "FEAT-005 local branch boundary: menu label row."
+          "purpose": "Local branch target: menu label row."
         },
         {
           "name": "menu_last",
-          "purpose": "FEAT-005 local branch boundary: menu last."
+          "purpose": "Local branch target: menu last."
         },
         {
           "name": "menu_maximum",
-          "purpose": "FEAT-005 local branch boundary: menu maximum."
+          "purpose": "Local branch target: menu maximum."
         },
         {
           "name": "menu_paint_high",
-          "purpose": "FEAT-005 local branch boundary: menu paint high."
+          "purpose": "Local branch target: menu paint high."
         },
         {
           "name": "menu_redraw",
-          "purpose": "FEAT-005 local branch boundary: menu redraw."
+          "purpose": "Local branch target: menu redraw."
         },
         {
           "name": "menu_scan_done",
-          "purpose": "FEAT-005 local branch boundary: menu scan done."
+          "purpose": "Local branch target: menu scan done."
         },
         {
           "name": "menu_scan_entry",
-          "purpose": "FEAT-005 local branch boundary: menu scan entry."
+          "purpose": "Local branch target: menu scan entry."
         },
         {
           "name": "menu_start",
-          "purpose": "FEAT-005 local branch boundary: menu start."
+          "purpose": "Local branch target: menu start."
         },
         {
           "name": "menu_tens",
-          "purpose": "FEAT-005 local branch boundary: menu tens."
+          "purpose": "Local branch target: menu tens."
         },
         {
           "name": "menu_up",
-          "purpose": "FEAT-005 local branch boundary: menu up."
+          "purpose": "Local branch target: menu up."
         },
         {
           "name": "menu_value_colour",
-          "purpose": "FEAT-005 local branch boundary: menu value colour."
+          "purpose": "Local branch target: menu value colour."
         },
         {
           "name": "menu_value_marker",
@@ -4771,11 +4771,11 @@
         },
         {
           "name": "menu_value_row",
-          "purpose": "FEAT-005 local branch boundary: menu value row."
+          "purpose": "Local branch target: menu value row."
         },
         {
           "name": "stage_selected",
-          "purpose": "FEAT-005 local branch boundary: stage selected."
+          "purpose": "Local branch target: stage selected."
         },
         {
           "name": "stage_name_dispatch",
@@ -4785,12 +4785,12 @@
         {
           "name": "name_phrase_rank",
           "routine": "stage_panel_text",
-          "purpose": "Select approved BUG108 row12 x1\u20133 destination and continue existing glyph-text renderer path."
+          "purpose": "Select row 12, columns 1 to 3, then continue through the glyph renderer."
         },
         {
           "name": "name_left_rank",
           "routine": "stage_panel_text",
-          "purpose": "Select separate BUG110 row18 x1\u20133 destination after its base cells retire."
+          "purpose": "Select row 18, columns 1 to 3, after retiring its base cells."
         },
         {
           "name": "name_rank_format",
@@ -4897,7 +4897,7 @@
         },
         {
           "name": "menu_digits",
-          "purpose": "FEAT-005 local branch boundary: menu digits."
+          "purpose": "Local branch target: menu digits."
         },
         {
           "name": "menu_hundreds",
@@ -4906,11 +4906,11 @@
         },
         {
           "name": "menu_tens",
-          "purpose": "FEAT-005 local branch boundary: menu tens."
+          "purpose": "Local branch target: menu tens."
         },
         {
           "name": "menu_value_colour",
-          "purpose": "FEAT-005 local branch boundary: menu value colour."
+          "purpose": "Local branch target: menu value colour."
         },
         {
           "name": "menu_value_marker",
@@ -4929,7 +4929,7 @@
         },
         {
           "name": "menu_value_row",
-          "purpose": "FEAT-005 local branch boundary: menu value row."
+          "purpose": "Local branch target: menu value row."
         },
         {
           "name": "options_paint_impl",
@@ -5818,7 +5818,7 @@
     },
     {
       "id": "intermission-runtime",
-      "title": "FEAT-011 EXTRA and SPECIAL intermission runtime",
+      "title": "EXTRA and SPECIAL intermission runtime",
       "source": "src/intermission_runtime.s",
       "listing": "ladybug-intermission-runtime.lst",
       "map": "ladybug-intermission-runtime.map",

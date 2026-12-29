@@ -2167,14 +2167,14 @@ def emit_include(path: Path, maps: list[bytes], tiles: list[bytes],
     demo_route = manifest["demo_route"]
     lines.extend((
         "",
-        "; BUG-012 arcade-derived demo direction stream.",
+        "; Arcade-derived demo direction stream.",
         f"PRESENTATION_DEMO_ROUTE_OFFSET equ ${demo_route['cold_offset']:04X}",
         f"PRESENTATION_DEMO_ROUTE_ACTIONS equ {demo_route['action_count']}",
     ))
     instruction = manifest["instruction_choreography"]
     lines.extend((
         "",
-        "; BUG-011 semantic instruction choreography.",
+        "; Instruction screen choreography data.",
         f"PRESENTATION_INSTRUCTION_EVENT_OFFSET equ ${instruction['event_table_offset']:04X}",
         f"PRESENTATION_INSTRUCTION_EVENT_BYTES equ {instruction['event_record_bytes']}",
         f"PRESENTATION_INSTRUCTION_EVENT_COUNT equ {len(instruction['events'])}",
@@ -2229,7 +2229,7 @@ def emit_include(path: Path, maps: list[bytes], tiles: list[bytes],
     )
     lines.extend((
         "",
-        "; FEAT-003 authored high-score name-entry contract.",
+        "; Authored high-score name-entry layout.",
         f"PRESENTATION_NAME_ENTRY_CURSOR_OFFSET equ ${name_entry['cursor_stream_offset']:04X}",
         f"PRESENTATION_NAME_ENTRY_CURSOR_BYTES equ {name_entry['cursor_stream_bytes']}",
         f"PRESENTATION_NAME_ENTRY_CURSOR_DST equ ${name_entry['cursor_destination']:04X}",
@@ -2270,7 +2270,7 @@ def emit_include(path: Path, maps: list[bytes], tiles: list[bytes],
         )
     lines.extend((
         "",
-        "; FEAT-013 named HUD geometry shared by gameplay and side-HUD screens.",
+        "; Named HUD geometry shared by gameplay and side-HUD screens.",
         f"PRESENTATION_HUD_FIELD_COUNT equ {len(hud_layout)}",
         f"PRESENTATION_HUD_LAYOUT_SCREEN_COUNT equ {manifest['shared_hud_layout']['screen_count']}",
         "PRESENTATION_HUD_DRAW_PRIMARY equ $01",
@@ -2388,7 +2388,7 @@ def main() -> None:
              "PUMPKIN", "BAMBOO SHOOT", "JAPANESE RADISH", "MUSHROOM", "POTATO",
              "ONION", "CHINESE CABBAGE", "TURNIP", "RED PEPPER", "CELERY",
              "SWEET POTATO", "HORSERADISH")
-    panel = ["; BUG-035: game/overview vegetable order; resident sprites remain authoritative.",
+    panel = ["; Vegetable order for gameplay and the overview; sprites come from resident data.",
              "stage_panel_records"]
     for index, name in enumerate(names):
         text = name.center(16) + str(1000 + index * 500)

@@ -1752,7 +1752,7 @@ audio_mix_slot_done
         rts
 
 
-; BUG-037 fitted prototype. Boot descriptors at $1800-$187E have retired;
+; Boot descriptors at $1800-$187E have retired;
 ; This unbanked gate preserves PAR5 for presentation and page-$24 name helpers.
 ; === Subroutine ===
 ; Name: audio_guard_bytes

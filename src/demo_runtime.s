@@ -11,7 +11,7 @@
         include "shared_text_ranking.inc"
         endc
         else
-; BUG-012 release-profile demo route director, copied to low RAM $0300.
+; Attract demo route director, copied to low RAM $0300.
         pragma  nodollarlocal,6809
         setdp   $00
         include "ladybug_presentation.inc"
@@ -2164,7 +2164,7 @@ cold_ptr
 ; Name: map_back
 ; Type: Subroutine
 ; Category: framebuffer
-; Summary: Map the current BACK owner's framebuffer pages in the inactive historical renderer.
+; Summary: Map the current BACK owner's framebuffer pages in the inactive renderer.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
 ; Returns: A=$3A after remapping.

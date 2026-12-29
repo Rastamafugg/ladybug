@@ -666,7 +666,7 @@ adhi_done
 akb_masks
         fcb $20,0,$10,0,0,$04,0,0        ; Dot, box, letter, gate rows: two bytes per normalized keyed class.
 
-; PERF-008 keyed pickup footprint, gate-intersection, and nest repair.
+; Keyed pickup footprint, gate-intersection, and nest repair.
 
 ; === Subroutine ===
 ; Name: pickup_key_prepare

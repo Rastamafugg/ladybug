@@ -3,7 +3,7 @@ ADAPTIVE_RENDERING equ 0
         endc
         include "ladybug_shared_mode.inc"
         ifne COMPLETE_PROFILE
-; FEAT-002 low-RAM presentation flow, copied to $1900 during GMC boot.
+; Low-RAM presentation flow, copied to $1900 during GMC boot.
         pragma  nodollarlocal,6809
         setdp   $00
         include "ladybug_presentation.inc"
@@ -455,7 +455,7 @@ install_aux_runtime
 ; Name: install_instruction_runtime
 ; Type: Subroutine
 ; Category: copy
-; Summary: Install the staged development Instructions owner in the low-RAM slot.
+; Summary: Install the staged Instructions runtime in the low-RAM slot.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Staged Instructions payload and generated length available.
 ; Returns: Image copied at $0300; PAR5=$34.
@@ -702,7 +702,7 @@ start_screen_instruction_check_done
         tsta                     ; Test A without changing it.
         bne     start_screen_no_instruction_install ; While nonzero or unequal, branch to start_screen_no_instruction_install.
 start_screen_instruction_install
-        lbsr    install_instruction_runtime ; Install the staged development Instructions owner in the low-RAM slot.
+        lbsr    install_instruction_runtime ; Install the staged Instructions runtime in the low-RAM slot.
         lda     <PRES_SCREEN     ; Read the selected map number into A.
 
 ; At this join, the map selector is already in A and any auxiliary installation has been
@@ -1021,7 +1021,7 @@ load_timer_reset
         clr     <PRES_IDLE_ORIGIN ; Clear 16-bit Attract idle origin to zero.
         clr     <PRES_IDLE_ORIGIN+1 ; Clear low byte of the 16-bit Attract idle origin to zero.
         ifne    ATTRACT_OVERLAY_ENABLED
-        ; Startup leaves page-$34 scratch untouched. Invalidate the BUG-081
+        ; Startup leaves page-$34 scratch untouched. Invalidate the attract
         ; clock tag after PAR5 was restored to $34, before the logo can tick.
         clr     $A8FF            ; Clear $A8FF to zero.
         endc
@@ -1308,9 +1308,9 @@ attract_next
 ; Name: instructions_tick
 ; Type: Subroutine
 ; Category: presentation
-; Summary: Advance the development instruction choreography once its held map has published.
+; Summary: Advance the Instructions script after publishing its held map.
 ; Deep dive: screen-flow-and-intermissions
-; Arguments: Development Instructions mode with its low-RAM runtime installed.
+; Arguments: Instructions mode with its low-RAM runtime installed.
 ; Returns: A=1; completion starts a Level Start load.
 ; Clobbers: A, B, X, Y, U, CC via runtime.
 ; Reads: PRES_TIMER, PENDING and hold state.
@@ -2935,7 +2935,7 @@ map_stream_offsets
 ; Reads: Legacy load_done_publish.
 ; Writes: None.
 ; Side effects: None.
-; Invariants: One byte per map in stream-directory order. The Instructions map runs its script only in the development profile.
+; Invariants: One byte per map in stream-directory order. The Instructions map selects its script in builds with scripted Instructions enabled.
 ; === End ===
 screen_modes
         ifne    BUG011_DEVELOPMENT_PROFILE
@@ -3935,7 +3935,7 @@ draw_score_value_blank
 presentation_module_end
 
         else
-; FEAT-002 low-RAM presentation flow, copied to $1900 during GMC boot.
+; Low-RAM presentation flow, copied to $1900 during GMC boot.
         pragma  nodollarlocal,6809
         setdp   $00
         include "ladybug_presentation.inc"
@@ -4289,7 +4289,7 @@ install_aux_runtime
 ; Name: install_instruction_runtime
 ; Type: Subroutine
 ; Category: copy
-; Summary: Install the staged development Instructions owner in the low-RAM slot.
+; Summary: Install the staged Instructions runtime in the low-RAM slot.
 ; Deep dive: screen-flow-and-intermissions
 ; Arguments: Staged Instructions payload and generated length available.
 ; Returns: Image copied at $0300; PAR5=$34.
@@ -4490,7 +4490,7 @@ start_screen_context_ready
         tsta                     ; Test A without changing it.
         bne     start_screen_no_instruction_install ; While nonzero or unequal, branch to start_screen_no_instruction_install.
 start_screen_instruction_install
-        lbsr    install_instruction_runtime ; Install the staged development Instructions owner in the low-RAM slot.
+        lbsr    install_instruction_runtime ; Install the staged Instructions runtime in the low-RAM slot.
         lda     PRES_SCREEN      ; Read the selected map number into A.
 
 ; At this join, the map selector is already in A and any auxiliary installation has been
@@ -5029,9 +5029,9 @@ attract_next
 ; Name: instructions_tick
 ; Type: Subroutine
 ; Category: presentation
-; Summary: Advance the development instruction choreography once its held map has published.
+; Summary: Advance the Instructions script after publishing its held map.
 ; Deep dive: screen-flow-and-intermissions
-; Arguments: Development Instructions mode with its low-RAM runtime installed.
+; Arguments: Instructions mode with its low-RAM runtime installed.
 ; Returns: A=1; completion starts a Level Start load.
 ; Clobbers: A, B, X, Y, U, CC via runtime.
 ; Reads: PRES_TIMER, PENDING and hold state.
@@ -6628,7 +6628,7 @@ map_stream_offsets
 ; Reads: Legacy load_done_publish.
 ; Writes: None.
 ; Side effects: None.
-; Invariants: One byte per map in stream-directory order. The Instructions map runs its script only in the development profile.
+; Invariants: One byte per map in stream-directory order. The Instructions map selects its script in builds with scripted Instructions enabled.
 ; === End ===
 screen_modes
         ifne    BUG011_DEVELOPMENT_PROFILE

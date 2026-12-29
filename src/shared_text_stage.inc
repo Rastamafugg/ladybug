@@ -1,4 +1,4 @@
-; BUG-012 release-profile demo route director, copied to low RAM $0300.
+; Attract demo route director, copied to low RAM $0300.
 
 ; This include supplies the Options tail, the banked presentation helper,
 ; or the low-RAM demo and Name Entry overlay, selected by the parent unit.
@@ -825,7 +825,7 @@ menu_value_row
         lda     #44 ; Use 44 in A.
         sta     ,u ; Store A in U.
         lda     #10 ; Use 10 in A.
-; FEAT-005 local branch boundary: menu value colour.
+; Menu handler: value colour.
 menu_value_colour
         sta     $29 ; Store A in glyph colour.
         tstb ; Set N and Z from B.
@@ -849,14 +849,14 @@ menu_hundreds
 menu_value_tens
         pshs    b ; Save B on the system stack.
         clrb ; Clear B and set Z.
-; FEAT-005 local branch boundary: menu tens.
+; Menu handler: tens.
 menu_tens
         cmpa    #10 ; Compare A with 10 to set branch flags.
         blo     menu_digits ; Branch to menu_digits if A is below 10.
         suba    #10 ; Subtract 10 from A.
         incb ; Increment B and update N and Z.
         bra     menu_tens ; Continue at menu_tens.
-; FEAT-005 local branch boundary: menu digits.
+; Menu handler: digits.
 menu_digits
         sta     ,-u ; Store A in U after predecrement by 1.
         stb     ,-u ; Store B in U after predecrement by 1.
@@ -1886,7 +1886,7 @@ stage_select
         lda $24 ; Read stage byte into A.
         sta PRES_TMP_H ; Store A in first presentation scratch byte.
         rts ; Return to the address on the system stack.
-; BUG-108: draw the insertion-rank ordinal during hidden row12 hydration.
+; Draw the insertion-rank ordinal while preparing hidden row 12.
 ; Select only544 phrase,768 left rank,576 part and608 value hidden name slices; default returns without painting.
 ; === Subroutine ===
 ; Name: stage_name_dispatch
@@ -1914,11 +1914,11 @@ stage_name_dispatch
         cmpd #608 ; Compare D with 608 to set branch flags.
         lbeq stage_name_schedule_ready ; Branch to stage_name_schedule_ready if D equals 608.
         rts ; Return to the address on the system stack.
-; Select approved BUG108 row12 x1-3 destination and continue existing glyph-text renderer path.
+; Select row 12, columns 1 to 3, then continue through the glyph renderer.
 name_phrase_rank
         ldx #$5C04 ; Point X at $5C04.
         bra name_rank_format ; Continue at name_rank_format.
-; Select separate BUG110 row18 x1-3 destination after its base cells retire.
+; Select row 18, columns 1 to 3, after retiring its base cells.
 name_left_rank
         ldx #$7A04 ; Point X at $7A04.
         bra name_rank_format ; Continue at name_rank_format.
@@ -1988,7 +1988,7 @@ highscore_next_player
         sta     PLAYER_QUALIFY ; Store A in PLAYER_QUALIFY.
         lbra    highscore_name_screen ; Continue at highscore_name_screen.
         rmb     $B080-*
-; BUG-035: called during hidden level-start hydration, before publication.
+; Called during hidden level-start hydration, before publication.
 ; Uses the existing page-$24 helper and resident vegetable sprite/blitter.
 ; === Subroutine ===
 ; Name: stage_panel_draw
@@ -2025,7 +2025,7 @@ stage_panel_draw
 ; === End ===
 stage_panel_slice_entry
         jmp stage_panel_slice ; Tail-transfer to stage_panel_slice.
-; FEAT-005 local branch boundary: menu scan entry.
+; Menu handler: scan entry.
 ; === Subroutine ===
 ; Name: menu_scan_entry
 ; Type: Subroutine
@@ -2579,7 +2579,7 @@ highscore_row_destinations
         fdb PRESENTATION_HIGHSCORE_RANK_09_NAME_DST
         fdb PRESENTATION_HIGHSCORE_RANK_09_SCORE_DST
 
-; FEAT-010: redraw shared frame cells relative to the active screen's Tiled root.
+; Redraw shared frame cells relative to the active screen's Tiled root.
 ; === Subroutine ===
 ; Name: logo_tick
 ; Type: Subroutine
@@ -2749,7 +2749,7 @@ presentation_panel_slice
 presentation_panel_done
         rts ; Return to the address on the system stack.
 
-; FEAT-005: existing page-$24 owner handles menus. State is direct-page;
+; The page-$24 runtime handles menus. State is direct-page;
 ; drawing uses the established resident font without remapping PAR5.
 ; === Variable ===
 ; Name: MENU_LIVES
@@ -3145,7 +3145,7 @@ menu_horizontal
 menu_bonus_adjust
         ldx     #MENU_BONUS_LIFE ; Point X at menu bonus life.
         ldb     #5 ; Use 5 in B.
-; FEAT-005 local branch boundary: menu maximum.
+; Menu handler: maximum.
 menu_maximum
         bita    #4 ; Test A against 4 while preserving the accumulator.
         bne     menu_decrease ; Branch to menu_decrease if A and 4 have a set bit in common.
@@ -3153,7 +3153,7 @@ menu_maximum
         lbls    menu_idle ; Branch to menu_idle if B is at most memory at X.
         inc     ,x ; Increment X and update N and Z.
         bra     menu_redraw ; Continue at menu_redraw.
-; FEAT-005 local branch boundary: menu decrease.
+; Menu handler: decrease.
 menu_decrease
         lda     ,x ; Load A from X.
         lbeq    menu_idle ; Branch to menu_idle on zero.
@@ -3171,11 +3171,11 @@ menu_toggle_rule
         eora    #1 ; Toggle bits of A with 1.
         sta     ,x ; Store A in X.
         bra     menu_redraw ; Continue at menu_redraw.
-; FEAT-005 local branch boundary: menu up.
+; Menu handler: up.
 menu_up
         ldb     #-1 ; Use -1 in B.
         bra     menu_step ; Continue at menu_step.
-; FEAT-005 local branch boundary: menu down.
+; Menu handler: down.
 menu_down
         ldb     #1 ; Use 1 in B.
 menu_step
@@ -3192,7 +3192,7 @@ menu_step
 ; Restore the candidate menu index after choosing the disk or cartridge item count.
 menu_last_disk_ready
         puls    b ; Restore B from the system stack.
-; FEAT-005 local branch boundary: menu last.
+; Menu handler: last.
 menu_last
         stb     MENU_SELECT ; Store B in menu select.
         bmi     menu_select_wrap ; Branch to menu_select_wrap on negative.
@@ -3202,12 +3202,12 @@ menu_last
         clra ; Clear A and set Z.
 menu_select_wrap
         sta     MENU_SELECT ; Store A in menu select.
-; FEAT-005 local branch boundary: menu redraw.
+; Menu handler: redraw.
 menu_redraw
         lda     #3 ; Mark both framebuffer owners for repaint.
         sta     MENU_DIRTY ; Store A in menu dirty.
         bra     menu_idle ; Continue at menu_idle.
-; FEAT-005 local branch boundary: menu enter.
+; Menu handler: enter.
 menu_enter
         cmpb    #PRESENTATION_MAP_ATTRACT ; Compare B with PRESENTATION_MAP_ATTRACT to set branch flags.
         bne     menu_enter_option ; Branch to menu_enter_option if B differs from PRESENTATION_MAP_ATTRACT.
@@ -3228,7 +3228,7 @@ menu_start_free
 menu_attract_options
         lda     #PRESENTATION_MAP_OPTIONS ; Use PRESENTATION_MAP_OPTIONS in A.
         bra     menu_change ; Continue at menu_change.
-; FEAT-005 local branch boundary: menu enter option.
+; Menu handler: enter option.
 menu_enter_option
         lda     MENU_SELECT ; Read menu select into A.
         cmpa    #5 ; Compare A with 5 to set branch flags.
@@ -3245,13 +3245,13 @@ menu_enter_back
         lda     #SOUND_FIRST ; Use SOUND_FIRST in A.
         sta     MENU_SELECT ; Store A in menu select.
         bra     menu_redraw ; Continue at menu_redraw.
-; FEAT-005 local branch boundary: menu back.
+; Menu handler: back.
 menu_back
         lda     #PRESENTATION_MAP_ATTRACT ; Use PRESENTATION_MAP_ATTRACT in A.
-; FEAT-005 local branch boundary: menu change.
+; Menu handler: change.
 menu_change
         clr     MENU_SELECT ; Clear menu select and set Z.
-; FEAT-005 local branch boundary: menu start.
+; Menu handler: start.
 menu_start
         pshs    a ; Save A on the system stack.
         ldd     #menu_hold ; Use menu_hold in D.
@@ -3260,7 +3260,7 @@ menu_start
         ldx     #PRES_MAIN_PAGE24_RESUME ; Point X at resident gateway back to the page-$24 continuation.
         pshs    x ; Save X on the system stack.
         jmp     PRES_MODULE_START_SCREEN ; Start loading the selected presentation map.
-; FEAT-005 local branch boundary: menu idle.
+; Menu handler: idle.
 menu_idle
         ; Loading still accepts input, but cannot publish a field transaction.
         lda     PRES_MODE ; Read pres mode into A.
@@ -3317,7 +3317,7 @@ menu_updated
         pshs    cc,d ; Stack caller flags and the resident target for the bank-return tail.
         orcc    #$50 ; Mask IRQ and FIRQ for the banked handoff.
         jmp     PRES_GAME_PAGE_RETURN ; Resident tail that restores the game page and returns through the stacked target.
-; FEAT-005 local branch boundary: menu hold.
+; Menu handler: hold.
 ; === Subroutine ===
 ; Name: menu_hold
 ; Type: Subroutine
@@ -3398,7 +3398,7 @@ menu_paint_credits
 menu_paint_rows
         pshs    b ; Save B on the system stack.
         clr     $D1 ; Clear painted row index and set Z.
-; FEAT-005 local branch boundary: menu label row.
+; Menu handler: label row.
 menu_label_row
         ldb     $D1 ; Read painted row index into B.
         cmpb    #6 ; Compare B with 6 to set branch flags.
@@ -3413,7 +3413,7 @@ menu_label_select
         cmpb    MENU_SELECT ; Compare B with memory at menu select to set branch flags.
         bne     menu_label_colour ; Branch to menu_label_colour if B differs from memory at menu select.
         lda     #10 ; Use 10 in A.
-; FEAT-005 local branch boundary: menu label colour.
+; Menu handler: label colour.
 menu_label_colour
         sta     $29 ; Store A in glyph colour.
         ldx     ,y++ ; Read the next destination word into X and advance past it.
@@ -4686,7 +4686,7 @@ cold_ptr
 ; Name: map_back
 ; Type: Subroutine
 ; Category: framebuffer
-; Summary: Map the current BACK owner's framebuffer pages in the inactive historical renderer.
+; Summary: Map the current BACK owner's framebuffer pages in the inactive renderer.
 ; Deep dive: framebuffer-publication
 ; Arguments: None
 ; Returns: A=$3A after remapping.

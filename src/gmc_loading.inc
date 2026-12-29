@@ -1,4 +1,4 @@
-; FEAT-018 forced-RAM code and state. The bootstrap installs this area once;
+; Loading-screen code and state for all-RAM mode. The bootstrap installs this area once;
 ; the resident runtime retires it after both Attract buffers are hydrated.
 
 ; === Workspace ===

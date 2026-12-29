@@ -1,4 +1,4 @@
-; BUG-086 isolated fit candidate: helpers staged in physical page $34.
+; Enemy helpers are staged in physical page $34.
 ; Runtime callers enter only while PAR5 maps page $34.
 ; The cache guard, normal selector and preview packer share the gameplay page.
 ; The frame selector keeps the enemy module below its fixed pre-LUT bound.

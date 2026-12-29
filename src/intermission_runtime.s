@@ -1,4 +1,4 @@
-; FEAT-011 EXTRA and SPECIAL intermission runtime.
+; EXTRA and SPECIAL intermission runtime.
 ; Staged in physical page $24 at $B920 and copied into phase-exclusive low RAM
 ; $0300-$06A9 when handling complete-profile stage/intermission transitions.
 

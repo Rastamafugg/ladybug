@@ -1,4 +1,4 @@
-; Isolated BUG-058 audio admission split, not a delivered audio owner.
+; Standalone bindings for evaluating audio admission.
 ; This safe subset rejects elapsed >1 without mutating audio state. It does
 ; not solve note delivery across a blocking two/four-refresh renderer.
         pragma 6809

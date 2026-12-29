@@ -2,8 +2,8 @@
 ; diag_minimal.s — minimum-viable 320×192×16 hi-res test, built from scratch
 ;==============================================================================
 ; Goal: prove the GIME hi-res mode works in isolation, with no MMU and no
-; cart self-copy. If this displays 16 distinct horizontal stripes, then the
-; Phase 2.x main.s bug is elsewhere (MMU / PAR setup, self-copy, etc).
+; cart self-copy. A working display shows 16 distinct horizontal stripes.
+; If this image runs, check MMU/PAR setup and self-copy in main.s.
 ;
 ; Setup per "Assembly Language Programming for the CoCo3" Ch. 4:
 ;   - $FF90 (Init0): bit 7=0 (CoCo3), bit 6=0 (MMU OFF), bit 3=1 (force $FExx).
