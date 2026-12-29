@@ -17,15 +17,15 @@
   <main class="wiki-main">
     <header class="wiki-header">
       <p class="wiki-eyebrow">Internal &middot; documentation ticket</p>
-      <h1>DOC-017 Moxon-Style Source Annotation &amp; Publishable Reference Site <span class="wiki-badge">In Progress</span></h1>
+      <h1>DOC-017 Moxon-Style Source Annotation &amp; Publishable Reference Site <span class="wiki-badge">Verification</span></h1>
       <p class="wiki-meta">Annotate all 22 shipped 6809 modules in the style of Mark Moxon&rsquo;s C64 Elite repository, parse structured in-source headers directly in DOC-002 tooling, author reader-facing deep dives, and publish a static HTML reference site.</p>
     </header>
 
     <section>
       <h2>Identity and ordering</h2>
       <ul>
-        <li><strong>Status:</strong> In Progress (<code>Ready</code> contract certified 2026-12-26 on <code>docs/doc017-moxon-source-annotation</code>)</li>
-        <li><strong>Created / updated:</strong> 2026-12-26 / 2026-12-26</li>
+        <li><strong>Status:</strong> Verification (<code>D17-01</code>, <code>D17-02</code>, and <code>D17-03</code> passed; awaits user-owned manual review <code>D17-04</code> before <code>Done</code> and merge to <code>main</code>)</li>
+        <li><strong>Created / updated:</strong> 2026-12-26 / 2026-12-29</li>
         <li><strong>Priority / order:</strong> P2 / active</li>
         <li><strong>Roadmap or source:</strong> User request modeling Ladybug&rsquo;s source commentary and web reference on <code>markmoxon/elite-source-code-commodore-64</code>; extends <a href="doc-002-assembly-source-traceability.html">DOC-002</a> and <a href="doc-010-generated-ownership-audit.html">DOC-010</a>.</li>
         <li><strong>Owner:</strong> Parent integration agent (<code>coding-architect</code> design by <code>gpt-6.2-sol</code> medium; implementation waves delegated to <code>gpt-6.2-sol</code> medium in isolated worktrees).</li>
@@ -127,7 +127,16 @@
 
     <section>
       <h2>Verification and completion</h2>
-      <p>Baseline certified 2026-12-26 at <code>af76582f</code>. Implementation in progress.</p>
+      <p><strong>2026-12-29 QA verdict (<code>docs/doc017-moxon-source-annotation</code>, tip <code>4666ceed</code>):</strong> Automated gates <code>D17-01</code>, <code>D17-02</code>, and <code>D17-03</code> passed. Ticket advances to <strong>Verification</strong> awaiting user-owned manual review (<code>D17-04</code>).</p>
+      <ul>
+        <li><strong>Commits on <code>docs/doc017-moxon-source-annotation</code>:</strong> <code>8761e0e5</code> (Ready design &amp; baseline), <code>14bed6d7</code> (8 deep-dive articles under <code>wiki/release/deep-dives/</code>, release index, and <code>README.md</code>), <code>2da5e676</code> (Batch E), <code>8e292fe5</code> (Batch A), <code>bcb0c9dd</code> (Batch G), <code>f3d015c4</code> (Batch F), <code>6ae21352</code> (Batch D), <code>671f85a1</code> (Batch C), <code>f0d454ae</code> (Batch B), <code>42b1f83d</code> (tooling, header parser, publishable site renderer, fixture/mutations, coding conventions), and <code>4666ceed</code> (atomic mirror removal, header/import cutover, registry cleanup, and comment-stripping presentation verifier update).</li>
+        <li><strong>Annotation coverage (32 shipped <code>src/*.s</code> / <code>src/*.inc</code> files):</strong> 50,081 total lines, 1,717 structured Moxon headers, 23,858 comment-only lines, 18,625 inline-commented lines, and 0 remaining legacy <code>DOC-002 source-contract mirror</code> lines.</li>
+        <li><strong><code>D17-01</code> (Byte-identical binary proof &mdash; PASS):</strong> Clean WSL disk+ROM build matched certified <code>af76582f</code> digests byte-for-byte: <code>build/ladybug.rom</code> <code>8489598084fc7a4693338ca9a904c2e6c62f0f4d5d12c59bf0823ae1290891a8</code> and <code>build/ladybug.dsk</code> <code>ded44bca570d3483308f1a863ef93d463512f0a9429704be8ba477cb939afdbc</code>.</li>
+        <li><strong><code>D17-02</code> (DOC-002/DOC-010 coverage, fixture, mutation suite &amp; audit tests &mdash; PASS):</strong> 22 modules, 420/420 routines, 9,011/9,011 labels (13 previously double-counted imported aliases cleanly classified as imports); fixture 2 modules, 5/5 routines, 15/15 labels; 20/20 mutations rejected; 28/28 audit tests passed.</li>
+        <li><strong><code>D17-03</code> (Publishable static site &mdash; PASS):</strong> <code>build/site/</code> (86,863 rendered source lines across 22 modules, 8 deep dives, 6809/CoCo 3 release reference, <code>.nojekyll</code>) passed <code>verify_source_documentation.py --site-root build/site</code> under both <code>file://</code> and <code>https://example.invalid/ladybug/</code> with zero broken links, zero broken fragments, and zero absolute filesystem paths.</li>
+        <li><strong><code>D17-04</code> (User-owned manual review &mdash; PENDING):</strong> Awaits user inspection of sample annotated sources, deep dives, and <code>build/site/index.html</code> in a browser.</li>
+        <li><strong>Residual notes:</strong> Pre-existing unrelated working-tree edits to <code>src/sound_panel.s</code> and <code>scripts/verify_options_sound.py</code> were preserved outside the <code>DOC-017</code> commits; <code>src/demo_runtime.s</code> contains minor CRLF/trailing-whitespace lines flagged by <code>git diff --check</code> (zero effect on emitted bytes).</li>
+      </ul>
     </section>
 
     <section>
@@ -136,6 +145,7 @@
         <li>2026-12-22 &mdash; User selected Option A (in-source header parsing retiring top-of-file DOC-002 mirrors), full Moxon-style line-by-line commentary plus block-level narrative, GitHub Pages static publication, and targeting <code>main</code> after <code>FEAT-024</code> merge; approved <code>DOC-017</code> scope and test cards <code>D17-01</code>&ndash;<code>D17-04</code>.</li>
         <li>2026-12-26 &mdash; Created canonical ticket in <code>Approved</code> status on merged <code>main</code> (<code>af76582f</code>) and completed read-only <code>coding-architect</code> design via <code>gpt-6.2-sol</code> (medium).</li>
         <li>2026-12-26 &mdash; Certified clean <code>af76582f</code> baseline (ROM <code>84895980...</code>, DSK <code>ded44bca...</code>, DOC-002 <code>22/433/9,016</code>, 9/9 mutations, 24/24 audit tests in 6m54s), transitioned to <code>Ready</code> &rarr; <code>In Progress</code> on branch <code>docs/doc017-moxon-source-annotation</code>, and began Wave 1 delegation.</li>
+        <li>2026-12-29 &mdash; Completed integration and atomic cutover (<code>4666ceed</code>); automated gates <code>D17-01</code>&ndash;<code>D17-03</code> passed; advanced to <code>Verification</code> pending user-owned manual review <code>D17-04</code>.</li>
       </ul>
     </section>
   </main>
