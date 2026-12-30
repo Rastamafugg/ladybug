@@ -98,15 +98,23 @@ def verify(build, xroar, gdb):
                 setup.append(write(0xe0, row))
             invoke(name, 'menu_tick', setup, **expected)
 
-        menu('open', 16, 5, mode=2, selection=8)
+        invoke('options-paint', 'menu_paint_options', mode=2, selection=0)
+        commands.append(f'dump binary memory {tmp / "options-keys.bin"} 0x7000 0x7500')
+        menu('open', 16, 6, mode=2, selection=8)
+        invoke('open-paint', 'menu_paint_options', mode=2, selection=8)
+        commands.append(f'dump binary memory {tmp / "sound-keys.bin"} 0x7000 0x7500')
         menu('nav-open-up', 1, mode=2, selection=12)
         menu('nav-open-down', 2, mode=2, selection=8)
         menu('nav-open-wave', 2, mode=2, selection=9)
-        menu('back', 16, 12, mode=2, selection=0)
+        menu('nav-open-octave', 2, mode=2, selection=10)
+        menu('nav-open-mix', 2, mode=2, selection=11)
+        menu('nav-open-back', 2, mode=2, selection=12)
+        menu('back', 16, mode=2, selection=0)
         commands.append(r'printf "BACK %u %u\n", *(unsigned char*)0xa5, *(unsigned char*)0xa6')
         invoke('back-paint', 'menu_paint_options', mode=2, selection=0)
         commands.append(f'dump binary memory {tmp / "back-paint.bin"} 0x7a00 0x7f00')
-        menu('reopen', 16, 5, mode=2, selection=8)
+        commands.append(f'dump binary memory {tmp / "back-keys.bin"} 0x7000 0x7500')
+        menu('reopen', 16, 6, mode=2, selection=8)
 
         # Only the three internal backends are detected at this boot.
         # Exercise DAC -> OFF -> PB1, both directional wraps, and back again.
@@ -201,7 +209,7 @@ def verify(build, xroar, gdb):
             f'restore {tmp / "blank-row.bin"} binary 0x7a00',
         ))
         commands.append(f'dump binary memory {tmp / "cart-row.bin"} 0x7a00 0x7f00')
-        for flag, last in ((0, 5), (90, 6)):
+        for flag, last in ((0, 6), (90, 7)):
             for direction, before, expected in (('down', last, 0), ('up', 0, last)):
                 invoke(f'nav-{flag}-{direction}', 'menu_' + direction, (
                     f'set {{unsigned char}}0x1f0 = {flag}',
@@ -272,6 +280,11 @@ def verify(build, xroar, gdb):
 
         require(re.search(r'^DEFAULT 0 0 0$', output, re.M), 'boot preferences were not zero')
         require(re.search(r'^BACK 1 6$', output, re.M), 'BACK did not restart the Options redraw')
+        for name, label in (('options-keys', 'KEYBINDINGS'), ('sound-keys', ' ' * 11),
+                            ('back-keys', 'KEYBINDINGS')):
+            data = (tmp / (name + '.bin')).read_bytes()
+            require(all(pixels(data, (9 + j) * 4, char, 7) for j, char in enumerate(label)),
+                    f'{name}: expected {label!r} at the Options KEYBINDINGS position')
         panel_pars = re.findall(r'^PANEL_PAR (\d+) (\d+)$', output, re.M)
         require(len(panel_pars) == len(LABELS) and all(before == after for before, after in panel_pars),
                 f'panel did not restore the BACK aperture: {panel_pars}')

@@ -157,7 +157,9 @@ menu_sound_panel_bits
 ; Invariants: Every start and cleared span is below the borrowed $8000 window.
 ; === End ===
 menu_sound_clear_rows
-        fdb     $3E24,$4824,$5224,$5C24,$6624,$6B24,$7A24
+        fdb     $3E24,$4824,$5224,$5C24,$6624,$6B24
+        fdb     $7024           ; Options KEYBINDINGS label
+        fdb     $7A24
 menu_sound_clear_end
 
 ; === Table ===
