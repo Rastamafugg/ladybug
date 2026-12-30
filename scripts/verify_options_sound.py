@@ -2,7 +2,7 @@
 
 Boot the delivered disk naturally through an MPI containing RSDOS in slot 3.
 After Attract, controlled fixtures call the delivered page-$24 routines.
-External-card cases verify dispatch and MPI selection, not absent card audio.
+External-card cases verify dispatch, MPI selection and SSC transport writes.
 """
 
 import argparse
@@ -26,6 +26,87 @@ DEADLINE = 60
 def require(value, message):
     if not value:
         raise ValueError(message)
+
+
+def ssc_probe(build, commands, write):
+    """Trace the delivered SSC driver with a controlled command-ready input."""
+    ssc = symbols(build / 'disk/audio-ssc.map')
+    binary = (build / 'disk/audio-ssc.bin').read_bytes()
+    start, end = (ssc[name] - 0xa000 for name in ('audio_driver_init', 'audio_ssc_mode'))
+    ports = {b'\xb7\xff\x90': 'map %u', b'\xb7\xff\x7d': 'reset %u',
+             b'\x7f\xff\x7d': 'reset 0', b'\xb7\xff\x7e': 'byte %u'}
+    ready = 0x1e30
+    poll = ssc['audio_ssc_wait']
+    require(binary[poll - 0xa000:poll - 0xa000 + 3] == b'\x7d\xff\x7e',
+            'SSC ready poll does not read the command port')
+    commands.extend((write(0xffa5, 0x1e), write(poll + 1, ready >> 8),
+                     write(poll + 2, ready & 255)))
+    # Change only the ready poll operand. Observe the real reset, command and
+    # INIT0 stores before executing them with the synthetic empty MPI slot.
+    for offset in range(start, end):
+        event = ports.get(binary[offset:offset + 3])
+        if event is None:
+            continue
+        operand = ', $a & 255' if '%u' in event else ''
+        commands.extend((f'break *{0xa000 + offset:#x}', 'commands', 'silent',
+                         f'printf "SSC {event}\\n"{operand}'))
+        if event == 'byte %u':
+            commands.extend(('set $ssc_count = $ssc_count + 1',
+                             'if $ssc_count == $ssc_fail',
+                             write(ready, 0), 'end'))
+        commands.extend(('continue', 'end'))
+
+    expected = {}
+    opened, closed = 'map 108', 'map 104'
+    reset = ['reset 1', 'reset 0']
+    values = (0x21, 2, 0x43, 4, 0x65, 6, 11, 0x38, 14, 13, 12)
+    replay = ['byte 175'] + [
+        f'byte {byte}' for pair in enumerate(values) for byte in pair
+    ]
+    mode = ssc['audio_ssc_mode']
+
+    def call(name, events, state, carry=0, routine='audio_hw_publish', setup=(),
+             status=0x80, fail_after=0):
+        commands.extend((f'printf "SSC START {name}\\n"', *setup, write(ready, status),
+                         'set $ssc_count = 0', f'set $ssc_fail = {fail_after}',
+                         'set $s = 0x1ffc', 'set {unsigned short}0x1ffc = 0x1e20',
+                         f'set $pc = {ssc[routine]:#x}', 'tbreak *0x1e20', 'continue',
+                         f'printf "SSC END %u %u\\n", *(unsigned char*){mode:#x}, $cc & 1'))
+        expected[name] = (events, state, carry)
+
+    call('init', [opened, *reset, closed], 252, routine='audio_driver_init')
+    for remaining in range(3, -1, -1):
+        call(f'init-settle-{remaining}', [], (-remaining) & 255)
+    setup = []
+    for label, data in (('audio_mix_periods', values[:6]),
+                        ('audio_mix_noise', (values[6], 15)),
+                        ('audio_mix_atten', (1, 2, 3)),
+                        ('audio_mix_shadow', values)):
+        setup.extend(write(ssc[label] + i, value) for i, value in enumerate(data))
+    call('init-replay', [opened, *replay, closed], 2, setup=setup)
+    call('shadow-hit', [opened, closed], 2)
+    call('data-timeout', [opened, 'byte 0', *reset, closed], 251, carry=1,
+         setup=[write(ssc['audio_mix_periods'], 0x33)], fail_after=1)
+    for remaining in range(4, -1, -1):
+        call(f'data-settle-{remaining}', [], (-remaining) & 255)
+    call('command-timeout', [opened, *reset, closed], 251, carry=1, status=0)
+    for remaining in range(4, -1, -1):
+        call(f'command-settle-{remaining}', [], (-remaining) & 255)
+    call('recovery-replay', [opened, *replay, closed], 2, setup=setup)
+    return expected
+
+
+def verify_ssc_trace(output, expected):
+    trace = '\n'.join(line for line in output.splitlines() if line.startswith('SSC '))
+    observed = {}
+    for name, events, state, carry in re.findall(
+        r'^SSC START (\S+)\n((?:SSC (?:map|reset|byte) \d+\n)*)SSC END (\d+) (\d+)$',
+        trace, re.M,
+    ):
+        observed[name] = ([event[4:] for event in events.splitlines()], int(state), int(carry))
+    for name, result in expected.items():
+        require(observed.get(name) == result,
+                f'SSC {name}: expected {result}, observed {observed.get(name)}')
 
 
 def verify(build, xroar, gdb):
@@ -215,6 +296,7 @@ def verify(build, xroar, gdb):
                     f'set {{unsigned char}}0x1f0 = {flag}',
                     f'set {{unsigned char}}0xe0 = {before}',
                 ), selection=expected)
+        ssc_expected = ssc_probe(build, commands, write)
         commands.append('quit')
         (tmp / 'commands.gdb').write_text('\n'.join(commands) + '\n')
         with (tmp / 'xroar.log').open('w') as log:
@@ -332,10 +414,12 @@ def verify(build, xroar, gdb):
                     f'{case}: voice periods do not match the expected arbitration order')
         require((tmp / 'cart-row.bin').read_bytes() == bytes([0x55]) * 1280,
                 'cartridge Options painted the omitted SOUND row')
+        verify_ssc_trace(output, ssc_expected)
         elapsed = time.monotonic() - start
         require(elapsed <= DEADLINE, 'whole runtime phase exceeded its deadline')
         print(f'F23-02 PASS {len(cases)} assembled cases, 7 provider pixel layouts, '
               f'live FIRQ templates and pitch, voice arbitration, MPI, cart omission and rejection controls; '
+              f'{len(ssc_expected)} SSC transport cases; '
               f'stack template {gate_size} bytes; {elapsed:.2f}/{DEADLINE}s; '
               f'ROM sha256={digest((build / "ladybug.rom").read_bytes())}; '
               f'DSK sha256={manifest["disk_sha256"]}')

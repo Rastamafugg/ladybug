@@ -61,13 +61,17 @@ SSC_COMMAND      equ $FF7E
 ; Clobbers: A, B, X, Y, CC
 ; Reads: Install flag, output mix and optional SSC readiness
 ; Writes: Mix, AY shadow and hardware; SSC mode on driver 6
-; Side effects: Falls through to the normal mute/publication path.
+; Side effects: Driver 6 enables cartridge select around reset, then falls through to mute.
 ; Invariants: Driver 5 addresses AY directly; driver 6 uses SSC commands.
 ; Other entry points: None
 ; === End ===
 audio_driver_init
         ifeq AUDIO_DRIVER-6
-        jsr     audio_ssc_reset      ; Reset SSC mode so the next publication replays registers
+        lda     #$6C                 ; Open the cartridge I/O window before reset
+        sta     GIME_INIT0           ; Enable SCS for the reset pulse
+        jsr     audio_ssc_reset      ; Start the reset-to-command countdown
+        lda     #$68                 ; Restore normal mapping before entering mute
+        sta     GIME_INIT0           ; Close the reset transaction
         endc
 ; === Subroutine ===
 ; Name: audio_driver_mute
@@ -93,15 +97,24 @@ audio_driver_mute
 ; Summary: Map three tones and optional noise onto AY registers and amplitudes.
 ; Deep dive: audio-events-and-backends
 ; Arguments: Active backend mapped
-; Returns: Carry set on SSC failure; clear on successful publication
+; Returns: Carry set on SSC failure; clear on successful or deferred publication
 ; Clobbers: A, B, X, Y, CC
 ; Reads: Mix periods, attenuation, noise, shadow and optional SSC mode
 ; Writes: AY or SSC hardware, shadow and SSC mode
-; Side effects: Enables cartridge select for the transaction and restores normal INIT0 on exit.
+; Side effects: Skips SSC I/O while settling. Restores normal INIT0 after a transaction.
 ; Invariants: Noise borrows channel C only when its tone amplitude is silent.
 ; Other entry points: None
 ; === End ===
 audio_hw_publish
+        ifeq AUDIO_DRIVER-6
+        tst     audio_ssc_mode       ; Negative values count the publications still to skip
+        bpl     audio_ssc_open       ; Zero is ready for mode entry, two for shadow updates
+        inc     audio_ssc_mode       ; Advance toward zero without touching the cartridge
+        andcc   #$FE                 ; Report a deferred publication without a transport error
+        rts
+; The cooldown has expired, so the cartridge I/O window can be opened.
+audio_ssc_open
+        endc
         lda     #$6C                 ; Select the cartridge I/O window
         sta     GIME_INIT0           ; Enable cartridge select in INIT0
         jsr     audio_select_analog_cart ; Enable the analog cartridge path
@@ -110,8 +123,8 @@ audio_hw_publish
         bne     audio_ay_ready       ; Skip mode entry on an already configured SSC
         lda     #$AF                 ; Load the SSC direct-register command
         lbsr    audio_ssc_send       ; Wait for readiness and send the mode command
-        lbcs    audio_ay_finish      ; Abort this publication if SSC never became ready
-        inc     audio_ssc_mode       ; Mark raw mode entered; full register replay is still pending
+        lbcs    audio_ay_finish      ; Reset and settle again if the mode command timed out
+; Keep mode zero until all owned AY registers have been published.
 audio_ay_ready
         endc
         ldx     #audio_mix_periods   ; Point X at the start of the mixed tone pairs
@@ -138,6 +151,15 @@ audio_ay_tones
         lda     audio_mix_noise+1    ; Recover the requested noise attenuation
         bra     audio_ay_mix_noise   ; Select the channel C noise path
 audio_ay_mix_tones
+        ifeq AUDIO_DRIVER-6
+        tst     audio_ssc_mode       ; Include register 6 in the full SSC replay with noise disabled
+        bne     audio_ay_mix_tones_mask ; The steady-state tone path does not use the noise period
+        lda     audio_mix_noise      ; Read the current noise period
+        bsr     audio_ay_register    ; Publish the final period register
+        bcs     audio_ay_finish      ; Abort the replay if its noise period write timed out
+; Select the tone-only routing mask for both steady-state updates and full replay.
+audio_ay_mix_tones_mask
+        endc
         lda     #$38                 ; Enable all three tones and disable all noise inputs
         bra     audio_ay_mix_register ; Use the common mixer-register writer
 audio_ay_mix_noise
@@ -171,9 +193,13 @@ audio_ay_volume_write
         blo     audio_ay_volume      ; Write channels through register 10
 audio_ay_finish
         ifeq AUDIO_DRIVER-6
-        bcs     audio_ay_leave       ; Keep the existing SSC mode when publication failed
+        bcs     audio_ay_recover     ; Reset after a failed command, address, or data byte
         lda     #2                   ; Mark the SSC shadow complete after a successful pass
         sta     audio_ssc_mode       ; Allow subsequent equal-value writes to be skipped
+        bra     audio_ay_leave       ; Restore normal INIT0 with carry clear
+; Reset within the open cartridge I/O window and return with carry set.
+audio_ay_recover
+        bsr     audio_ssc_reset      ; Restart the countdown and invalidate the shadow
 audio_ay_leave
         endc
         lda     #$68                 ; Restore the base GIME mapping controls
@@ -192,8 +218,8 @@ audio_ay_leave
 ; Returns: Carry set on SSC failure, clear on success or shadow hit
 ; Clobbers: CC and A on SSC failure
 ; Reads: Register shadow and, for SSC, transport status
-; Writes: AY register, shadow and SSC mode on reset
-; Side effects: Transport failure resets SSC and forces replay on next publication.
+; Writes: AY register and shadow
+; Side effects: Reports transport failure to the publisher for reset and delayed replay.
 ; Invariants: Shadow updates only after successful writes.
 ; Other entry points: None
 ; === End ===
@@ -232,22 +258,19 @@ audio_ay_register_done
 ; Name: audio_ssc_failed
 ; Type: Subroutine
 ; Category: ay-and-ssc-output
-; Summary: Recover from a failed register/value pair.
+; Summary: Unwind a failed register/value pair for publisher recovery.
 ; Deep dive: audio-events-and-backends
 ; Arguments: One saved D word on S from audio_ay_register
 ; Returns: Carry set
 ; Clobbers: A, B, CC
 ; Reads: Saved D word
-; Writes: SSC reset port and mode byte
-; Side effects: Unwinds the register pair before resetting transport.
+; Writes: None
+; Side effects: Drops the saved register pair before returning to the publisher.
 ; Invariants: This recovery path returns to the publisher's caller of audio_ay_register.
 ; Other entry points: None
 ; === End ===
 audio_ssc_failed
-        puls    d                    ; Unwind the saved register/value pair before resetting SSC
-        bsr     audio_ssc_reset      ; Reset SSC mode so the next publication replays registers
-        ; Re-send all PSG values on the next complete publication.
-        orcc    #1                   ; Set carry to report dirty state or transport failure
+        puls    d                    ; Restore the register pair without disturbing timeout carry
         rts
 ; === Subroutine ===
 ; Name: audio_ssc_reset
@@ -255,21 +278,23 @@ audio_ssc_failed
 ; Category: ay-and-ssc-output
 ; Summary: Reset the Speech/Sound Cartridge transport to its initial state.
 ; Deep dive: audio-events-and-backends
-; Arguments: None
-; Returns: None
+; Arguments: Cartridge select enabled in GIME INIT0
+; Returns: Carry set for publisher recovery
 ; Clobbers: A, CC
 ; Reads: None
 ; Writes: SSC_RESET and audio_ssc_mode
-; Side effects: Pulses reset and invalidates completed-publication state.
-; Invariants: Next publication must enter direct-register mode again.
+; Side effects: Pulses reset, invalidates the shadow, and starts a five-publication countdown.
+; Invariants: The init path can consume one skip immediately, leaving four deferred ticks.
 ; Other entry points: None
 ; === End ===
 audio_ssc_reset
         lda     #1                   ; Prepare an asserted reset control value
         sta     SSC_RESET            ; Assert the SSC reset line
         clr     SSC_RESET            ; Release reset after the pulse
-        clr     audio_ssc_mode       ; Invalidate raw mode and the output shadow
-        rts                          ; Return with the transport ready for mode re-entry
+        lda     #-5                  ; Allow for init's immediate mute plus four deferred publications
+        sta     audio_ssc_mode       ; Defer mode entry while the SSC firmware starts
+        orcc    #1                   ; Preserve the failure result when called during recovery
+        rts
 ; === Subroutine ===
 ; Name: audio_ssc_send
 ; Type: Subroutine
@@ -306,9 +331,9 @@ audio_ssc_write
 ; Summary: Transport mode and shadow validity for the SSC backend.
 ; Deep dive: audio-events-and-backends
 ; Reads: AY publisher and register sender
-; Writes: Reset and successful SSC publication
+; Writes: Reset, deferred publications and successful SSC publication
 ; Side effects: None
-; Invariants: Zero means reset, one means direct mode with replay pending, two permits shadow skips.
+; Invariants: Negative counts deferred publications, zero requires mode entry and replay, two permits shadow skips.
 ; === End ===
 audio_ssc_mode fcb 0
         endc
